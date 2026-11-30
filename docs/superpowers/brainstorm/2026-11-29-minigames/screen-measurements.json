@@ -1,0 +1,90 @@
+{
+  "1280x800 text 100%": {
+    "block": "about-0",
+    "visibleHeight": 671,
+    "columns": 95,
+    "rows": 35
+  },
+  "1440x900 text 100%": {
+    "visibleHeight": 771,
+    "columns": 95,
+    "rows": 40
+  },
+  "1280x720 text 100%": {
+    "visibleHeight": 591,
+    "columns": 95,
+    "rows": 31
+  },
+  "1024x768 text 100%": {
+    "visibleHeight": 639,
+    "columns": 95,
+    "rows": 33
+  },
+  "768x1024 text 100%": {
+    "visibleHeight": 895,
+    "columns": 83,
+    "rows": 47
+  },
+  "500x800 text 100%": {
+    "visibleHeight": 671,
+    "columns": 55,
+    "rows": 35
+  },
+  "1280x800 text 200%": {
+    "visibleHeight": 575,
+    "columns": 72,
+    "rows": 15
+  },
+  "1440x900 text 200%": {
+    "visibleHeight": 705,
+    "columns": 81,
+    "rows": 18
+  },
+  "768x1024 text 200%": {
+    "visibleHeight": 831,
+    "columns": 41,
+    "rows": 21
+  },
+  "360x640 text 100%": {
+    "block": "about-0",
+    "visibleHeight": 511,
+    "columns": 38,
+    "rows": 27
+  },
+  "360x800 text 100%": {
+    "block": "about-0",
+    "visibleHeight": 671,
+    "columns": 38,
+    "rows": 35
+  },
+  "375x667 text 100%": {
+    "block": "about-0",
+    "visibleHeight": 538,
+    "columns": 40,
+    "rows": 28
+  },
+  "402x874 text 100%": {
+    "block": "about-0",
+    "visibleHeight": 745,
+    "columns": 43,
+    "rows": 39
+  },
+  "640x480 text 100%": {
+    "block": "about-0",
+    "visibleHeight": 351,
+    "columns": 68,
+    "rows": 18
+  },
+  "360x640 text 200%": {
+    "block": "about-0",
+    "visibleHeight": 327,
+    "columns": 19,
+    "rows": 8
+  },
+  "1280x720 text 200%": {
+    "block": "about-0",
+    "visibleHeight": 495,
+    "columns": 72,
+    "rows": 13
+  }
+}

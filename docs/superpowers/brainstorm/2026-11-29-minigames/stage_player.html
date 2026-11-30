@@ -1,0 +1,58 @@
+
+<script>
+(function () {
+  var HOLD_AT_END = 3200;
+  var WAIT_AT_START = 700;
+  var stages = JSON.parse(document.getElementById('stage-data').textContent);
+  Object.keys(stages).forEach(function (name) {
+    var spec = stages[name];
+    var root = document.querySelector('[data-stage="' + name + '"]');
+    if (!root) { return; }
+    var cells = {};
+    root.querySelectorAll('[data-i]').forEach(function (cell) { cells[cell.getAttribute('data-i')] = cell; });
+    var run = 0;
+    function paint(change) {
+      var cell = cells[change[0]];
+      cell.className = change[1];
+      cell.textContent = change.length > 2 ? change[2] : spec.blank;
+    }
+    function reset() {
+      Object.keys(cells).forEach(function (key) { cells[key].className = ''; cells[key].textContent = spec.blank; });
+      spec.initial.forEach(paint);
+    }
+    function play(animName, loop) {
+      run += 1;
+      var mine = run;
+      var steps = spec.anims[animName];
+      var index = 0;
+      var due = 0;
+      var began = null;
+      reset();
+      function tick(now) {
+        if (mine !== run) { return; }
+        if (began === null) { began = now + WAIT_AT_START; }
+        while (index < steps.length && due <= now - began) {
+          steps[index][1].forEach(paint);
+          due += steps[index][0];
+          index += 1;
+        }
+        if (index >= steps.length) {
+          if (loop) { setTimeout(function () { if (mine === run) { play(animName, loop); } }, HOLD_AT_END); }
+          return;
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+    }
+    document.querySelectorAll('[data-play-stage="' + name + '"]').forEach(function (button) {
+      button.addEventListener('click', function (event) {
+        event.stopPropagation();
+        event.preventDefault();
+        play(button.getAttribute('data-play-anim'), button.hasAttribute('data-loop'));
+      });
+    });
+    reset();
+    if (spec.auto) { play(spec.auto, true); }
+  });
+})();
+</script>

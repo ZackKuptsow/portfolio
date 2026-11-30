@@ -1,0 +1,13 @@
+.term .chamber { display: inline-block; outline: none; }
+.term .chamber:focus { outline: 1px dashed #b3ffb3; outline-offset: 4px; }
+.term .chamber .row { height: 13px; white-space: pre; text-align: left; }
+.term .chamber .row span { display: inline-block; height: 13px; vertical-align: top; }
+.pc.tone0 { background: #07a007; } .pc.tone1 { background: #00ff00; } .pc.tone2 { background: #b3ffb3; } .pc.tone3 { background: #a3c2a3; }
+.pa { background: #00ff00; color: #000000; font-weight: 700; }
+.pb { background: #b3ffb3; color: #000000; font-weight: 700; }
+.ex { color: #00ff00; font-weight: 700; }
+.btn { background: #07a007; color: #b3ffb3; }
+.cube { background: #a3c2a3; color: #121212; }
+.door { color: #00ff00; }
+.list-label { font-size: 0.8rem; color: var(--text-secondary); align-self: center; }
+[hidden] { display: none !important; }
