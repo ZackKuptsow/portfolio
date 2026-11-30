@@ -1,0 +1,122 @@
+{
+  "tokens": {
+    "dark": {
+      "background": "#121212",
+      "foreground": "#b3ffb3",
+      "primary": "#00ff00",
+      "muted-foreground": "#a3c2a3",
+      "border": "#004d00",
+      "arrow": "#07a007"
+    },
+    "light": {
+      "background": "#ffffff",
+      "foreground": "#262626",
+      "primary": "#333333",
+      "muted-foreground": "#666666",
+      "border": "#cccccc",
+      "arrow": "#858585"
+    }
+  },
+  "ratios": {
+    "dark": {
+      "against background": {
+        "arrow": 5.39,
+        "primary": 13.65,
+        "foreground": 15.94,
+        "muted-foreground": 9.64,
+        "border": 1.84
+      },
+      "between shades": {
+        "arrow / primary": 2.53,
+        "arrow / foreground": 2.96,
+        "arrow / muted-foreground": 1.79,
+        "arrow / border": 2.93,
+        "primary / foreground": 1.17,
+        "primary / muted-foreground": 1.42,
+        "primary / border": 7.42,
+        "foreground / muted-foreground": 1.65,
+        "foreground / border": 8.67,
+        "muted-foreground / border": 5.24
+      }
+    },
+    "light": {
+      "against background": {
+        "arrow": 3.69,
+        "primary": 12.63,
+        "foreground": 15.13,
+        "muted-foreground": 5.74,
+        "border": 1.61
+      },
+      "between shades": {
+        "arrow / primary": 3.42,
+        "arrow / foreground": 4.1,
+        "arrow / muted-foreground": 1.56,
+        "arrow / border": 2.3,
+        "primary / foreground": 1.2,
+        "primary / muted-foreground": 2.2,
+        "primary / border": 7.87,
+        "foreground / muted-foreground": 2.64,
+        "foreground / border": 9.42,
+        "muted-foreground / border": 3.58
+      }
+    }
+  },
+  "lightness": {
+    "dark": {
+      "arrow": 57.3,
+      "primary": 87.7,
+      "foreground": 93.6,
+      "muted-foreground": 75.5,
+      "background": 5.5,
+      "border": 27.6
+    },
+    "light": {
+      "arrow": 55.5,
+      "primary": 21.2,
+      "foreground": 15.2,
+      "muted-foreground": 43.2,
+      "background": 100.0,
+      "border": 82.0
+    }
+  },
+  "colour difference": {
+    "dark": {
+      "arrow / primary": 23.8,
+      "arrow / foreground": 28.1,
+      "arrow / muted-foreground": 24.1,
+      "primary / foreground": 15.9,
+      "primary / muted-foreground": 25.5,
+      "foreground / muted-foreground": 16.1
+    },
+    "light": {
+      "arrow / primary": 29.5,
+      "arrow / foreground": 33.4,
+      "arrow / muted-foreground": 12.3,
+      "primary / foreground": 4.1,
+      "primary / muted-foreground": 17.4,
+      "foreground / muted-foreground": 21.5
+    }
+  },
+  "nearest pair of shades": {
+    "dark": {
+      "nearest": [
+        "primary / foreground",
+        15.9
+      ],
+      "next nearest": [
+        "foreground / muted-foreground",
+        16.1
+      ]
+    },
+    "light": {
+      "nearest": [
+        "primary / foreground",
+        4.1
+      ],
+      "next nearest": [
+        "arrow / muted-foreground",
+        12.3
+      ]
+    }
+  }
+}

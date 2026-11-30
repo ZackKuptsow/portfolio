@@ -1,0 +1,42 @@
+{
+  "limit": 20000,
+  "empty_well": {
+    "seeds": 200,
+    "found_within_limit": 197,
+    "passed_the_limit": 3,
+    "median_steps_when_found": 124,
+    "most_steps_when_found": 15532
+  },
+  "finishing_a_board": {
+    "limit": 4000,
+    "tries": 3,
+    "6 pieces down": {
+      "boards": 40,
+      "finished_within_the_tries": 40,
+      "finished_on_the_first_try": 37,
+      "no_filling_exists": 0,
+      "gave_up": 0
+    },
+    "12 pieces down": {
+      "boards": 40,
+      "finished_within_the_tries": 40,
+      "finished_on_the_first_try": 38,
+      "no_filling_exists": 0,
+      "gave_up": 0
+    },
+    "18 pieces down": {
+      "boards": 40,
+      "finished_within_the_tries": 33,
+      "finished_on_the_first_try": 32,
+      "no_filling_exists": 0,
+      "gave_up": 7
+    },
+    "24 pieces down": {
+      "boards": 40,
+      "finished_within_the_tries": 21,
+      "finished_on_the_first_try": 21,
+      "no_filling_exists": 1,
+      "gave_up": 18
+    }
+  }
+}

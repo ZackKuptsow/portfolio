@@ -1,0 +1,19 @@
+{
+  "official_version": "Version 2.305",
+  "official_axes": [
+    [
+      "wght",
+      100.0,
+      800.0
+    ]
+  ],
+  "box_drawing_held": 128,
+  "block_elements_held": 32,
+  "left_right_arrows_held": 2,
+  "advance_per_em_committed": 0.6,
+  "advance_per_em_official_full_block": 0.6,
+  "woff2_bytes_box_and_blocks": 2692,
+  "woff2_bytes_blocks_only": 1184,
+  "woff2_bytes_seventeen_characters": 1160,
+  "committed_latin_bytes": 40480
+}

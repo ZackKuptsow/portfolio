@@ -1,0 +1,148 @@
+--- the spec as approved on page 6, with the approval recorded
++++ docs/superpowers/specs/2026-11-29-minigames-design.md
+@@ -464,9 +464,10 @@
+ ### 8. Accessibility
+ 
+ - The board is `aria-hidden`, as the prompt and the drawings are. The key bar is ordinary text
+-  outside any hidden element, so the way to quit is always readable. Nothing is announced, because
+-  an announcement would be a line nobody approved. A visitor using a screen reader can start a
+-  game and leave it but cannot play it. (Claude's call.)
++  outside any hidden element, so the way to quit is always readable. The prompt row is hidden from
++  screen readers today, so the bar is an element of its own shown in that row's place (decision 12).
++  Nothing is announced, because an announcement would be a line nobody approved. A visitor using a
++  screen reader can start a game and leave it but cannot play it. (Claude's call.)
+ - Tab always leaves the game, and the game pauses rather than running unseen.
+ - Reduced motion gets the plain flow, which has no prompt and so no game.
+ - Every wall, edge and piece is a token that measures at least 3.0 to 1 on the screen in both
+@@ -490,14 +491,20 @@
+   too-narrow line; `solve` with no level opens the menu and the solve starts once a level is chosen;
+   the words are the table in decision 6, word for word, with no em dash or en dash.
+ 
+-jsdom: a game's name starts it; the arrows reach the game and not the scroll; a wheel does nothing;
+-Tab moves focus and the bar reads `paused`; a solve that loses focus is at its end; the theme switch
+-leaves a game paused; a section, `help` and plain view from the menu each quit the game first, and
+-so does find in page reaching a card set aside; `3` and Escape bring back the prompt.
+-
+-Browser (Playwright): after quitting, the output and the scroll position are what they were; the
+-board is whole at 360 wide and at 200% text; a solve ends on the solved board and a key jumps to
+-it; plain view has no game; every existing check stays green.
++The frame alone, in jsdom, driven through a stand-in for the engine as the shell's checks are: the
++opening menu and its dimmed levels; `solve` with and without a level; which keys the frame takes and
++which it leaves; `paused`, and a solve that loses focus being at its end; the too-narrow line when
++the room shrinks; quitting printing nothing.
++
++Browser (Playwright), which is where anything that needs the engine is checked, since the engine
++cannot start in jsdom (decision 12): a game's name starts it; the arrows reach the game and not the
++scroll; a wheel does nothing; Tab moves focus and the bar reads `paused`; the theme switch leaves a
++game paused; a section, `help` and plain view from the menu each quit the game first, and so does
++find in page reaching a card set aside; `3` and Escape bring back the prompt; after quitting, the
++output and the scroll position are what they were; the easy board is whole at 360 wide, and at 200%
++text in a 1280 by 800 window; at 360 wide with 200% text the command prints the too-narrow line; a
++solve ends on the solved board and a key jumps to it; plain view has no game; every existing check
++stays green.
+ 
+ Zack's hands, as with the terminal and the shell: no game's pull request merges until he has
+ played it, and for `portal` until he has approved each chamber.
+@@ -521,6 +528,77 @@
+ board with a grey of the light theme's own (S5, marked as not in the design). Approved as written
+ keeps S4.
+ 
++### 12. After approval: what drafting the tickets found
++
++The build tickets were drafted from this document on 2026-11-29, after page 6, by a drafter that
++read it against the code at 554ba02 and reported what it had wrong or left unsaid. Two fresh readers
++then went over the two tickets the rest lean on, the frame's and the one where `maze` goes live, and
++walked each through real cases by hand. Those tickets were corrected, and a last reader went over
++the frame's again. What follows was added then, with the lines of decisions 8 and 9 and of "Left to
++the builder" that cite this decision. Zack approved the document before these lines existed, and was
++shown them listed before it was committed.
++
++One fact was wrong, one check read two ways, and two lines pulled against each other. Decision 9 put
++the frame's checks in jsdom, and the engine cannot start there
++(`test/components/Terminal/Terminal.test.tsx`: "jsdom has no layout"), so the frame is checked alone
++in jsdom and everything that needs the engine in the browser. Decision 9's "whole at 360 wide and at
++200% text" read as one window, where the room is 19 columns by 8 rows and no board fits. It is two
++windows, and decision 9 now names them. Decision 1 puts the key bar in the prompt row and decision 8
++keeps it outside any hidden element, but that row is `aria-hidden` today (`components/Prompt.tsx`),
++so the bar is an element of its own shown in the row's place.
++
++The rest was unsaid. Each line is Claude's call and stands unless Zack overrules it. From the
++drafter:
++
++- The opening menu opens with `medium` chosen, as the stills drew it, or `easy` where medium does
++  not fit.
++- `3` quits from the opening menu and from the maze's list of searches too, though neither bar shows
++  it.
++- A bar that drops its words keeps its keys in their order, three spaces apart.
++- While a window is too small for a game that is up, the bar reads `paused`. Focus coming back by
++  any route, not only a click, lets a paused game go on. While the menu is open the game takes no
++  key, so the menu's own Escape only closes the menu.
++- `which maze` answers `/usr/games/maze`, as `which` does for an egg. Tab completion never offers a
++  game, as it never offers an egg. The too-narrow line counts as a command that worked, as a
++  drawing's does.
++- In `maze` you are `@ ` on a lit square, as every maze mockup drew it, and the list of searches
++  opens with `flood` chosen.
++- In `stack`, Up turns a piece clockwise, and a piece of odd width appears one square left of the
++  middle. In its solve a landing spot shows for three ticks at the speed its piece then falls, one
++  tick a row.
++- In `portal`, a move plays out on the game's own time, and a key pressed meanwhile does nothing,
++  except `2`, `3` and Escape. After the exit the chamber rests: `1` plays the solve from the start
++  and `2` restarts. A button is one square, where the stand-in room on pages 4 and 6 drew one two
++  squares wide. A cube's chain through the portals stops after twelve passes, as yours does.
++
++From the two readers:
++
++- While a game is up, a key goes to the game and to nothing else. A key the game has no use for does
++  nothing: it does not scroll, type or leave the section. Tab and a key with Ctrl, Meta or Alt stay
++  the browser's and reach nothing of the terminal's either. The key that jumps a solve to its end is
++  spent on that.
++- A game runs only while it has the keyboard and its board fits. Either alone holds it, with the bar
++  reading `paused`, and it goes on when both are true again, its own timers taking up where they
++  stopped. Held because its window is too small, it still has the keyboard, and then only `3` and
++  Escape do anything: they quit.
++- In the opening menu and the list of searches, Up and Down stop at the ends.
++- "As it was", of the screen a game gives back, means as it stood when the game took it: the typed
++  line is already echoed, and the scroll has already gone to it.
++- A key bar wraps between its pairs of keys and word, never inside one.
++- The opening menu and the title over the board are hidden from screen readers with the board. The
++  key bar is not.
++- A game's words are written by the script, as typed output is, and are in no HTML. The rule that
++  every word stays in the HTML (root `CLAUDE.md`, the brief) gains that second exception, and the
++  documents of decision 10 say so.
++
++From correcting the tickets, and the last read:
++
++- Only a fresh press jumps a solve to its end, not a key already held down, as a held key does not
++  hurry a command today. The press that does it is spent with its repeats: holding it does nothing
++  more until it is let go.
++- A section chosen from the menu while a game's typed name is still being echoed wins, and the game
++  does not start.
++
+ ## Order of work
+ 
+ Page 5, option text: "maze, then stack, then portal". Whichever goes first carries the frame, so the
+@@ -552,13 +630,21 @@
+ - The limits on the two searches, within what "Measurements" reports.
+ - The chambers of `portal`, within decision 5.
+ - Each game's times and speeds, as constants of the games and never in
+-  `components/Terminal/constants.ts`. The values here come from the mockups, and they are Zack's
+-  to set by feel.
++  `components/Terminal/constants.ts`. The values here come from the mockups, and they are Zack's to
++  set by feel.
++- How a scroll is made to do nothing. Today's wheel and touch listeners are passive
++  (`engine/wireTerminalInput.ts`), so they cannot cancel the browser's own scroll: the scroller must
++  not scroll while a game is up.
++- When to measure again after a resize. `TerminalLayout.measure()` shows every scene to measure it,
++  so it waits until the game is quit.
++- The two checks that pin `hint`'s candidates exactly
++  (`test/components/Terminal/shell/eggCommands.test.ts`), which change once a game joins them.
+ 
+ ## Claude's calls
+ 
+ He approved the document with these in it and overruled none (decision 11). The first group he had
+-seen in a page's box and left alone. The second he first saw in this document and on page 6.
++seen in a page's box and left alone. The second he first saw in this document and on page 6. The
++calls made after his approval are in decision 12.
+ 
+ Shown on a page and not corrected:
+ 
