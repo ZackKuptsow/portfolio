@@ -4,10 +4,10 @@ The portal chamber on this page is playable: its rules and its solver are the sc
 `chamber_script.html`, so the numbers the page quotes about the solver are read from the page itself
 in a browser.
 
-Page 6 draws this page's chamber and boards from this module, so importing it carves and searches
-six mazes and plays the real-time run, and writes nothing. Run it as `python3 build_page4.py
-[--publish]` with MINIGAMES_OUT set; the page's own styles and its maze demo are `portal_style.css`
-and `maze_demo_script.html` beside it.
+Page 6 draws this page's chamber and boards from this module, and page 7 its key bar, so importing it
+carves and searches six mazes and plays the real-time run, and writes nothing. Run it as `python3
+build_page4.py [--publish]` with MINIGAMES_OUT set; the page's own styles and its maze demo are
+`portal_style.css` and `maze_demo_script.html` beside it.
 """
 
 import json
@@ -19,6 +19,8 @@ import build_page2 as maze_page
 import build_page3 as stack_page
 import folders
 from evidence_checks import require
+from maze_drawing import CELL_WIDTH, LIT_WALL, PLAYER, title_row
+from page_parts import COMPACT_JSON, PREVIEW_HEAD, frame, key_bar, other, style_block
 from perfect_maze import (
     MILLISECONDS_A_SECOND,
     MOCK_CELLS,
@@ -27,6 +29,7 @@ from perfect_maze import (
     dead_end_steps,
     flood_steps,
 )
+from well_drawing import Owner, brick_well, title_html, tones, touching_pairs
 
 PAGE_ID = "minigames-page-4"
 STYLE_FILE = folders.HERE / "portal_style.css"
@@ -51,12 +54,6 @@ HALF_SQUARE = 0.5
 SOLVER_MOVES = 5
 SOLVER_POSITIONS = 680
 
-span = maze_page.span
-key_bar = maze_page.key_bar
-frame = stack_page.frame
-other = maze_page.other
-touching_pairs = stack_page.touching_pairs
-
 
 class ChamberError(Exception):
     """A chamber drawing that lacks something the page needs from it."""
@@ -69,7 +66,7 @@ def maze_record(seed: int) -> dict[str, object]:
     """One of the demo's mazes: its walls and the player to start, and each search's steps as page 3's player reads them."""
     maze = Maze(*MOCK_CELLS, seed)
     walls: list[stack_page.StageChange] = [
-        [maze.index((row, column)), maze_page.LIT_WALL.css_class]
+        [maze.index((row, column)), LIT_WALL.css_class]
         for row in range(maze.rows)
         for column in range(maze.columns)
         if not maze.is_open((row, column))
@@ -96,7 +93,7 @@ def maze_demo() -> str:
         for row in range(MAZE_ROWS)
     )
     board = frame(
-        f'<pre class="maze" data-maze-demo>{maze_page.title_row("medium")}\n\n{rows}</pre>',
+        f'<pre class="maze" data-maze-demo>{title_row("medium")}\n\n{rows}</pre>',
         key_bar([("←↑↓→", "move"), ("1", "solve"), ("2", "new maze"), ("3", "quit")]),
         "The buttons below stand in for the keys.",
     )
@@ -114,19 +111,7 @@ data-maze-action="new">2 new maze</button></div>
 # ---------- the falling blocks: bricks, in shades ----------
 
 
-def brick_well(owner: stack_page.Owner, shade_of: Callable[[int], int | None]) -> str:
-    """A well of bricks, each piece in the shade given for its number."""
-    rows = []
-    for row in range(stack_page.WELL_HEIGHT - 1, -1, -1):
-        cells = ""
-        for column in range(stack_page.WELL_WIDTH):
-            number = owner.get((row, column))
-            cells += "<span>  </span>" if number is None else f'<span class="pc et eb el er tone{shade_of(number)}">  </span>'
-        rows.append(f'<div class="row">{cells}</div>')
-    return f'<div class="field"><div class="well">{"".join(rows)}</div></div>'
-
-
-def touching_pairs_that_match(owner: stack_page.Owner, shade_of: Callable[[int], int | None]) -> int:
+def touching_pairs_that_match(owner: Owner, shade_of: Callable[[int], int | None]) -> int:
     """How many pairs of touching pieces share a shade."""
     return sum(1 for one, beside_number in touching_pairs(owner) if shade_of(one) == shade_of(beside_number))
 
@@ -140,8 +125,8 @@ MID = stack_page.MID_WITH_FALLING
 FULL = stack_page.FULL
 MATCHES_MID = touching_pairs_that_match(MID, in_turn)
 MATCHES_FULL = touching_pairs_that_match(FULL, in_turn)
-NEVER_TOUCHING_MID = stack_page.tones(MID)
-NEVER_TOUCHING_FULL = stack_page.tones(FULL)
+NEVER_TOUCHING_MID = tones(MID)
+NEVER_TOUCHING_FULL = tones(FULL)
 require(touching_pairs_that_match(FULL, NEVER_TOUCHING_FULL.get) == 0, "the solver's shades leave two touching pieces alike")
 require(MATCHES_MID > 0, "the mock should show the cost: a touching pair that shares a shade")
 
@@ -159,10 +144,10 @@ def stack_frames(*, changes_on_landing: bool) -> str:
         else f"Your own play, shades taken in turn. {MATCHES_MID} pairs of touching pieces share a shade here."
     )
     playing = frame(
-        stack_page.title_html("stack", "medium") + brick_well(MID, playing_shades), stack_page.PLAY_KEYS, playing_caption
+        title_html("stack", "medium") + brick_well(MID, playing_shades), stack_page.PLAY_KEYS, playing_caption
     )
     solved = frame(
-        stack_page.title_html("stack", "medium") + brick_well(FULL, NEVER_TOUCHING_FULL.get),
+        title_html("stack", "medium") + brick_well(FULL, NEVER_TOUCHING_FULL.get),
         stack_page.DONE_KEYS,
         "After the solve: the solver knew where every piece would land, so no two that touch match.",
     )
@@ -186,7 +171,7 @@ CHAMBER = [
 ]
 CHAMBER_WIDTH = len(CHAMBER[0])
 require(
-    all(len(row) == CHAMBER_WIDTH for row in CHAMBER) and maze_page.CELL_WIDTH * CHAMBER_WIDTH <= stack_page.NARROWEST_COLUMNS,
+    all(len(row) == CHAMBER_WIDTH for row in CHAMBER) and CELL_WIDTH * CHAMBER_WIDTH <= stack_page.NARROWEST_COLUMNS,
     "the chamber's rows must be one width, and it must fit the terminal's narrowest window",
 )
 
@@ -220,7 +205,7 @@ def chamber_cells(stage: str = "") -> str:
 def chamber_initial() -> list[stack_page.StageChange]:
     """What the chamber starts as, in a player's changes: its walls lit, and the exit."""
     changes: list[stack_page.StageChange] = [
-        [row_number * CHAMBER_WIDTH + column, maze_page.LIT_WALL.css_class]
+        [row_number * CHAMBER_WIDTH + column, LIT_WALL.css_class]
         for row_number, row in enumerate(CHAMBER)
         for column, mark in enumerate(row)
         if mark == "#"
@@ -299,7 +284,7 @@ def steps_from_frames(frames: list[Frame], events: dict[int, stack_page.StageCha
         changes = [events[number]] if number in events else []
         if previous is not None and previous != index:
             changes.append([previous, ""])
-        changes.append([index, maze_page.PLAYER.css_class, glyph])
+        changes.append([index, PLAYER.css_class, glyph])
         steps.append(stack_page.StageStep(round(MILLISECONDS_A_SECOND / FRAMES_A_SECOND), changes))
         previous = index
     return steps
@@ -311,7 +296,7 @@ STAGES = {
         "anims": {"run": LIVE_STEPS},
         "auto": "run",
         "blank": stack_page.BLANK,
-        "initial": chamber_initial() + [[START[1] * CHAMBER_WIDTH + START[0], maze_page.PLAYER.css_class, "@>"]],
+        "initial": chamber_initial() + [[START[1] * CHAMBER_WIDTH + START[0], PLAYER.css_class, "@>"]],
     }
 }
 PORTAL_KEYS = key_bar([("←→", "walk"), ("↑↓", "look"), ("z x", "portals"), ("1", "solve"), ("2", "restart"), ("3", "quit")])
@@ -319,7 +304,7 @@ PORTAL_KEYS = key_bar([("←→", "walk"), ("↑↓", "look"), ("z x", "portals"
 
 def chamber_title() -> str:
     """The line over the chamber."""
-    return stack_page.title_html("chamber", "easy")
+    return title_html("chamber", "easy")
 
 
 PLAYABLE_CAPTION = (
@@ -359,8 +344,8 @@ CUBE_ROOM_OPEN = [
     "########BB#########",
 ]
 CUBE_ROOM_SQUARES = {
-    "#": f'<span class="{maze_page.LIT_WALL.css_class}">  </span>',
-    "@": f'<span class="{maze_page.PLAYER.css_class}">@&gt;</span>',
+    "#": f'<span class="{LIT_WALL.css_class}">  </span>',
+    "@": f'<span class="{PLAYER.css_class}">@&gt;</span>',
     "B": '<span class="btn">__</span>',
     "C": '<span class="cube">##</span>',
     "D": '<span class="door">||</span>',
@@ -390,18 +375,18 @@ CUBE_FRAMES = (
 
 def extra_style() -> str:
     """The styles this page adds to page 3's: the chamber, the portals, the cube and its button. Page 6 uses them too."""
-    return maze_page.style_block(STYLE_FILE.read_text(encoding="utf-8"))
+    return style_block(STYLE_FILE.read_text(encoding="utf-8"))
 
 
 def maze_script() -> str:
     """The script that steps through the six mazes and plays a search on the one shown, with their data."""
-    data = json.dumps(MAZES, separators=maze_page.COMPACT_JSON)
+    data = json.dumps(MAZES, separators=COMPACT_JSON)
     return MAZE_SCRIPT_FILE.read_text(encoding="utf-8").replace("MAZEDATA", data)
 
 
 def chamber_script() -> str:
     """The playable chamber's rules, solver and drawing, with the chamber's data."""
-    data = json.dumps(CHAMBER_DATA, separators=maze_page.COMPACT_JSON)
+    data = json.dumps(CHAMBER_DATA, separators=COMPACT_JSON)
     return CHAMBER_SCRIPT_FILE.read_text(encoding="utf-8").replace("CHAMBERDATA", data)
 
 
@@ -634,7 +619,7 @@ def main(arguments: list[str]) -> None:
     """
     publish = folders.publish_requested(arguments)
     page = fragment()
-    folders.write_page(PAGE_ID, page, preview_head=maze_page.PREVIEW_HEAD)
+    folders.write_page(PAGE_ID, page, preview_head=PREVIEW_HEAD)
     if publish:
         require(SOLVER_MOVES > 0 and SOLVER_POSITIONS > 0, "read the solver's numbers off the preview first")
         print(f"published to {folders.publish_page(PAGE_ID, page)}")

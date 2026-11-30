@@ -8,9 +8,10 @@ import sys
 import textwrap
 from fractions import Fraction
 
-import build_page2 as maze_page
 import folders
 from evidence_checks import require
+from maze_drawing import title_row
+from page_parts import escape_html, font_data, key_bar, other, span
 from perfect_maze import Maze, Tile
 
 PAGE_ID = "minigames-page-1"
@@ -30,11 +31,6 @@ PLAYER_ALONG_PATH = Fraction(1, 4)
 PATH_DRAWN_WHILE_SOLVING = Fraction(3, 5)
 # The cards' last lines, which the second option's menu prints under.
 CARD_LINES_KEPT = 6
-
-span = maze_page.span
-escape_html = maze_page.escape_html
-key_bar = maze_page.key_bar
-other = maze_page.other
 
 
 # ---------- the maze (a placeholder drawing: its look is the next page's question) ----------
@@ -157,7 +153,7 @@ def note_row(text: str) -> str:
 CARD = card_rows()
 PLAY = maze_rows(set(), set(), PATH[int(len(PATH) * PLAYER_ALONG_PATH)])
 SOLVING = maze_rows(set(ORDER), set(PATH[: int(len(PATH) * PATH_DRAWN_WHILE_SOLVING)]), None)
-GAME_TITLE = " " * MENU_TITLE_INDENT + maze_page.title_row("medium")
+GAME_TITLE = " " * MENU_TITLE_INDENT + title_row("medium")
 
 OPTION_A_FRAMES = [
     terminal(CARD, prompt_row("maze"), "1. You type <code>maze</code> under a card."),
@@ -257,7 +253,7 @@ center; white-space: pre; }
 
 def style() -> str:
     """The page's styles, with the site's font inlined."""
-    return STYLE_TEMPLATE.replace("FONTDATA", maze_page.font_data(folders.site_file(folders.SITE_FONT)))
+    return STYLE_TEMPLATE.replace("FONTDATA", font_data(folders.site_file(folders.SITE_FONT)))
 
 
 def page_body() -> str:

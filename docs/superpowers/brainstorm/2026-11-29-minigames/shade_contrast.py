@@ -4,8 +4,8 @@ Three measures for each pair: the contrast ratio the brief uses for edges, the d
 lightness (CIE L*, 0 to 100), and the colour difference (CIEDE2000), which also counts hue and
 saturation. Two greys differ only in lightness; a full green and a pale one differ in more.
 
-Run it as `python3 shade_contrast.py` to write `shade-contrast.json` beside it. build_page6.py calls
-`measure()` for the same numbers. Importing it reads and writes nothing.
+Run it as `python3 shade_contrast.py` to write `shade-contrast.json` beside it. build_page6.py and
+build_page7.py call `measure()` for the same numbers. Importing it reads and writes nothing.
 """
 
 import colorsys

@@ -34,7 +34,8 @@ DECISIONS_ADDED_AFTER_APPROVAL = ("### 12. After approval", "### 13. After appro
 RECORDS = [DECISIONS_NAME, README_NAME, SPEC_AS_SHOWN] + [f"page-{number}-answers.json" for number in folders.PAGE_NUMBERS]
 PAGE_FILES = [f"pages/{folders.page_name(number)}" for number in folders.PAGE_NUMBERS]
 GENERATORS = [f"build_page{number}.py" for number in folders.PAGE_NUMBERS] + [
-    "check_pages.py", "evidence_checks.py", "falling_pieces.py", "folders.py", "perfect_maze.py", "stage_commit.py",
+    "check_pages.py", "evidence_checks.py", "falling_pieces.py", "folders.py", "maze_drawing.py", "page_parts.py",
+    "perfect_maze.py", "stage_commit.py", "well_drawing.py",
 ]  # fmt: skip
 # Text a builder reads from a file of its own, so the script stays short. Each is part of a page, byte for byte.
 PAGE_TEXT = [

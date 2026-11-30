@@ -1,8 +1,8 @@
 """A perfect maze carved from a seed, and the three searches the maze pages play on it.
 
-Pages 1 to 4 and 6 draw these mazes; build_page2.py, where they began, still offers the names other
-scripts read from it. Rows and columns count from the top left, and every search takes a tile's
-neighbours in the order right, down, left, up.
+Pages 1 to 4, 6 and 7 draw these mazes, with the looks in maze_drawing.py; build_page2.py, where
+they began, keeps the stills other pages take. Rows and columns count from the top left, and every
+search takes a tile's neighbours in the order right, down, left, up.
 """
 
 import random

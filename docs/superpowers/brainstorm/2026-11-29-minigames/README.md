@@ -37,12 +37,19 @@ him what the second round could not settle without him.
   recommended row. It is false when the tick was another row, and also when the question had no
   recommended row: page 3's fifth and sixth questions, page 4's sixth, page 5's second, and page 6's
   one.
-- `build_page<n>.py`: the script that drew page n. Every other builder imports `build_page2.py`,
-  page 4 imports page 3's as well, and pages 6 and 7 import page 3's and page 4's, so the same maze,
-  well and chamber are drawn on every page. `perfect_maze.py` holds the maze and its three searches,
-  and `falling_pieces.py` the pieces and the search that fills a well. `folders.py` says where the
-  scripts read and write, so that none names a machine, and `evidence_checks.py` is the check they
-  stop on.
+- `build_page<n>.py`: the script that drew page n. Pages 3, 4, 6 and 7 import `build_page2.py`,
+  pages 4, 6 and 7 `build_page3.py`, and pages 6 and 7 `build_page4.py`, for the maze, the boards,
+  the stills and the styles those pages made, so the same maze, well and chamber are drawn on every
+  page. Pages 1 and 5 import no other page.
+- `page_parts.py`, `maze_drawing.py` and `well_drawing.py`: what the builders share. The first holds
+  the HTML helpers the pages use, a span, a key bar, the terminal's frame and the Other row. The
+  second holds the looks of a maze board and its drawing, and the third the drawing of a `stack`
+  well and its bricks. They were parts of `build_page2.py`, `build_page3.py` and `build_page6.py`
+  until 2026-11-30, and were moved as they stood, but for the terminal's frame and the well of
+  bricks, which were each written out more than once and are now one function each. No page changed.
+- `perfect_maze.py` holds the maze and its three searches, and `falling_pieces.py` the pieces and
+  the search that fills a well. `folders.py` says where the scripts read and write, so that none
+  names a machine, and `evidence_checks.py` is the check they stop on.
 - `maze_style.css`, `maze_player.html`, `maze_demo_script.html`, `stack_style.css`,
   `stage_player.html`, `portal_style.css` and `chamber_script.html`: the styles and the scripts
   inside the pages, each in a file of its own that a builder reads. Their short names for things

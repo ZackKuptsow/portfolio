@@ -171,9 +171,10 @@ Readings (Claude's, put to him in page 3's context box, unconfirmed):
 
 ## 2026-11-28, measured before page 3
 
-From `well_filling.py`, which takes a few minutes (`well-filling.json`), except the count of
-shapes and of shades, which `build_page3.py` makes (`shapes_of`, `tones`). Until 2026-11-30 these
-were printed by `falling_pieces.py` when it was run, and no file kept them.
+From `well_filling.py`, which takes a few minutes (`well-filling.json`), except the count of shapes
+and of shades, which `well_drawing.py` makes (`shapes_of`, `tones`; they were in `build_page3.py`
+until the shared modules of 2026-11-30). Until 2026-11-30 these were printed by `falling_pieces.py`
+when it was run, and no file kept them.
 
 - A piece must land flush: every column it covers meets the stack with no gap under it, because
   once lines stay a gap under a piece can never be filled.
@@ -420,11 +421,12 @@ back in the code before anything was changed. Sorted as the brainstorming skill 
      board. The check is about numbers: none match from an empty well, and none of the
      solver's own match when it finishes a board. Claude's call.
    - "Cannot be told apart" was measured by contrast only. Redone by colour difference
-     (`shade_contrast.py`, CIEDE2000, read from the site's stylesheet): the light theme's
-     primary and foreground are 4.1 apart; the closest two of the dark four are 15.9 apart
-     (primary and foreground, 1.17 to 1 by contrast but a full green against a pale one); the
-     next closest light pair is 12.3. The dark four are the ones the mockups on pages 3 and 4
-     used (`.tone0` to `.tone3` in `build_page3.py`), so he has seen and picked them.
+     (`shade_contrast.py`, CIEDE2000, read from the site's stylesheet): the light theme's primary
+     and foreground are 4.1 apart; the closest two of the dark four are 15.9 apart (primary and
+     foreground, 1.17 to 1 by contrast but a full green against a pale one); the next closest light
+     pair is 12.3. The dark four are the ones the mockups on pages 3 and 4 used (`.tone0` to
+     `.tone3`, in `stack_style.css` since 2026-11-30 and in `build_page3.py` before), so he has seen
+     and picked them.
    - His: whether the light theme stays as it is (three shades to the eye) or gets a grey of
      its own. Claude's call is to leave it, on the brief's "Don't add colour to the light
      theme, because he chose it as it is, on page 9". Drawn for him on the approval page.
@@ -692,11 +694,12 @@ whether decision 12 stands, and whether `stack` keeps `next`.
   are the run of 2026-11-27, and its key `characters_the_font_lacks` was added on 2026-11-30, the
   day of the three runs above. The cut that `make_mock_font.py` writes differs the same way, so a
   cut made again is not byte for byte the one inside page 2.
-- `check_pages.py` draws the six pages again and compares each with the saved one, byte for
-  byte. The scripts were changed for the review (they name no machine's folders, write nothing
-  when imported, and follow his Python rules), and every page still comes out the same. Page 6
-  is drawn from `spec-as-shown-on-page-6.md`, the spec as that page showed it, which was put
-  back together from the saved page and checked by drawing the page from it.
+- `check_pages.py` draws the six pages again and compares each with the saved one, byte for byte.
+  The scripts were changed for the review (they name no machine's folders, write nothing when
+  imported, and follow his Python rules, but for the length of four builders, which the last section
+  of this log corrects), and every page still comes out the same. Page 6 is drawn from
+  `spec-as-shown-on-page-6.md`, the spec as that page showed it, which was put back together from
+  the saved page and checked by drawing the page from it.
 
 ### Read in the court's opinion
 
@@ -910,3 +913,37 @@ Asked in chat beside the page's address, and again after his answers came in: wh
 here get a shared module for the parts of a page and two drawing modules, which would bring the two
 longest builders under his 500-line rule. Not answered, so no module was added, and four builders
 stay over that length.
+
+## 2026-11-30, the shared modules
+
+The third commit's checks passed, and before asking for the merge Claude read its own messages again
+and found one claim untrue. The pull request's body, the second commit's message and this log said
+the scripts "follow his Python rules". Not for length. His conventions say of a file's size: over
+500 lines consider splitting, over 800 a serious warning, over 1,000 it must be split. Four builders
+were over 500, and `build_page3.py` had gone from 782 lines to 827 in the third commit, when its
+lines over 140 characters were wrapped. Claude had given him the figure 827 twice without saying it
+is past his 800.
+
+Asked, with that said and the merge's three commands and its message written out: "Merge now with
+commands 1 to 3, or modules first?" The two rows as put to him: "Merge now: the scripts land on main
+as they are, and the split into shared modules becomes its own later change, or never happens." and
+"Modules first: I add page_parts.py and the two drawing modules in a fourth commit, which no
+reviewer reads either, and then ask you again. The page check still has to say 7 of 7." Claude
+recommended merging now.
+
+His answer, in chat, his words: "modules first".
+
+So a fourth commit adds `page_parts.py`, `maze_drawing.py` and `well_drawing.py`, following the
+split the clean-code reviewer had set out for him to decide. Every definition moved is the same text
+as before, checked by script against the third commit, but for two that were written out more than
+once and are now one function each: the terminal's frame and the well of bricks. All seven pages
+still come out byte for byte. Pages 1 and 5 no longer import page 2, so drawing them no longer runs
+its searches. The builders are now 396, 472, 658, 633, 248, 546 and 488 lines, and the new modules
+85, 169 and 213.
+
+What Claude had told him before he chose was wrong in one thing, said to him as soon as it was
+found: that the modules would bring `build_page2.py` and `build_page3.py` under 500 lines. The
+reviewer's own estimate had page 3 at about 590 to 645. It is 658, and pages 4 and 6 are 633 and
+546: under his 800, over the 500 at which he says to consider a split. What is left in them is each
+page's own boards and its prose, which the reviewer advised against moving. Whether to split them
+further is his.

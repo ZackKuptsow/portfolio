@@ -1124,7 +1124,7 @@ Each is in the pages folder with the script that made it, unless its line says i
   a board in play (`solver_limits.py`, `solver-limits.json`). `check_solver.py` holds the search to
   seven known answers, and both scripts run it before they measure.
 - Four shades always do for touching pieces never to match, by the four colour theorem; three did
-  not do for the board on page 3 (`tones` in `build_page3.py`).
+  not do for the board on page 3 (`tones` in `well_drawing.py`).
 - The shades against each other and against the screen in both themes: contrast, lightness and
   colour difference, read from the site's stylesheet (`shade_contrast.py`, `shade-contrast.json`).
 - The page's chamber: 680 positions, 5 moves, under a tenth of a second in Chrome. Read off the

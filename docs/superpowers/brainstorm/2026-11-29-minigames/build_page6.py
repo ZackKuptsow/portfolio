@@ -14,7 +14,7 @@ import html
 import os
 import re
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from pathlib import Path
 
 import markdown
@@ -25,7 +25,10 @@ import build_page4 as portal_page
 import folders
 import shade_contrast
 from evidence_checks import CheckFailed, require
+from maze_drawing import CELL_WIDTH, LIT_WALL, PLAYER, SOLID, board_rows, title_row
+from page_parts import PREVIEW_HEAD, frame, key_bar, other, span
 from perfect_maze import Tile
+from well_drawing import Cell, brick, brick_well, title_html, tones, touching_pairs
 
 PAGE_ID = "minigames-page-6"
 SPEC_PATH_IN_REPO = "docs/superpowers/specs/2026-11-29-minigames-design.md"
@@ -41,11 +44,6 @@ MENU_CHOICE_WIDTH = 10
 # Signal 0 sends nothing: it only asks whether the process is there.
 SIGNAL_CHECK_ONLY = 0
 
-span = maze_page.span
-key_bar = maze_page.key_bar
-frame = stack_page.frame
-other = maze_page.other
-Cell = stack_page.Cell
 SPEC_TEXT = folders.spec_file().read_text(encoding="utf-8")
 
 
@@ -187,14 +185,14 @@ OPENING = stack_page.menu_frame(
 
 def maze_frame(marks: dict[Tile, str], keys: str, caption: str) -> str:
     """Page 2's maze in look A with these marks, under its title."""
-    rows = "\n".join(maze_page.board_rows(maze_page.MOCK, maze_page.SOLID, marks))
-    return frame(f'<pre class="maze">{maze_page.title_row("medium")}\n\n{rows}</pre>', keys, caption)
+    rows = "\n".join(board_rows(maze_page.MOCK, SOLID, marks))
+    return frame(f'<pre class="maze">{title_row("medium")}\n\n{rows}</pre>', keys, caption)
 
 
 MAZE_PLAYING = maze_frame(maze_page.playing_marks(), MAZE_BAR, "M1. Playing. Walls are lit cells, and your steps leave a quiet trail.")
 MAZE_LIST = stack_page.menu_frame(
     [
-        maze_page.title_row("medium"), "", span("t-muted", " solve with"), "",
+        title_row("medium"), "", span("t-muted", " solve with"), "",
         choice("flood", lit=True), choice("walker"), choice("dead ends"),
     ],  # fmt: skip
     LIST_BAR,
@@ -209,32 +207,8 @@ MAZE_PAUSED = maze_frame(maze_page.playing_marks(), PAUSED_BAR, "F2. Tab pressed
 # ---------- stack ----------
 
 PLACEMENTS = stack_page.PERFECT
-WIDTH, HEIGHT = stack_page.WELL_WIDTH, stack_page.WELL_HEIGHT
-NEVER_TOUCHING = stack_page.tones(stack_page.FULL)
+NEVER_TOUCHING = tones(stack_page.FULL)
 in_turn = portal_page.in_turn
-
-
-def brick(shade: int | None) -> str:
-    """One square of a piece, a brick in a shade."""
-    return f'<span class="pc et eb el er tone{shade}">  </span>'
-
-
-def well(owner: stack_page.Owner, shade_of: Callable[[int], int | None], *, marked: frozenset[Cell] = frozenset(), side: str = "") -> str:
-    """A well of bricks, the marked squares showing the solver's next spot, with what sits beside it."""
-    rows = []
-    for row in range(HEIGHT - 1, -1, -1):
-        cells = ""
-        for column in range(WIDTH):
-            number = owner.get((row, column))
-            if number is not None:
-                cells += brick(shade_of(number))
-            elif (row, column) in marked:
-                cells += span("tg", "··")
-            else:
-                cells += "<span>  </span>"
-        rows.append(f'<div class="row">{cells}</div>')
-    side_html = f'<div class="side">{side}</div>' if side else ""
-    return f'<div class="field"><div class="well">{"".join(rows)}</div>{side_html}</div>'
 
 
 def next_piece(cells: Sequence[Cell], shade: int) -> str:
@@ -250,13 +224,13 @@ def next_piece(cells: Sequence[Cell], shade: int) -> str:
 
 def stack_frame(inner: str, keys: str, caption: str, *, light: bool = False, extra: str = "") -> str:
     """A well under the stack title in the terminal's frame; `extra` adds a class to a light frame."""
-    drawn = frame(stack_page.title_html("stack", "medium") + inner, keys, caption, light=light)
+    drawn = frame(title_html("stack", "medium") + inner, keys, caption, light=light)
     return drawn.replace('class="term light"', f'class="term light {extra}"') if extra else drawn
 
 
 FALLING_NUMBER = max(stack_page.MID_WITH_FALLING.values())
 STACK_PLAYING = stack_frame(
-    well(stack_page.MID_WITH_FALLING, in_turn, side=next_piece(stack_page.NEXT_UP, in_turn(FALLING_NUMBER + 1))),
+    brick_well(stack_page.MID_WITH_FALLING, in_turn, side=next_piece(stack_page.NEXT_UP, in_turn(FALLING_NUMBER + 1))),
     STACK_BAR,
     f"S1. Your own play. Each piece takes the next of four shades and keeps it, so {portal_page.MATCHES_MID}"
     " touching pairs share one here.",
@@ -266,30 +240,30 @@ SPOT = frozenset((SPOT_PLACEMENT.floor + row, SPOT_PLACEMENT.left + column) for 
 HALF_BUILT = stack_page.HALF_BUILT
 require(not SPOT & set(HALF_BUILT), "the next piece's marked spot overlaps the half-built board")
 STACK_SOLVING = stack_frame(
-    well(HALF_BUILT, NEVER_TOUCHING.get, marked=SPOT),
+    brick_well(HALF_BUILT, NEVER_TOUCHING.get, marked=SPOT),
     STACK_BAR,
     "S2. The solve under way. The next piece's landing spot is marked before it falls, and no line clears.",
 )
 STACK_SOLVED = stack_frame(
-    well(stack_page.FULL, NEVER_TOUCHING.get),
+    brick_well(stack_page.FULL, NEVER_TOUCHING.get),
     STACK_BAR,
     "S3. The solve's end: the well is full, and no two pieces that touch share a shade. Nothing prints.",
 )
 
 # In the spec's order: arrow, primary, foreground, muted-foreground. Numbers 1 and 2 are the two greys that look alike.
 ALIKE = {1, 2}
-FULL_PAIRS = stack_page.touching_pairs(stack_page.FULL)
+FULL_PAIRS = touching_pairs(stack_page.FULL)
 READ_AS_ONE = sum(1 for one, beside_number in FULL_PAIRS if {NEVER_TOUCHING[one], NEVER_TOUCHING[beside_number]} == ALIKE)
 require(READ_AS_ONE > 0, "the light frame should show the cost")
 STACK_LIGHT = stack_frame(
-    well(stack_page.FULL, NEVER_TOUCHING.get),
+    brick_well(stack_page.FULL, NEVER_TOUCHING.get),
     STACK_BAR,
     f"S4. The same board in the light theme, as the design stands. Of its {len(FULL_PAIRS)} touching pairs, {READ_AS_ONE}"
     " hold the two greys that look alike, and read as one piece.",
     light=True,
 )
 STACK_LIGHT_OWN_GREY = stack_frame(
-    well(stack_page.FULL, NEVER_TOUCHING.get),
+    brick_well(stack_page.FULL, NEVER_TOUCHING.get),
     STACK_BAR,
     f"S5. Not in the design: the same board if the light theme had a grey of its own for one shade"
     f" (<code>{A_GREY_OF_ITS_OWN}</code>, my pick for this drawing). All four show.",
@@ -325,30 +299,30 @@ def chamber() -> str:
         CheckFailed: A square is not drawn two characters wide.
     """
     marks = {
-        (START_X, START_Y): span(maze_page.PLAYER.css_class, "@>"),
+        (START_X, START_Y): span(PLAYER.css_class, "@>"),
         (EXIT_X, EXIT_Y): span("ex", ">>"),
         FLOOR_PORTAL: span("pa", "()"),
         WALL_PORTAL: span("pb", "[]"),
     }
-    wall = f'<span class="{maze_page.LIT_WALL.css_class}">  </span>'
+    wall = f'<span class="{LIT_WALL.css_class}">  </span>'
     rows = []
     for row_number, row in enumerate(CHAMBER):
         cells = "".join(
             marks.get((column, row_number)) or (wall if mark == "#" else "<span>  </span>") for column, mark in enumerate(row)
         )
-        require(len(html.unescape(re.sub(r"<[^>]+>", "", cells))) == maze_page.CELL_WIDTH * len(row), "a cell is not two characters wide")
+        require(len(html.unescape(re.sub(r"<[^>]+>", "", cells))) == CELL_WIDTH * len(row), "a cell is not two characters wide")
         rows.append(f'<div class="row">{cells}</div>')
     return f'<div class="chamber">{"".join(rows)}</div>'
 
 
 PORTAL_EASY = frame(
-    stack_page.title_html("portal", "easy") + chamber(),
+    title_html("portal", "easy") + chamber(),
     PORTAL_BAR,
     "P1. The chamber you played on page 4, two moves in: one portal in the floor below the ledge, one on the far wall."
     f" The solver's way out is {portal_page.SOLVER_MOVES} moves.",
 )
 PORTAL_CUBE = frame(
-    stack_page.title_html("portal", "medium") + portal_page.cube_room(portal_page.CUBE_ROOM),
+    title_html("portal", "medium") + portal_page.cube_room(portal_page.CUBE_ROOM),
     PORTAL_BAR,
     "P2. A stand-in, as drawn on page 4: a cube, a floor button and a shut door. The real chambers are drawn in the build,"
     " and you approve each by playing it.",
@@ -557,7 +531,7 @@ def main(arguments: list[str]) -> None:
     """
     wants_publish = folders.publish_requested(arguments)
     page = fragment()
-    folders.write_page(PAGE_ID, page, preview_head=maze_page.PREVIEW_HEAD)
+    folders.write_page(PAGE_ID, page, preview_head=PREVIEW_HEAD)
     if wants_publish:
         print(f"published to {publish(page)}")
     print(f"page 6 bytes {len(page)} | calls {len(CALLS)} | tickets {len(TICKETS)} | spec lines {SPEC_LINES}")

@@ -1,15 +1,15 @@
 """Builds minigames-page-5: every line a visitor reads, the references file, and which game is built first.
 
-Run it as `python3 build_page5.py [--publish]` with MINIGAMES_OUT set. Its questions end with page 2's
-Other row (`build_page2.other`), so it imports page 2, which computes its mazes and searches when imported.
+Run it as `python3 build_page5.py [--publish]` with MINIGAMES_OUT set. Its questions end with the Other
+row every page shares (`page_parts.other`), so it imports no other builder.
 """
 
 import html
 import sys
 from typing import NamedTuple
 
-import build_page2 as maze_page
 import folders
+from page_parts import other
 
 PAGE_ID = "minigames-page-5"
 
@@ -128,9 +128,6 @@ table.copy td:last-child { width: 30%; color: var(--text-secondary); }
 .none { color: var(--text-secondary); font-style: italic; }
 </style>
 """
-
-
-other = maze_page.other
 
 
 def page_body() -> str:

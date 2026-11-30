@@ -3,36 +3,41 @@
 Mockups are drawn in the site's own font file. The line and block characters come from a second
 file cut from JetBrains' own font file (version 2.305), because the committed file holds none of them.
 
-The maze and its three searches are in `perfect_maze.py`; this module draws them, and pages 3, 4
-and 6 take its looks and stills, so importing it computes them and writes nothing. Run it as
-`python3 build_page2.py [--publish]` with MINIGAMES_OUT set; the page's styles and its player are
-`maze_style.css` and `maze_player.html` beside it.
+The maze and its three searches are in `perfect_maze.py`, and the looks and the drawing of a board in
+`maze_drawing.py`. Pages 3, 4, 6 and 7 take this module's stills and searches, and page 3 a measure of
+the screen, so importing it computes them and writes nothing. Run it as `python3 build_page2.py
+[--publish]` with MINIGAMES_OUT set; the page's styles and its player are `maze_style.css` and
+`maze_player.html` beside it.
 """
 
-import base64
-import html
 import json
 import math
 import random
 import sys
-from collections.abc import Mapping
-from dataclasses import dataclass
 from fractions import Fraction
-from pathlib import Path
-from types import MappingProxyType
-from typing import NamedTuple
 
 import folders
 from evidence_checks import require
+from maze_drawing import (
+    BOX_LINES,
+    CELL_WIDTH,
+    HASH,
+    KINDS_LAYOUT,
+    LINE_WIDTH,
+    PLUS_LINES,
+    SOLID,
+    Look,
+    animation_mark,
+    board_columns,
+    board_rows,
+    title_row,
+)
+from page_parts import COMPACT_JSON, PREVIEW_HEAD, font_data, key_bar, other, style_block, terminal_frame
 from perfect_maze import (
-    FILL_CODE,
-    HEAD_CODE,
     MILLISECONDS_A_SECOND,
     MOCK_CELLS,
     MOCK_SEED,
-    PATH_CODE,
     PLAYER_CODE,
-    SEEN_CODE,
     Maze,
     SearchRun,
     Tile,
@@ -71,204 +76,14 @@ FOG_WALKED_ALONG_PATH = Fraction(1, 3)
 # The fog shows the tiles within one step, across or diagonally, of every tile walked.
 FOG_STEPS = (-1, 0, 1)
 
-# A cell is two characters wide, so that it looks square; a line look draws the walls between cells one character wide.
-CELL_WIDTH = 2
-LINE_WIDTH = 1
-# The page's data is written without spaces, as every page's is.
-COMPACT_JSON = (",", ":")
 # Characters below this are ASCII, and go into the page's JavaScript as they are.
 ASCII_LIMIT = 128
 
 
-def escape_html(text: str) -> str:
-    """Text made safe to put between tags. Quotes stay as they are, since no text here goes in an attribute."""
-    return html.escape(text, quote=False)
-
-
-def span(css_class: str, text: str) -> str:
-    """Text in a span of one class."""
-    return f'<span class="{css_class}">{escape_html(text)}</span>'
-
-
-def other(question: str, text: str = "None of these.") -> str:
-    """The "Other / let's discuss" option a question ends with, which the decision-page kit gives a note."""
-    return f"""<div class="option" data-choice="{question}-other" data-other>
-      <div class="letter">?</div>
-      <div class="content"><h3>Other / let's discuss</h3><p>{text}</p></div>
-    </div>"""
-
-
-def font_data(font: Path) -> str:
-    """A font file as base64, for a data URL in a page's styles."""
-    return base64.b64encode(font.read_bytes()).decode("ascii")
-
-
-def style_block(css: str) -> str:
-    """Styles in the style element a page fragment opens with."""
-    return f"\n<style>\n{css}</style>\n"
-
-
-# ---------- the four looks ----------
-
-
-class Mark(NamedTuple):
-    """How a wall or a mark is drawn: its class, and its text. In a look, the text is one character that fills the tile."""
-
-    css_class: str
-    text: str
-
-
-@dataclass(frozen=True)
-class Look:
-    """A way to draw a board: the mark on an open tile, and walls as blocks of one mark or, with no wall mark, as lines.
-
-    A lit cell is a space on a background, as a terminal draws its cursor. Its marks are kept as a
-    read-only copy of the mapping given, so a look cannot be changed once made.
-    """
-
-    box: bool
-    marks: Mapping[str, Mark]
-    wall: Mark | None = None
-
-    def __post_init__(self) -> None:
-        """Keep the marks as a read-only copy."""
-        object.__setattr__(self, "marks", MappingProxyType(dict(self.marks)))
-
-    @property
-    def lines(self) -> bool:
-        """Whether the walls are drawn as thin lines between cells."""
-        return self.wall is None
-
-
-# A wall drawn as a lit cell, and you: pages 4 and 6 take these classes from here for their chambers.
-LIT_WALL = Mark("mz-lit-wall", " ")
-PLAYER = Mark("mz-player", "@")
-SOLID = Look(
-    box=False,
-    wall=LIT_WALL,
-    marks={
-        "fill": Mark("mz-seen", "×"),
-        "head": Mark("mz-lit-head", " "),
-        "path": Mark("mz-lit-path", " "),
-        "seen": Mark("mz-seen", "·"),
-        "trail": Mark("mz-seen", "·"),
-    },
-)
-HASH = Look(
-    box=False,
-    wall=Mark("mz-wall", "#"),
-    marks={"path": Mark("mz-path", "*"), "seen": Mark("mz-seen", "."), "trail": Mark("mz-seen", ".")},
-)
-PLUS_LINES = Look(box=False, marks={"path": Mark("mz-path", "*"), "seen": Mark("mz-seen", "."), "trail": Mark("mz-seen", ".")})
-BOX_LINES = Look(box=True, marks={"path": Mark("mz-path", "░"), "seen": Mark("mz-seen", "·"), "trail": Mark("mz-seen", "·")})
-
-# The one-letter code the page's players read for each mark a search paints, and the mark it paints. Page 2's
-# player and page 3's both take their table from here, drawn as look A draws the mark (animation_mark).
-ANIMATION_MARKS = {FILL_CODE: "fill", HEAD_CODE: "head", PATH_CODE: "path", PLAYER_CODE: "player", SEEN_CODE: "seen"}
-# The rows page 2's player lays its table out in: every mark code once.
-KINDS_LAYOUT = ((SEEN_CODE, PATH_CODE, PLAYER_CODE), (FILL_CODE, HEAD_CODE))
-require(
-    sorted(code for row in KINDS_LAYOUT for code in row) == sorted(ANIMATION_MARKS),
-    f"the player's table lays out {KINDS_LAYOUT}, not each of the mark codes {sorted(ANIMATION_MARKS)} once",
-)
-
-# up, down, left, right arms of a corner, to its piece
-BOX_CORNERS = {
-    (1, 1, 1, 1): "┼", (1, 1, 1, 0): "┤", (1, 1, 0, 1): "├", (1, 0, 1, 1): "┴", (0, 1, 1, 1): "┬",
-    (1, 1, 0, 0): "│", (0, 0, 1, 1): "─", (1, 0, 1, 0): "┘", (1, 0, 0, 1): "└", (0, 1, 1, 0): "┐",
-    (0, 1, 0, 1): "┌", (1, 0, 0, 0): "│", (0, 1, 0, 0): "│", (0, 0, 1, 0): "─", (0, 0, 0, 1): "─",
-    (0, 0, 0, 0): " ",
-}  # fmt: skip
-
-
-def drawn_mark(look: Look, mark: str, width: int) -> Mark:
-    """A mark as it is drawn across a tile this many characters wide. The player is an @ and spaces."""
-    if mark == "player":
-        return Mark(PLAYER.css_class, PLAYER.text + " " * (width - 1))
-    css_class, character = look.marks[mark]
-    return Mark(css_class, character * width)
-
-
-def animation_mark(code: str) -> Mark:
-    """What a mark code paints on a tile, drawn as look A draws that mark."""
-    return drawn_mark(SOLID, ANIMATION_MARKS[code], CELL_WIDTH)
-
-
-def mark_html(look: Look, mark: str | None, width: int) -> str:
-    """An open tile with its mark, or blank."""
-    if mark is None:
-        return " " * width
-    return span(*drawn_mark(look, mark, width))
-
-
-def wall_html(maze: Maze, look: Look, tile: Tile, width: int) -> str:
-    """A wall tile: a block in a block look; in a line look, a corner, a run across or a run down."""
-    if look.wall is not None:
-        return span(look.wall.css_class, look.wall.text * width)
-    row, column = tile
-    if row % 2 == 0 and column % 2 == 0:
-        arms = (
-            int(maze.is_wall(Tile(row - 1, column))), int(maze.is_wall(Tile(row + 1, column))),
-            int(maze.is_wall(Tile(row, column - 1))), int(maze.is_wall(Tile(row, column + 1))),
-        )  # fmt: skip
-        return span("mz-wall", BOX_CORNERS[arms] if look.box else "+")
-    if row % 2 == 0:
-        return span("mz-wall", ("─" if look.box else "-") * width)
-    return span("mz-wall", "│" if look.box else "|")
-
-
-def board_rows(
-    maze: Maze, look: Look, marks: dict[Tile, str], visible: set[Tile] | None = None, *, with_ids: bool = False
-) -> list[str]:
-    """The board as lines of HTML, one for each row of tiles.
-
-    Args:
-        maze: The maze to draw.
-        look: How its walls and marks are drawn.
-        marks: The mark on each open tile that has one.
-        visible: The tiles to draw, or None for all of them. The rest are left blank.
-        with_ids: Draw each open tile as a blank span holding its index, for a player to paint.
-    """
-    rows = []
-    for row in range(maze.rows):
-        parts = []
-        for column in range(maze.columns):
-            tile = Tile(row, column)
-            width = LINE_WIDTH if look.lines and column % 2 == 0 else CELL_WIDTH
-            if visible is not None and tile not in visible:
-                parts.append(" " * width)
-            elif not maze.is_open(tile):
-                parts.append(wall_html(maze, look, tile, width))
-            elif with_ids:
-                parts.append(f'<span data-i="{maze.index(tile)}">{" " * width}</span>')
-            else:
-                parts.append(mark_html(look, marks.get(tile), width))
-        rows.append("".join(parts))
-    return rows
-
-
-def board_columns(maze: Maze, look: Look) -> int:
-    """How many characters wide a board is drawn."""
-    if look.lines:
-        return (CELL_WIDTH + LINE_WIDTH) * maze.width + LINE_WIDTH
-    return CELL_WIDTH * maze.columns
-
-
 # ---------- the terminal around a board ----------
-
-
-def key_bar(keys: list[tuple[str, str]]) -> str:
-    """A key bar: each key lit, with the word for what it does beside it."""
-    return "   ".join(span("t-primary", key) + " " + span("t-muted", word) for key, word in keys)
-
 
 PLAY_KEYS = key_bar([("←↑↓→", "move"), ("s", "solve"), ("q", "quit")])
 DONE_KEYS = key_bar([("n", "new maze"), ("q", "quit")])
-
-
-def title_row(level: str) -> str:
-    """The line over the board: the game's name and the level."""
-    return span("t-title", "maze") + "   " + span("t-muted", level)
 
 
 def terminal(rows: list[str], keys: str, caption: str, *, light: bool = False, animation: str = "") -> str:
@@ -282,33 +97,14 @@ def terminal(rows: list[str], keys: str, caption: str, *, light: bool = False, a
         animation: The name of the search the page's player plays on this board, if any.
     """
     animation_attribute = f' data-anim="{animation}"' if animation else ""
-    theme = " light" if light else ""
     body = "\n".join(rows)
-    return f"""
-<figure class="shot">
-  <div class="term{theme}">
-    <div class="bar"><span class="dots">● ● ●</span> zack@kups: ~/portfolio</div>
-    <div class="screen"><pre class="out"{animation_attribute}>{body}</pre></div>
-    <div class="prompt"><span>{keys}</span></div>
-    <div class="foot">→ LinkedIn  → GitHub  → Email</div>
-  </div>
-  <figcaption>{caption}</figcaption>
-</figure>"""
+    return terminal_frame(f'<pre class="out"{animation_attribute}>{body}</pre>', keys, caption, light=light)
 
 
 def to_scale(rows: list[str], keys: str, caption: str) -> str:
     """A whole screen of the real terminal, drawn at half size."""
     body = "\n".join(rows)
-    return f"""
-<figure class="shot">
-  <div class="scale-box"><div class="term scale">
-    <div class="bar"><span class="dots">● ● ●</span> zack@kups: ~/portfolio</div>
-    <div class="screen"><pre class="out">{body}</pre></div>
-    <div class="prompt"><span>{keys}</span></div>
-    <div class="foot">→ LinkedIn  → GitHub  → Email</div>
-  </div></div>
-  <figcaption>{caption}</figcaption>
-</figure>"""
+    return terminal_frame(f'<pre class="out">{body}</pre>', keys, caption, at_half_size=True)
 
 
 # ---------- the still frames for the looks ----------
@@ -651,15 +447,6 @@ as it searches. Cost: one more rule to build and check, and a second kind of har
 def fragment() -> str:
     """The page as the companion serves it: its styles, then its body."""
     return style() + page_body()
-
-
-PREVIEW_HEAD = (
-    "<!doctype html><meta charset='utf-8'><style>:root{--bg-secondary:#1c1c1e;--border:#3a3a3c;--text-primary:#f2f2f2;"
-    "--text-secondary:#a0a0a5;--accent:#4ea1ff}body{background:#111113;color:var(--text-primary);font:15px/1.5 -apple-system,"
-    "sans-serif;max-width:1000px;margin:2rem auto}.option{display:flex;gap:1rem;border:1px solid var(--border);border-radius:8px;"
-    "padding:1rem;margin:0.75rem 0}.option .content{flex:1;min-width:0}.letter{font-weight:700}</style>"
-)
-"""What a preview opens with: a stand-in for the companion's styles, so the fragment can be opened on its own."""
 
 
 def main(arguments: list[str]) -> None:

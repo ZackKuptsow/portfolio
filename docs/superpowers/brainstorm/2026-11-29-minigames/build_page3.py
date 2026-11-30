@@ -1,31 +1,52 @@
 """Builds minigames-page-3: the falling-blocks game, and the way to choose between the maze's three searches.
 
-Mockups are drawn in the site's own font file and colours. Every board is made by `falling_pieces.py`,
-so each perfect board on the page is one the solver really found.
+Mockups are drawn in the site's own font file and colours. Every board is made by `falling_pieces.py`
+and drawn by `well_drawing.py`, so each perfect board on the page is one the solver really found.
 
-Pages 4 and 6 draw this page's boards, styles and player from this module, so importing it computes
-them and writes nothing. Run it as `python3 build_page3.py [--publish]` with MINIGAMES_OUT set; the
-page's styles and its player are `stack_style.css` and `stage_player.html` beside it.
+Pages 4 and 6 draw this page's boards, styles and player from this module, and page 7 its styles, so
+importing it computes them and writes nothing. Run it as `python3 build_page3.py [--publish]` with
+MINIGAMES_OUT set; the page's styles and its player are `stack_style.css` and `stage_player.html` beside it.
 """
 
 import json
 import random
 import sys
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from typing import NamedTuple
 
 import build_page2 as maze_page
 import falling_pieces
 import folders
 from evidence_checks import require
+from maze_drawing import ANIMATION_MARKS, CELL_WIDTH, SOLID, animation_mark, board_rows, title_row
+from page_parts import COMPACT_JSON, PREVIEW_HEAD, font_data, frame, key_bar, other, span, style_block
 from perfect_maze import MILLISECONDS_A_SECOND, Change
+from well_drawing import (
+    BRACKETS_LOOK,
+    BRICKS_LOOK,
+    FIVE,
+    FIVE_SQUARES,
+    FOUR,
+    FOUR_SQUARES,
+    SOLID_LOOK,
+    TONES_LOOK,
+    WELL_HEIGHT,
+    WELL_WIDTH,
+    BoardNotDrawable,
+    Cell,
+    Owner,
+    edges,
+    next_piece_html,
+    title_html,
+    tones,
+    well_html,
+    with_falling,
+)
 
 PAGE_ID = "minigames-page-3"
 STYLE_FILE = folders.HERE / "stack_style.css"
 PLAYER_FILE = folders.HERE / "stage_player.html"
 
-WELL_WIDTH = 12
-WELL_HEIGHT = 12
 FIVE_SQUARE_WELL_WIDTH = 10
 SOLVE_SEED = 4
 FIVE_SQUARE_SEED = 3
@@ -39,13 +60,6 @@ TITLE_ROWS = 2
 # How many rows above its spot a falling piece is drawn: in the mid-game stills, and part way through a solve.
 MID_GAME_FALL_ROWS = 5
 PART_WAY_FALL_ROWS = 4
-# The site has four greens, so a board can take at most four shades.
-SHADES = 4
-FOUR_SQUARES = 4
-FIVE_SQUARES = 5
-FOUR_SQUARE_SHAPE_COUNT = 7
-# Counting each mirror image as its own shape, since a falling piece cannot be flipped.
-FIVE_SQUARE_SHAPE_COUNT = 18
 # A piece taken out from under the rest leaves a gap only if others cover at least this many of its squares.
 COVERED_SQUARES_FOR_A_GAP = 2
 
@@ -54,22 +68,9 @@ TICK_SHRINKS_BY = 0.88
 FASTEST_TICK_MILLISECONDS = 6
 TARGET_HOLD_TICKS = 3
 
-# Question 4's ways of drawing the pieces.
-SOLID_LOOK = "solid"
-TONES_LOOK = "tones"
-BRICKS_LOOK = "bricks"
-BRACKETS_LOOK = "brackets"
 # What an empty square of a stage holds, and the mark on the solver's next spot.
 BLANK = "  "
 TARGET = "··"
-# The four sides of a square, as (row step, column step).
-SIDE_STEPS = ((0, 1), (1, 0), (0, -1), (-1, 0))
-# The next piece beside the well is drawn in the second shade.
-NEXT_PIECE_TONE = {0: 1}
-
-Cell = falling_pieces.Cell
-Owner = dict[Cell, int]
-"""Each filled square to the number of the piece that covers it."""
 
 StageChange = list[int | str]
 """One square repainted as this page's player reads it: [its index, its class], or [its index, its class, its text].
@@ -85,15 +86,8 @@ class StageStep(NamedTuple):
     changes: list[StageChange]
 
 
-span = maze_page.span
-key_bar = maze_page.key_bar
-other = maze_page.other
-
-FOUR = falling_pieces.FOUR_SQUARE_PIECES
-FIVE = falling_pieces.FIVE_SQUARE_PIECES
-
 require(
-    maze_page.CELL_WIDTH * WELL_WIDTH + SIDE_GAP_COLUMNS + SIDE_PANEL_COLUMNS <= NARROWEST_COLUMNS,
+    CELL_WIDTH * WELL_WIDTH + SIDE_GAP_COLUMNS + SIDE_PANEL_COLUMNS <= NARROWEST_COLUMNS,
     "the well and the next piece beside it do not fit the terminal's narrowest window",
 )
 require(WELL_HEIGHT + TITLE_ROWS <= maze_page.DOUBLE_TEXT_ROWS, "the well and its title do not fit a laptop's screen with text at 200%")
@@ -102,171 +96,8 @@ require(
     "a well's squares do not divide by its pieces' squares, so no board can fill it",
 )
 
-
-class BoardNotDrawable(Exception):
-    """A board the page shows cannot be drawn from the solver's pieces."""
-
-
 PLAY_KEYS = key_bar([("←→", "move"), ("↑", "turn"), ("↓", "drop"), ("s", "solve"), ("q", "quit")])
 DONE_KEYS = key_bar([("n", "new game"), ("q", "quit")])
-
-
-def title_html(name: str, level: str) -> str:
-    """The line over a well: the game's name and the level."""
-    return f'<div class="ttl">{span("t-title", name)}   {span("t-muted", level)}</div>'
-
-
-def frame(inner: str, keys: str, caption: str, *, light: bool = False) -> str:
-    """Whatever is on the screen, in the terminal's frame at the mockups' size, with its key bar and a caption."""
-    theme = " light" if light else ""
-    return f"""
-<figure class="shot">
-  <div class="term{theme}">
-    <div class="bar"><span class="dots">● ● ●</span> zack@kups: ~/portfolio</div>
-    <div class="screen"><div class="out">{inner}</div></div>
-    <div class="prompt"><span>{keys}</span></div>
-    <div class="foot">→ LinkedIn  → GitHub  → Email</div>
-  </div>
-  <figcaption>{caption}</figcaption>
-</figure>"""
-
-
-# ---------- a well, drawn four ways ----------
-
-
-def edges(cell: Cell, same: Callable[[Cell], bool]) -> str:
-    """Classes for the sides of a cell that face something other than its own piece."""
-    row, column = cell
-    sides = (("et", (row + 1, column)), ("eb", (row - 1, column)), ("el", (row, column - 1)), ("er", (row, column + 1)))
-    return " ".join(name for name, beside in sides if not same(beside))
-
-
-def touching_pairs(owner: Owner) -> set[tuple[int, int]]:
-    """Every pair of pieces that share a side, each pair once, the lower number first."""
-    pairs = set()
-    for (row, column), number in owner.items():
-        for beside in ((row + 1, column), (row, column + 1)):
-            beside_number = owner.get(beside)
-            if beside_number is not None and beside_number != number:
-                pairs.add((min(number, beside_number), max(number, beside_number)))
-    return pairs
-
-
-def tones(owner: Owner) -> dict[int, int]:
-    """A shade for each piece so that pieces that touch never share one, in as few shades as will do.
-
-    Raises:
-        BoardNotDrawable: The board needs more shades than the site has greens.
-    """
-    touching: dict[int, set[int]] = {number: set() for number in set(owner.values())}
-    for one, beside_number in touching_pairs(owner):
-        touching[one].add(beside_number)
-        touching[beside_number].add(one)
-    order = sorted(touching, key=lambda number: -len(touching[number]))
-
-    def shade(at: int, tone: dict[int, int], shades: int) -> bool:
-        """Shade the pieces from `at` on in the given number of shades, backing up when one cannot be shaded."""
-        if at == len(order):
-            return True
-        number = order[at]
-        for choice in range(shades):
-            if all(tone.get(beside_number) != choice for beside_number in touching[number]):
-                tone[number] = choice
-                if shade(at + 1, tone, shades):
-                    return True
-                del tone[number]
-        return False
-
-    for shades in range(1, SHADES + 1):
-        tone: dict[int, int] = {}
-        if shade(0, tone, shades):
-            return tone
-    raise BoardNotDrawable("this board needs more shades than the site has greens")
-
-
-def cell_html(look: str, cell: Cell, owner: Owner, tone: dict[int, int], index: int | None = None) -> str:
-    """One square of a well in a look, with its index when a player paints it."""
-    data = f' data-i="{index}"' if index is not None else ""
-    number = owner.get(cell)
-    if number is None:
-        return f"<span{data}>  </span>"
-    if look == BRACKETS_LOOK:
-        return f'<span class="bk"{data}>[]</span>'
-    if look == TONES_LOOK:
-        return f'<span class="tone{tone[number]}"{data}>  </span>'
-    if look == BRICKS_LOOK:
-        return f'<span class="pc et eb el er"{data}>  </span>'
-    return f'<span class="pc {edges(cell, lambda beside: owner.get(beside) == number)}"{data}>  </span>'
-
-
-def well_html(width: int, height: int, owner: Owner, look: str = SOLID_LOOK, *, stage: str = "", side: str = "") -> str:
-    """A well drawn row by row from the top, with what sits beside it.
-
-    Args:
-        width: Squares across.
-        height: Squares up.
-        owner: The piece over each filled square.
-        look: How the pieces are drawn.
-        stage: The name a player knows this well by; its squares then carry their indexes.
-        side: What is drawn beside the well, such as the next piece.
-    """
-    tone = tones(owner) if look == TONES_LOOK else {}
-    rows = []
-    for row in range(height - 1, -1, -1):
-        cells = "".join(
-            cell_html(look, (row, column), owner, tone, row * width + column if stage else None) for column in range(width)
-        )
-        rows.append(f'<div class="row">{cells}</div>')
-    stage_attribute = f' data-stage="{stage}"' if stage else ""
-    side_html = f'<div class="side">{side}</div>' if side else ""
-    return f'<div class="field"><div class="well"{stage_attribute}>{"".join(rows)}</div>{side_html}</div>'
-
-
-def next_piece_html(cells: falling_pieces.Cells, look: str) -> str:
-    """The next piece, drawn beside the well under the word next."""
-    owner = {cell: 0 for cell in cells}
-    height = max(row for row, _ in cells) + 1
-    width = max(column for _, column in cells) + 1
-    rows = []
-    for row in range(height - 1, -1, -1):
-        drawn = "".join(cell_html(look, (row, column), owner, NEXT_PIECE_TONE) for column in range(width))
-        rows.append('<div class="row">' + drawn + "</div>")
-    return span("t-muted", "next") + "".join(rows)
-
-
-def with_falling(owner: Owner, placement: falling_pieces.Placement, rows_up: int) -> Owner:
-    """The board with a placement's piece drawn this many rows above its spot, as the next piece number.
-
-    Raises:
-        CheckFailed: The lifted piece leaves the well or overlaps the stack.
-    """
-    lifted = dict(owner)
-    for row, column in placement.cells:
-        cell = (placement.floor + rows_up + row, placement.left + column)
-        require(cell not in owner and cell[0] < WELL_HEIGHT, "the falling piece must be whole, in the well, clear of the stack")
-        lifted[cell] = max(owner.values(), default=-1) + 1
-    return lifted
-
-
-def shapes_of(squares: int) -> int:
-    """How many shapes join this many squares edge to edge, a mirror image counting as its own shape."""
-    grown = {((0, 0),)}
-    for _ in range(squares - 1):
-        grown = {
-            falling_pieces.normalise([*shape, (row + row_step, column + column_step)])
-            for shape in grown
-            for row, column in shape
-            for row_step, column_step in SIDE_STEPS
-            if (row + row_step, column + column_step) not in shape
-        }
-    return len({min(falling_pieces.turns(shape)) for shape in grown})
-
-
-require(
-    shapes_of(FOUR_SQUARES) == len(FOUR) == FOUR_SQUARE_SHAPE_COUNT
-    and shapes_of(FIVE_SQUARES) == len(FIVE) == FIVE_SQUARE_SHAPE_COUNT,
-    "the piece sets are not every shape of four and of five squares",
-)
 
 
 # ---------- the boards on this page ----------
@@ -419,11 +250,11 @@ def solve_steps(placements: Sequence[falling_pieces.Placement], *, marks_the_spo
 
 def maze_kind(code: str) -> list[str]:
     """What a maze mark code paints, as this page's player reads it: a class, then the text unless it is the blank."""
-    paint = maze_page.animation_mark(code)
+    paint = animation_mark(code)
     return [paint.css_class] if paint.text == BLANK else [paint.css_class, paint.text]
 
 
-MAZE_KINDS = {code: maze_kind(code) for code in maze_page.ANIMATION_MARKS}
+MAZE_KINDS = {code: maze_kind(code) for code in ANIMATION_MARKS}
 
 
 def maze_changes(changes: list[Change]) -> list[StageChange]:
@@ -470,14 +301,14 @@ def solve_frame(stage: str, caption: str) -> str:
 # ---------- the maze's three searches ----------
 
 MAZE = maze_page.MOCK
-MAZE_BOARD = "\n".join(maze_page.board_rows(MAZE, maze_page.SOLID, {}, with_ids=True))
+MAZE_BOARD = "\n".join(board_rows(MAZE, SOLID, {}, with_ids=True))
 
 
 def maze_demo() -> str:
     """Page 2's maze with a button for each search, each playing on the same maze."""
     keys = key_bar([("1", "flood"), ("2", "walker"), ("3", "dead ends"), ("n", "new maze"), ("q", "quit")])
     board = frame(
-        f'<pre class="maze" data-stage="maze">{maze_page.title_row("medium")}\n\n{MAZE_BOARD}</pre>',
+        f'<pre class="maze" data-stage="maze">{title_row("medium")}\n\n{MAZE_BOARD}</pre>',
         keys,
         "Press one of the three buttons below, then another: each search plays on the same maze.",
     )
@@ -494,7 +325,7 @@ def menu_frame(rows: list[str], keys: str, caption: str) -> str:
 
 
 CHOOSER = menu_frame(
-    [maze_page.title_row("medium"), "", span("t-muted", "solve with"), "", span("menu-on", "> flood    "), "  walker   ", "  dead ends"],
+    [title_row("medium"), "", span("t-muted", "solve with"), "", span("menu-on", "> flood    "), "  walker   ", "  dead ends"],
     key_bar([("↑↓", "choose"), ("⏎", "watch"), ("esc", "back")]),
     "After <code>s</code>: a short list on the game's screen.",
 )
@@ -514,18 +345,18 @@ OPENING_MENU = menu_frame(
 
 
 def css() -> str:
-    """The page's styles as written, before the site's font is put in. Pages 4 and 6 open with them too."""
+    """The page's styles as written, before the site's font is put in. Pages 4, 6 and 7 open with them too."""
     return STYLE_FILE.read_text(encoding="utf-8")
 
 
 def style() -> str:
     """The page's styles, with the site's font inlined."""
-    return maze_page.style_block(css().replace("MAINFONT", maze_page.font_data(folders.site_file(folders.SITE_FONT))))
+    return style_block(css().replace("MAINFONT", font_data(folders.site_file(folders.SITE_FONT))))
 
 
 def stage_data_script(stages: dict[str, dict[str, object]]) -> str:
     """The stages a page's player plays, as the data script it reads."""
-    data = json.dumps(stages, separators=maze_page.COMPACT_JSON)
+    data = json.dumps(stages, separators=COMPACT_JSON)
     return f'\n<script type="application/json" id="stage-data">{data}</script>'
 
 
@@ -809,7 +640,7 @@ def main(arguments: list[str]) -> None:
     """
     publish = folders.publish_requested(arguments)
     page = fragment()
-    folders.write_page(PAGE_ID, page, preview_head=maze_page.PREVIEW_HEAD)
+    folders.write_page(PAGE_ID, page, preview_head=PREVIEW_HEAD)
     if publish:
         print(f"published to {folders.publish_page(PAGE_ID, page)}")
     pieces_used = {name: sum(1 for placed in PERFECT if placed.name == name) for name in sorted(FOUR)}

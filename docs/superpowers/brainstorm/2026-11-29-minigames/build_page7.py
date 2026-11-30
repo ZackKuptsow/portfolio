@@ -19,7 +19,10 @@ import build_page4 as portal_page
 import folders
 import shade_contrast
 from evidence_checks import require
+from maze_drawing import CELL_WIDTH
+from page_parts import PREVIEW_HEAD, font_data, frame, key_bar, other, span, style_block
 from perfect_maze import Tile
+from well_drawing import title_html
 
 PAGE_ID = "minigames-page-7"
 QUESTIONS = 3
@@ -139,12 +142,12 @@ def square_html(board: Board, row: int, column: int, gets_line: LineRule) -> str
     """One square: a lit one with the line on each side the rule gives it, an unlit one with its mark."""
     square = board[row][column]
     if square.kind is None:
-        return maze_page.span(square.mark_class, square.text) if square.mark_class else "<span>  </span>"
+        return span(square.mark_class, square.text) if square.mark_class else "<span>  </span>"
     lined = [
         name for name, (row_step, column_step) in SIDES if gets_line(square.kind, beside(board, row + row_step, column + column_step).kind)
     ]
     classes = " ".join(["lit", "kind-" + square.kind.replace(" ", "-"), *lined])
-    return maze_page.span(classes, square.text)
+    return span(classes, square.text)
 
 
 def board_html(board: Board, gets_line: LineRule, *, rows_shown: int, columns_shown: int, extra_class: str = "") -> str:
@@ -157,7 +160,7 @@ def board_html(board: Board, gets_line: LineRule, *, rows_shown: int, columns_sh
     for row in range(rows_shown):
         cells = "".join(square_html(board, row, column, gets_line) for column in range(columns_shown))
         drawn_width = len(html.unescape(re.sub(r"<[^>]+>", "", cells)))
-        require(drawn_width == maze_page.CELL_WIDTH * columns_shown, f"row {row} is {drawn_width} characters for {columns_shown} squares")
+        require(drawn_width == CELL_WIDTH * columns_shown, f"row {row} is {drawn_width} characters for {columns_shown} squares")
         rows.append(f'<div class="row">{cells}</div>')
     return f'<div class="board {extra_class}">{"".join(rows)}</div>'
 
@@ -178,10 +181,10 @@ MAZE = Drawing(
     maze_board(),
     MAZE_ROWS_SHOWN,
     MAZE_COLUMNS_SHOWN,
-    stack_page.title_html("maze", "medium"),
-    maze_page.key_bar([("←↑↓→", "move"), ("1", "solve"), ("2", "new maze"), ("3", "quit")]),
+    title_html("maze", "medium"),
+    key_bar([("←↑↓→", "move"), ("1", "solve"), ("2", "new maze"), ("3", "quit")]),
 )
-ROOM_DRAWING = Drawing(room_board(), len(ROOM), len(ROOM[0]), stack_page.title_html("portal", "medium"), portal_page.PORTAL_KEYS)
+ROOM_DRAWING = Drawing(room_board(), len(ROOM), len(ROOM[0]), title_html("portal", "medium"), portal_page.PORTAL_KEYS)
 require(
     any(square.kind == "player" for row in MAZE.board[:MAZE_ROWS_SHOWN] for square in row[:MAZE_COLUMNS_SHOWN])
     and any(square.kind == "way out" for row in MAZE.board[:MAZE_ROWS_SHOWN] for square in row[:MAZE_COLUMNS_SHOWN]),
@@ -210,7 +213,7 @@ def both_themes(first_number: int, drawing: Drawing, gets_line: LineRule, captio
             drawing.board, gets_line, rows_shown=drawing.rows_shown, columns_shown=drawing.columns_shown, extra_class=extra_class
         )
         caption_in_theme = f"{name}. {caption} The {theme} theme."
-        frames.append(stack_page.frame(drawing.title + board, drawing.keys, caption_in_theme, light=theme == "light"))
+        frames.append(frame(drawing.title + board, drawing.keys, caption_in_theme, light=theme == "light"))
     return "".join(frames)
 
 
@@ -277,8 +280,8 @@ var(--text-secondary); }}
 
 def style() -> str:
     """The page's styles: the shared frame with the site's font inlined, then this page's own."""
-    shared = stack_page.css().replace("MAINFONT", maze_page.font_data(folders.site_file(folders.SITE_FONT)))
-    return maze_page.style_block(shared + PAGE_STYLES + light_frame_styles() + "".join(theme_styles(theme) for theme in THEMES))
+    shared = stack_page.css().replace("MAINFONT", font_data(folders.site_file(folders.SITE_FONT)))
+    return style_block(shared + PAGE_STYLES + light_frame_styles() + "".join(theme_styles(theme) for theme in THEMES))
 
 
 def option(choice: str, title: str, text: str, frames: str, *, recommended: bool = False) -> str:
@@ -352,7 +355,7 @@ def line_question() -> str:
             " outlined, so the walls read as a grid of tiles and not as one solid shape, which is the look you picked on page 2.",
             every,
         )
-        + maze_page.other("q1", "None of these, or a mix: say which game gets which.")
+        + other("q1", "None of these, or a mix: say which game gets which.")
     )
 
 
@@ -382,7 +385,7 @@ def kind_question() -> str:
             f" <code>{dark[KIND_TOKEN['player']]}</code>, so standing beside it the two of you read as one bar.",
             both_themes(11, ROOM_DRAWING, between_colours, "By colour: the button joins the floor, and you join the portal beside you."),
         )
-        + maze_page.other("q2")
+        + other("q2")
     )
 
 
@@ -405,7 +408,7 @@ def mark_question() -> str:
             " is still lined off from the floor.",
             both_themes(15, ROOM_DRAWING, between_things, "The button's mark as page 4 drew it.", extra_class="as-page-4"),
         )
-        + maze_page.other("q3")
+        + other("q3")
     )
 
 
@@ -471,7 +474,7 @@ def main(arguments: list[str]) -> None:
     """
     publish = folders.publish_requested(arguments)
     page = fragment()
-    folders.write_page(PAGE_ID, page, preview_head=maze_page.PREVIEW_HEAD)
+    folders.write_page(PAGE_ID, page, preview_head=PREVIEW_HEAD)
     if publish:
         print(f"published to {folders.publish_page(PAGE_ID, page)}")
     print(f"bytes {len(page)} | questions {QUESTIONS} | frames {len(FRAMES_DRAWN)}")
