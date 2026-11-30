@@ -4,15 +4,15 @@ The portal chamber on this page is playable: its rules and its solver are the sc
 `chamber_script.html`, so the numbers the page quotes about the solver are read from the page itself
 in a browser.
 
-Page 6 draws this page's chamber and boards from this module, so importing it writes nothing. Run it
-as `python3 build_page4.py [--publish]` with MINIGAMES_OUT set; the page's own styles and its maze
-demo are `portal_style.css` and `maze_demo_script.html` beside it.
+Page 6 draws this page's chamber and boards from this module, so importing it carves and searches
+six mazes and plays the real-time run, and writes nothing. Run it as `python3 build_page4.py
+[--publish]` with MINIGAMES_OUT set; the page's own styles and its maze demo are `portal_style.css`
+and `maze_demo_script.html` beside it.
 """
 
 import json
 import sys
 from collections.abc import Callable
-from pathlib import Path
 from typing import NamedTuple
 
 import build_page2 as maze_page
@@ -21,18 +21,17 @@ import folders
 from evidence_checks import require
 from perfect_maze import (
     MILLISECONDS_A_SECOND,
+    MOCK_CELLS,
     PLAYER_CODE,
-    Change,
     Maze,
-    Step,
     dead_end_steps,
     flood_steps,
 )
 
 PAGE_ID = "minigames-page-4"
-STYLE_FILE = Path(__file__).with_name("portal_style.css")
-MAZE_SCRIPT_FILE = Path(__file__).with_name("maze_demo_script.html")
-CHAMBER_SCRIPT_FILE = Path(__file__).with_name("chamber_script.html")
+STYLE_FILE = folders.HERE / "portal_style.css"
+MAZE_SCRIPT_FILE = folders.HERE / "maze_demo_script.html"
+CHAMBER_SCRIPT_FILE = folders.HERE / "chamber_script.html"
 
 MAZE_SEEDS = (326, 147, 190, 102, 188, 37)
 SHADES_IN_TURN = 4
@@ -47,14 +46,15 @@ EXIT_HOLD_FRAMES = 4
 # The player is drawn in the square that holds their middle, half a square in from its edge.
 HALF_SQUARE = 0.5
 
-# Read from the playable chamber in a browser (see the check after the build). 0 means not read yet.
+# Read off the playable chamber in the preview, in a browser. 0 means not read yet: `main` writes the
+# preview to read them from first, and only then refuses to publish while either is still 0.
 SOLVER_MOVES = 5
 SOLVER_POSITIONS = 680
 
-span = stack_page.span
-key_bar = stack_page.key_bar
+span = maze_page.span
+key_bar = maze_page.key_bar
 frame = stack_page.frame
-other = stack_page.other
+other = maze_page.other
 touching_pairs = stack_page.touching_pairs
 
 
@@ -67,9 +67,9 @@ class ChamberError(Exception):
 
 def maze_record(seed: int) -> dict[str, object]:
     """One of the demo's mazes: its walls and the player to start, and each search's steps as page 3's player reads them."""
-    maze = Maze(*maze_page.MOCK_CELLS, seed)
-    walls: list[list[int | str]] = [
-        [maze.index((row, column)), "mz-lit-wall"]
+    maze = Maze(*MOCK_CELLS, seed)
+    walls: list[stack_page.StageChange] = [
+        [maze.index((row, column)), maze_page.LIT_WALL.css_class]
         for row in range(maze.rows)
         for column in range(maze.columns)
         if not maze.is_open((row, column))
@@ -105,7 +105,8 @@ def maze_demo() -> str:
         for name, label in (("flood", "flood"), ("walker", "walker"), ("fill", "dead ends"))
     )
     return f"""<div class="pair">{board}
-  <div class="buttons"><button type="button" class="replay" data-maze-action="solve">1 solve</button><button type="button" class="replay" data-maze-action="new">2 new maze</button></div>
+  <div class="buttons"><button type="button" class="replay" data-maze-action="solve">1 solve</button><button type="button" class="replay" \
+data-maze-action="new">2 new maze</button></div>
   <div class="buttons" data-maze-list hidden><span class="list-label">solve with</span>{searches}</div>
 </div>"""
 
@@ -216,10 +217,10 @@ def chamber_cells(stage: str = "") -> str:
     return f'<div class="chamber"{stage_attribute}>{"".join(rows)}</div>'
 
 
-def chamber_initial() -> list[list[int | str]]:
+def chamber_initial() -> list[stack_page.StageChange]:
     """What the chamber starts as, in a player's changes: its walls lit, and the exit."""
-    changes: list[list[int | str]] = [
-        [row_number * CHAMBER_WIDTH + column, "mz-lit-wall"]
+    changes: list[stack_page.StageChange] = [
+        [row_number * CHAMBER_WIDTH + column, maze_page.LIT_WALL.css_class]
         for row_number, row in enumerate(CHAMBER)
         for column, mark in enumerate(row)
         if mark == "#"
@@ -235,14 +236,14 @@ class Frame(NamedTuple):
     glyph: str
 
 
-def real_time_run() -> list[Step]:
+def real_time_run() -> list[stack_page.StageStep]:
     """The same way out, moved by time and gravity and drawn in whichever square the player is over.
 
     Raises:
         CheckFailed: The fling out of the wall portal does not land on the exit's platform.
     """
     frames: list[Frame] = []
-    events: dict[int, Change] = {}
+    events: dict[int, stack_page.StageChange] = {}
     across, down = float(START[0]), float(START[1])
 
     def hold(count: int, glyph: str) -> None:
@@ -289,7 +290,7 @@ def real_time_run() -> list[Step]:
     return steps_from_frames(frames, events)
 
 
-def steps_from_frames(frames: list[Frame], events: dict[int, Change]) -> list[Step]:
+def steps_from_frames(frames: list[Frame], events: dict[int, stack_page.StageChange]) -> list[stack_page.StageStep]:
     """The run as the page's steps: each frame moves the player's square, with the portal that opens in it, if any."""
     steps = []
     previous = None
@@ -298,8 +299,8 @@ def steps_from_frames(frames: list[Frame], events: dict[int, Change]) -> list[St
         changes = [events[number]] if number in events else []
         if previous is not None and previous != index:
             changes.append([previous, ""])
-        changes.append([index, "mz-player", glyph])
-        steps.append(Step(round(MILLISECONDS_A_SECOND / FRAMES_A_SECOND), changes))
+        changes.append([index, maze_page.PLAYER.css_class, glyph])
+        steps.append(stack_page.StageStep(round(MILLISECONDS_A_SECOND / FRAMES_A_SECOND), changes))
         previous = index
     return steps
 
@@ -310,7 +311,7 @@ STAGES = {
         "anims": {"run": LIVE_STEPS},
         "auto": "run",
         "blank": stack_page.BLANK,
-        "initial": chamber_initial() + [[START[1] * CHAMBER_WIDTH + START[0], "mz-player", "@>"]],
+        "initial": chamber_initial() + [[START[1] * CHAMBER_WIDTH + START[0], maze_page.PLAYER.css_class, "@>"]],
     }
 }
 PORTAL_KEYS = key_bar([("←→", "walk"), ("↑↓", "look"), ("z x", "portals"), ("1", "solve"), ("2", "restart"), ("3", "quit")])
@@ -321,11 +322,18 @@ def chamber_title() -> str:
     return stack_page.title_html("chamber", "easy")
 
 
-PLAYABLE = f"""<div class="pair">{frame(chamber_title() + '<div class="chamber" data-chamber="play" tabindex="0"></div>', PORTAL_KEYS, '<span data-chamber-status>Click the chamber, then use the keys. Left and right walk. Up and down look. z and x fire the two portals the way you are looking.</span>')}
-  <div class="buttons"><button type="button" class="replay" data-chamber-action="solve">1 solve</button><button type="button" class="replay" data-chamber-action="restart">2 restart</button></div>
+PLAYABLE_CAPTION = (
+    "<span data-chamber-status>Click the chamber, then use the keys. Left and right walk. Up and down look."
+    " z and x fire the two portals the way you are looking.</span>"
+)
+PLAYABLE_FRAME = frame(chamber_title() + '<div class="chamber" data-chamber="play" tabindex="0"></div>', PORTAL_KEYS, PLAYABLE_CAPTION)
+PLAYABLE = f"""<div class="pair">{PLAYABLE_FRAME}
+  <div class="buttons"><button type="button" class="replay" data-chamber-action="solve">1 solve</button><button type="button" \
+class="replay" data-chamber-action="restart">2 restart</button></div>
 </div>"""
 
-LIVE = f"""<div class="pair">{frame(chamber_title() + chamber_cells("chamber-live"), PORTAL_KEYS, "Not playable: one run through the same chamber, timed by gravity, drawn square by square. It loops.")}
+LIVE_CAPTION = "Not playable: one run through the same chamber, timed by gravity, drawn square by square. It loops."
+LIVE = f"""<div class="pair">{frame(chamber_title() + chamber_cells("chamber-live"), PORTAL_KEYS, LIVE_CAPTION)}
   <button type="button" class="replay" data-play-stage="chamber-live" data-play-anim="run" data-loop>Replay</button>
 </div>"""
 
@@ -351,8 +359,8 @@ CUBE_ROOM_OPEN = [
     "########BB#########",
 ]
 CUBE_ROOM_SQUARES = {
-    "#": '<span class="mz-lit-wall">  </span>',
-    "@": '<span class="mz-player">@&gt;</span>',
+    "#": f'<span class="{maze_page.LIT_WALL.css_class}">  </span>',
+    "@": f'<span class="{maze_page.PLAYER.css_class}">@&gt;</span>',
     "B": '<span class="btn">__</span>',
     "C": '<span class="cube">##</span>',
     "D": '<span class="door">||</span>',
@@ -398,7 +406,8 @@ def chamber_script() -> str:
 
 
 SOLVER_LINE = (
-    f"In the chamber below, the search looks at {SOLVER_POSITIONS:,} positions and finds a way out in {SOLVER_MOVES} moves; I read both numbers off this page in a browser."
+    f"In the chamber below, the search looks at {SOLVER_POSITIONS:,} positions and finds a way out in {SOLVER_MOVES} moves;"
+    " I read both numbers off this page in a browser."
     if SOLVER_MOVES
     else "The chamber below runs that search when you press solve."
 )
@@ -408,13 +417,16 @@ def page_body() -> str:
     """The page's questions and mockups, after its styles."""
     return f"""
 <h2>Two things to confirm, then the portal game</h2>
-<p class="subtitle">The maze's key bar and the shaded bricks, as I read your notes on page 3. Then four questions on the third game, with a chamber you can play.</p>
+<p class="subtitle">The maze's key bar and the shaded bricks, as I read your notes on page 3. Then four questions on the third game, with \
+a chamber you can play.</p>
 
 <div class="context-box">
   <h3>Settled on page 3, so not asked again</h3>
   <ul>
-    <li>The falling-blocks game is called <code>stack</code>, with the seven four-square shapes. Its solve marks each spot before the piece falls, and it finishes your board when it can and empties the well when it cannot.</li>
-    <li>Mazes are generated fresh every time, never picked from a stored set. Your words: they "should be generated so they are different each time".</li>
+    <li>The falling-blocks game is called <code>stack</code>, with the seven four-square shapes. Its solve marks each spot before the \
+piece falls, and it finishes your board when it can and empties the well when it cannot.</li>
+    <li>Mazes are generated fresh every time, never picked from a stored set. Your words: they "should be generated so they are different \
+each time".</li>
   </ul>
 </div>
 
@@ -428,7 +440,8 @@ def page_body() -> str:
       <div class="letter">A</div>
       <div class="content">
         <h3>Yes: 1 solve, 2 new maze, 3 quit, and 1 opens the list of searches</h3>
-        <p>The arrow keys still move. My additions: the other two games get the same numbered bar, and Escape still quits without being shown. Here 2 steps through six mazes the same program carved ahead of time; the game itself carves a new one every time.</p>
+        <p>The arrow keys still move. My additions: the other two games get the same numbered bar, and Escape still quits without being \
+shown. Here 2 steps through six mazes the same program carved ahead of time; the game itself carves a new one every time.</p>
         {maze_demo()}
       </div>
     </div>
@@ -440,13 +453,17 @@ def page_body() -> str:
 
 <section class="decision-question" data-question="q2">
   <h3>2. Bricks in shades: when does a piece get its shade?</h3>
-  <p>Your note: "Shades of one color is correct but they should still be bricks like C". Every square has its line now. With a line round every square, the shade is the only thing that shows where one piece ends and the next begins.</p>
+  <p>Your note: "Shades of one color is correct but they should still be bricks like C". Every square has its line now. With a line round \
+every square, the shade is the only thing that shows where one piece ends and the next begins.</p>
   <div class="options">
     <div class="option" data-choice="q2-a" data-recommended>
       <div class="letter">A</div>
       <div class="content">
         <h3>A piece keeps the shade it falls with</h3>
-        <p>In your own play each new piece takes the next of four shades in turn. Nothing changes when it lands, which is one of the things the court named. In the solve the solver knows where every piece will land, so it hands each one a shade its neighbours will not have; where it is finishing your board it does the same around your pieces as far as four shades allow. Cost: in your own play two touching pieces sometimes share a shade.</p>
+        <p>In your own play each new piece takes the next of four shades in turn. Nothing changes when it lands, which is one of the \
+things the court named. In the solve the solver knows where every piece will land, so it hands each one a shade its neighbours will not \
+have; where it is finishing your board it does the same around your pieces as far as four shades allow. Cost: in your own play two \
+touching pieces sometimes share a shade.</p>
         {stack_frames(changes_on_landing=False)}
       </div>
     </div>
@@ -454,7 +471,8 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>A piece takes its shade as it lands</h3>
-        <p>Workable. Touching pieces never match, in play or in the solve. Cost: a piece changes as it lands, and the summary lists "the way they change when they enter 'lock-down' mode" and "color changes" among what Tetris protected.</p>
+        <p>Workable. Touching pieces never match, in play or in the solve. Cost: a piece changes as it lands, and the summary lists "the \
+way they change when they enter 'lock-down' mode" and "color changes" among what Tetris protected.</p>
         {stack_frames(changes_on_landing=True)}
       </div>
     </div>
@@ -466,19 +484,30 @@ def page_body() -> str:
 
 <div class="context-box">
   <h3>What you pointed at</h3>
-  <p>"It's more like the 2D flash version", with <a href="https://portal.wecreatestuff.com/" target="_blank" rel="noopener">portal.wecreatestuff.com</a>. I read that page and looked at two of its screenshots. It shows a whole test chamber side on, on one screen, with a number by the way in and a door for the way out. You walk and jump, aim with the mouse, and place a blue and a yellow portal on walls and floors. One screenshot shows the two portals side by side on a pit floor with arrows down into one and up out of the other. The other shows a cube on a floor button, two more buttons, and a beam across a gap. The page lists over 40 levels, with energy balls, cubes, turrets and a crusher.</p>
+  <p>"It's more like the 2D flash version", with <a href="https://portal.wecreatestuff.com/" target="_blank" \
+rel="noopener">portal.wecreatestuff.com</a>. I read that page and looked at two of its screenshots. It shows a whole test chamber side on, \
+on one screen, with a number by the way in and a door for the way out. You walk and jump, aim with the mouse, and place a blue and a \
+yellow portal on walls and floors. One screenshot shows the two portals side by side on a pit floor with arrows down into one and up out \
+of the other. The other shows a cube on a floor button, two more buttons, and a beam across a gap. The page lists over 40 levels, with \
+energy balls, cubes, turrets and a crusher.</p>
   <h3>What a terminal changes</h3>
   <ul>
-    <li>There the player moves freely and aims at any angle. Here everything sits on a grid of squares in one colour, and the games so far take the keyboard and nothing else. Questions 3 and 4 are about that.</li>
-    <li>Your note for this game does not mention solving itself, but the issue gives all three games a solve. Whether a program can solve a chamber depends on question 3.</li>
+    <li>There the player moves freely and aims at any angle. Here everything sits on a grid of squares in one colour, and the games so far \
+take the keyboard and nothing else. Questions 3 and 4 are about that.</li>
+    <li>Your note for this game does not mention solving itself, but the issue gives all three games a solve. Whether a program can solve \
+a chamber depends on question 3.</li>
   </ul>
   <h3>My calls for this game (add a Context note to change any)</h3>
   <ul>
-    <li>One chamber fills the screen, side on, drawn in lit cells like the maze. The two portals are told apart by shade and by mark, since there is no blue and yellow here.</li>
-    <li>Three chambers, one each for easy, medium and hard. Easy is the size of the one below, 19 squares by 11, which fits the terminal's narrowest window.</li>
-    <li>The chambers are drawn new for this site by whoever builds it, and are yours to approve by playing them. If the game moves a square at a time, the checks run the game's own solver over every chamber, so none can ship unsolvable.</li>
+    <li>One chamber fills the screen, side on, drawn in lit cells like the maze. The two portals are told apart by shade and by mark, \
+since there is no blue and yellow here.</li>
+    <li>Three chambers, one each for easy, medium and hard. Easy is the size of the one below, 19 squares by 11, which fits the terminal's \
+narrowest window.</li>
+    <li>The chambers are drawn new for this site by whoever builds it, and are yours to approve by playing them. If the game moves a \
+square at a time, the checks run the game's own solver over every chamber, so none can ship unsolvable.</li>
     <li>The key bar reads 1 solve, 2 restart, 3 quit, as on the maze.</li>
-    <li>Nothing is taken from Valve's game or from the Flash version: no chamber layout, drawing, name or line. No Aperture, no GLaDOS, no Companion Cube, no turrets.</li>
+    <li>Nothing is taken from Valve's game or from the Flash version: no chamber layout, drawing, name or line. No Aperture, no GLaDOS, no \
+Companion Cube, no turrets.</li>
   </ul>
 </div>
 
@@ -490,7 +519,10 @@ def page_body() -> str:
       <div class="letter">A</div>
       <div class="content">
         <h3>A square at a time</h3>
-        <p>Each press is one move, and falls and flights play out by themselves: you fly out of a portal as far as you fell into the other. It is a puzzle you think through, with no timing to get right, and it suits a grid. A program can solve it by trying every position the chamber can be in, nearest first, which is the maze's flood again. {SOLVER_LINE} Cost: it is not how the Flash version feels, which is run, jump and aim in real time. These rules are mine, made for this page.</p>
+        <p>Each press is one move, and falls and flights play out by themselves: you fly out of a portal as far as you fell into the \
+other. It is a puzzle you think through, with no timing to get right, and it suits a grid. A program can solve it by trying every position \
+the chamber can be in, nearest first, which is the maze's flood again. {SOLVER_LINE} Cost: it is not how the Flash version feels, which is \
+run, jump and aim in real time. These rules are mine, made for this page.</p>
         {PLAYABLE}
       </div>
     </div>
@@ -498,7 +530,9 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>In real time, as the Flash version does</h3>
-        <p>Workable, and the closest to what you linked: hold a key to run, press to jump, gravity and speed carried through portals. Cost: on squares this size the player moves in jumps of a whole square; the speeds and jump heights have to be set by feel, as you set the scroll; and a search cannot solve it, so the solve would replay a way out recorded for each chamber by hand.</p>
+        <p>Workable, and the closest to what you linked: hold a key to run, press to jump, gravity and speed carried through portals. \
+Cost: on squares this size the player moves in jumps of a whole square; the speeds and jump heights have to be set by feel, as you set the \
+scroll; and a search cannot solve it, so the solve would replay a way out recorded for each chamber by hand.</p>
         {LIVE}
       </div>
     </div>
@@ -513,14 +547,18 @@ def page_body() -> str:
       <div class="letter">A</div>
       <div class="content">
         <h3>Look, then fire, on the keyboard</h3>
-        <p>As in the playable chamber: you fire the way you face, or up at the ceiling over you, or down at the floor just ahead of you, which is how you reach a pit from its edge. One key for each portal. Cost: three directions, where a mouse can pick any wall in sight, so chambers have to be drawn around straight shots.</p>
+        <p>As in the playable chamber: you fire the way you face, or up at the ceiling over you, or down at the floor just ahead of you, \
+which is how you reach a pit from its edge. One key for each portal. Cost: three directions, where a mouse can pick any wall in sight, so \
+chambers have to be drawn around straight shots.</p>
       </div>
     </div>
     <div class="option" data-choice="q4-b">
       <div class="letter">B</div>
       <div class="content">
         <h3>Click the wall, as the Flash version does</h3>
-        <p>Workable: click any wall you have a clear line to, with the keys kept as a second way. Cost: it would be the one place the terminal's games need a mouse; a click in the terminal today hurries a running command and puts the keyboard back on the prompt, so the game would have to take clicks over while it is up; and the solver has many more shots to try at every position.</p>
+        <p>Workable: click any wall you have a clear line to, with the keys kept as a second way. Cost: it would be the one place the \
+terminal's games need a mouse; a click in the terminal today hurries a running command and puts the keyboard back on the prompt, so the \
+game would have to take clicks over while it is up; and the solver has many more shots to try at every position.</p>
       </div>
     </div>
     {other("q4")}
@@ -535,7 +573,8 @@ def page_body() -> str:
       <div class="letter">A</div>
       <div class="content">
         <h3>Portals, the fling, and a cube with a button and a door</h3>
-        <p>The cube is what makes the later chambers more than one trick: it has to be got on to a button, through portals if need be, to open the way. You push it by walking into it, which is my call. Cost: a second moving thing for the rules, the solver and the checks.</p>
+        <p>The cube is what makes the later chambers more than one trick: it has to be got on to a button, through portals if need be, to \
+open the way. You push it by walking into it, which is my call. Cost: a second moving thing for the rules, the solver and the checks.</p>
         {CUBE_FRAMES}
       </div>
     </div>
@@ -543,7 +582,8 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>Portals and the fling only</h3>
-        <p>Workable, and what the playable chamber above has. The cube becomes a later ticket. Cost: three chambers made of portals alone have less room to differ from each other.</p>
+        <p>Workable, and what the playable chamber above has. The cube becomes a later ticket. Cost: three chambers made of portals alone \
+have less room to differ from each other.</p>
       </div>
     </div>
     {other("q5")}
@@ -564,7 +604,8 @@ def page_body() -> str:
     </div>
     <div class="option" data-choice="q6-c">
       <div class="letter">C</div>
-      <div class="content"><h3><code>portal</code></h3><p>An ordinary word, and the one anybody would try. It is also the title of Valve's game, and this would be a game made to play like it, which is nearer to their name than an egg that quotes a line.</p></div>
+      <div class="content"><h3><code>portal</code></h3><p>An ordinary word, and the one anybody would try. It is also the title of Valve's \
+game, and this would be a game made to play like it, which is nearer to their name than an egg that quotes a line.</p></div>
     </div>
     {other("q6")}
   </div>
@@ -578,14 +619,8 @@ def page_body() -> str:
 
 
 def fragment() -> str:
-    """The page as the companion serves it: page 3's styles, this page's, then its body.
-
-    Raises:
-        CheckFailed: The page holds a dollar sign, which the companion's server would rewrite.
-    """
-    text = stack_page.style() + extra_style() + page_body()
-    require("$" not in text, "a dollar sign in the fragment is rewritten by the server")
-    return text
+    """The page as the companion serves it: page 3's styles, this page's, then its body."""
+    return stack_page.style() + extra_style() + page_body()
 
 
 def main(arguments: list[str]) -> None:
@@ -599,7 +634,7 @@ def main(arguments: list[str]) -> None:
     """
     publish = folders.publish_requested(arguments)
     page = fragment()
-    folders.write_page(PAGE_ID, page, preview_head=stack_page.PREVIEW_HEAD)
+    folders.write_page(PAGE_ID, page, preview_head=maze_page.PREVIEW_HEAD)
     if publish:
         require(SOLVER_MOVES > 0 and SOLVER_POSITIONS > 0, "read the solver's numbers off the preview first")
         print(f"published to {folders.publish_page(PAGE_ID, page)}")

@@ -12,17 +12,17 @@ import json
 import random
 import sys
 from collections.abc import Callable, Sequence
-from pathlib import Path
+from typing import NamedTuple
 
 import build_page2 as maze_page
 import falling_pieces
 import folders
 from evidence_checks import require
-from perfect_maze import MILLISECONDS_A_SECOND, Change, Step
+from perfect_maze import MILLISECONDS_A_SECOND, Change
 
 PAGE_ID = "minigames-page-3"
-STYLE_FILE = Path(__file__).with_name("stack_style.css")
-PLAYER_FILE = Path(__file__).with_name("stage_player.html")
+STYLE_FILE = folders.HERE / "stack_style.css"
+PLAYER_FILE = folders.HERE / "stage_player.html"
 
 WELL_WIDTH = 12
 WELL_HEIGHT = 12
@@ -36,7 +36,6 @@ NARROWEST_COLUMNS = 38
 SIDE_PANEL_COLUMNS = 8
 SIDE_GAP_COLUMNS = 2
 TITLE_ROWS = 2
-ROWS_AT_DOUBLE_TEXT = 15
 # How many rows above its spot a falling piece is drawn: in the mid-game stills, and part way through a solve.
 MID_GAME_FALL_ROWS = 5
 PART_WAY_FALL_ROWS = 4
@@ -72,18 +71,32 @@ Cell = falling_pieces.Cell
 Owner = dict[Cell, int]
 """Each filled square to the number of the piece that covers it."""
 
+StageChange = list[int | str]
+"""One square repainted as this page's player reads it: [its index, its class], or [its index, its class, its text].
+
+Page 2's player reads another form, [index, mark code], which is `perfect_maze.Change`; `maze_changes` turns one into the other.
+"""
+
+
+class StageStep(NamedTuple):
+    """One tick of a stage this page's player plays: how long it lasts, and the squares repainted in it. Its data holds it as a pair."""
+
+    milliseconds: int
+    changes: list[StageChange]
+
+
 span = maze_page.span
 key_bar = maze_page.key_bar
 other = maze_page.other
 
-FOUR = falling_pieces.piece_set(falling_pieces.FOUR_SQUARE_SHAPES)
-FIVE = falling_pieces.piece_set(falling_pieces.FIVE_SQUARE_SHAPES, with_mirrors=True)
+FOUR = falling_pieces.FOUR_SQUARE_PIECES
+FIVE = falling_pieces.FIVE_SQUARE_PIECES
 
 require(
     maze_page.CELL_WIDTH * WELL_WIDTH + SIDE_GAP_COLUMNS + SIDE_PANEL_COLUMNS <= NARROWEST_COLUMNS,
     "the well and the next piece beside it do not fit the terminal's narrowest window",
 )
-require(WELL_HEIGHT + TITLE_ROWS <= ROWS_AT_DOUBLE_TEXT, "the well and its title do not fit a laptop's screen with text at 200%")
+require(WELL_HEIGHT + TITLE_ROWS <= maze_page.DOUBLE_TEXT_ROWS, "the well and its title do not fit a laptop's screen with text at 200%")
 require(
     (WELL_WIDTH * WELL_HEIGHT) % FOUR_SQUARES == 0 and (FIVE_SQUARE_WELL_WIDTH * WELL_HEIGHT) % FIVE_SQUARES == 0,
     "a well's squares do not divide by its pieces' squares, so no board can fill it",
@@ -376,7 +389,7 @@ def piece_at(placement: falling_pieces.Placement, classes: dict[Cell, str], rows
     }
 
 
-def solve_steps(placements: Sequence[falling_pieces.Placement], *, marks_the_spot: bool) -> list[Step]:
+def solve_steps(placements: Sequence[falling_pieces.Placement], *, marks_the_spot: bool) -> list[StageStep]:
     """The solve as steps: each piece falls a row a tick from the top to its spot, each one faster than the last.
 
     Args:
@@ -390,16 +403,16 @@ def solve_steps(placements: Sequence[falling_pieces.Placement], *, marks_the_spo
         piece_height = max(row for row, _ in placement.cells) + 1
         resting = piece_at(placement, classes, placement.floor)
         if marks_the_spot:
-            steps.append(Step(tick * TARGET_HOLD_TICKS, [[index, "tg", TARGET] for index in resting]))
+            steps.append(StageStep(tick * TARGET_HOLD_TICKS, [[index, "tg", TARGET] for index in resting]))
         previous: dict[int, str] = {}
         for rows_from_floor in range(WELL_HEIGHT - piece_height, placement.floor - 1, -1):
             current = piece_at(placement, classes, rows_from_floor)
-            changes: list[Change] = []
+            changes: list[StageChange] = []
             for index in previous:
                 if index not in current:
                     changes.append([index, "tg", TARGET] if marks_the_spot and index in resting else [index, ""])
             changes += [[index, css_class] for index, css_class in current.items()]
-            steps.append(Step(tick, changes))
+            steps.append(StageStep(tick, changes))
             previous = current
     return steps
 
@@ -413,7 +426,7 @@ def maze_kind(code: str) -> list[str]:
 MAZE_KINDS = {code: maze_kind(code) for code in maze_page.ANIMATION_MARKS}
 
 
-def maze_changes(changes: list[Change]) -> list[list[int | str]]:
+def maze_changes(changes: list[Change]) -> list[StageChange]:
     """A maze search's changes, from page 2's mark codes to this page's classes and text."""
     return [[index, *MAZE_KINDS[kind]] for index, kind in changes]
 
@@ -525,13 +538,15 @@ def page_body() -> str:
     """The page's questions and mockups, after its styles."""
     return f"""
 <h2>The falling-blocks game, and choosing between the maze's searches</h2>
-<p class="subtitle">One question left over from the maze, then five on the falling-blocks game: the solve you described, drawn; what it does to a game in progress; how the pieces look; which pieces; and its name. The Tetris case is set out in the box before those.</p>
+<p class="subtitle">One question left over from the maze, then five on the falling-blocks game: the solve you described, drawn; what it \
+does to a game in progress; how the pieces look; which pieces; and its name. The Tetris case is set out in the box before those.</p>
 
 <div class="context-box">
   <h3>Settled on page 2, so not asked again</h3>
   <ul>
     <li>The maze has solid walls, drawn as lit cells.</li>
-    <li>My reading of "default is A. setting should be added later for B": easy, medium and hard change only the maze's size. Seeing only where you have been is not in the first build; it comes later as a setting of its own, with its own ticket.</li>
+    <li>My reading of "default is A. setting should be added later for B": easy, medium and hard change only the maze's size. Seeing only \
+where you have been is not in the first build; it comes later as a setting of its own, with its own ticket.</li>
   </ul>
 </div>
 
@@ -545,7 +560,9 @@ def page_body() -> str:
       <div class="letter">A</div>
       <div class="content">
         <h3>Three keys, one for each search</h3>
-        <p><code>1</code>, <code>2</code> and <code>3</code> replace the single <code>s</code>. After one search has played, another key plays a different one on the same maze, so the three can be compared. This one you can try here. Cost: three keys to explain in the key bar, which has to shorten to <code>1 2 3 solve</code> in a narrow window.</p>
+        <p><code>1</code>, <code>2</code> and <code>3</code> replace the single <code>s</code>. After one search has played, another key \
+plays a different one on the same maze, so the three can be compared. This one you can try here. Cost: three keys to explain in the key \
+bar, which has to shorten to <code>1 2 3 solve</code> in a narrow window.</p>
         {maze_demo()}
       </div>
     </div>
@@ -553,7 +570,8 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3><code>s</code>, then a short list</h3>
-        <p>Workable. The key bar keeps one solve key, and the list names the searches in full. Cost: two more presses every time, and comparing means going through the list again.</p>
+        <p>Workable. The key bar keeps one solve key, and the list names the searches in full. Cost: two more presses every time, and \
+comparing means going through the list again.</p>
         <div class="pair">{CHOOSER}</div>
       </div>
     </div>
@@ -561,7 +579,9 @@ def page_body() -> str:
       <div class="letter">C</div>
       <div class="content">
         <h3>A second row in the opening menu</h3>
-        <p>Workable. The search is chosen with the level before the maze starts, and the later "see only where you have been" setting would be a third row here. Cost: you choose before you have seen the maze, and watching another search means quitting to the menu and getting a new maze.</p>
+        <p>Workable. The search is chosen with the level before the maze starts, and the later "see only where you have been" setting \
+would be a third row here. Cost: you choose before you have seen the maze, and watching another search means quitting to the menu and \
+getting a new maze.</p>
         <div class="pair">{OPENING_MENU}</div>
       </div>
     </div>
@@ -573,37 +593,54 @@ def page_body() -> str:
 
 <div class="context-box">
   <h3>What you said</h3>
-  <blockquote>"It speeds up and each piece falls in its optimal spot but the lines don't disappear. This was a CS101 assignment that we did with python and turtle so would be cool to have it in my portfolio site"</blockquote>
+  <blockquote>"It speeds up and each piece falls in its optimal spot but the lines don't disappear. This was a CS101 assignment that we \
+did with python and turtle so would be cool to have it in my portfolio site"</blockquote>
   <h3>How I read it (add a Context note where I have it wrong)</h3>
   <ul>
-    <li>When you play it yourself, a full line clears, as in the game you know. Only the solve leaves the lines, so the well fills into one board with no gaps: the perfect board.</li>
+    <li>When you play it yourself, a full line clears, as in the game you know. Only the solve leaves the lines, so the well fills into \
+one board with no gaps: the perfect board.</li>
     <li>"Its optimal spot" is the spot that leaves no gap under the piece, and the last piece closes the top row.</li>
   </ul>
   <h3>Measured, and it shapes the solve</h3>
   <ul>
-    <li>For the board to come out perfect every time, the solver has to choose which piece comes next. With pieces arriving in a random order a perfect board is usually out of reach: of 300 random orders, 20 could fill a well 6 by 6 exactly, 88 a well 8 by 6, and 84 a well 8 by 8. I checked small wells only; one this game's size takes too long to check that way.</li>
-    <li>Choosing the pieces, the solver finds a perfect board fast: over 200 tries on a well 12 by 12, half needed 127 steps of search or fewer. The slowest needed 167,321, so the build puts a limit on the search and starts over when one runs long.</li>
+    <li>For the board to come out perfect every time, the solver has to choose which piece comes next. With pieces arriving in a random \
+order a perfect board is usually out of reach: of 300 random orders, 20 could fill a well 6 by 6 exactly, 88 a well 8 by 6, and 84 a well \
+8 by 8. I checked small wells only; one this game's size takes too long to check that way.</li>
+    <li>Choosing the pieces, the solver finds a perfect board fast: over 200 tries on a well 12 by 12, half needed 127 steps of search or \
+fewer. The slowest needed 167,321, so the build puts a limit on the search and starts over when one runs long.</li>
   </ul>
   <h3>My calls for this game (add a Context note to change any)</h3>
   <ul>
-    <li>The well is 12 squares wide and 12 tall: a square, where the Tetris field is 10 wide and 20 tall. It fits the terminal's narrowest window (38 columns) and a 1280 by 800 laptop with text at 200%, so it is one size everywhere.</li>
+    <li>The well is 12 squares wide and 12 tall: a square, where the Tetris field is 10 wide and 20 tall. It fits the terminal's narrowest \
+window (38 columns) and a 1280 by 800 laptop with text at 200%, so it is one size everywhere.</li>
     <li>Easy, medium and hard change how fast the pieces fall, and nothing else.</li>
     <li>Left and right move a piece, up turns it, down drops it, and the next piece shows beside the well.</li>
-    <li>One colour. A piece looks the same falling and landed. No outline showing where a piece will land, no rows pushed up from below, and nothing fills the well when a game ends: the board rests and the key bar offers a new game or quit.</li>
+    <li>One colour. A piece looks the same falling and landed. No outline showing where a piece will land, no rows pushed up from below, \
+and nothing fills the well when a game ends: the board rests and the key bar offers a new game or quit.</li>
     <li>Every word in these mockups is a placeholder, the game's name included (question 6).</li>
   </ul>
   <h3>The Tetris case, from the summary the issue links</h3>
-  <p>I read <a href="https://www.loeb.com/en/insights/publications/2012/06/tetris-holding-llc-v-xio-interactive-inc" target="_blank" rel="noopener">Loeb &amp; Loeb's summary</a> of Tetris Holding v. Xio Interactive. I am not a lawyer. It is one district court's ruling, on a clone whose maker said she copied the game on purpose, and the court found the two "nearly identical".</p>
+  <p>I read <a href="https://www.loeb.com/en/insights/publications/2012/06/tetris-holding-llc-v-xio-interactive-inc" target="_blank" \
+rel="noopener">Loeb &amp; Loeb's summary</a> of Tetris Holding v. Xio Interactive. I am not a lawyer. It is one district court's ruling, \
+on a clone whose maker said she copied the game on purpose, and the court found the two "nearly identical".</p>
   <ul>
     <li>Not protected, in the summary's words: "the idea of a game that required one to rotate figures into a field".</li>
     <li>What Tetris said was copied, among 14 things:
-      <blockquote>"the composition of the tetriminos (four square blocks, each block visually delineated, attached together to form seven different shapes) and their vivid coloring, the way the pieces fall from top to bottom, the way they appear to rotate, and the way they change when they enter 'lock-down' mode at the bottom of the screen, as well as the size, shape and depiction of the playing field on the screen."</blockquote></li>
+      <blockquote>"the composition of the tetriminos (four square blocks, each block visually delineated, attached together to form seven \
+different shapes) and their vivid coloring, the way the pieces fall from top to bottom, the way they appear to rotate, and the way they \
+change when they enter 'lock-down' mode at the bottom of the screen, as well as the size, shape and depiction of the playing field on the \
+screen."</blockquote></li>
     <li>What the court called protected choices:
-      <blockquote>"the Tetris design, movement, playing field dimensions, display of 'garbage lines,' appearance of 'ghost' pieces, color changes and automatic fill-in of the game board at the end of the game"</blockquote></li>
-    <li>And: "The style, design, shape and movement of the puzzle pieces were not inextricably connected to the ideas, rules and functioning of the game and therefore were protectible elements."</li>
+      <blockquote>"the Tetris design, movement, playing field dimensions, display of 'garbage lines,' appearance of 'ghost' pieces, color \
+changes and automatic fill-in of the game board at the end of the game"</blockquote></li>
+    <li>And: "The style, design, shape and movement of the puzzle pieces were not inextricably connected to the ideas, rules and \
+functioning of the game and therefore were protectible elements."</li>
     <li>"Tetris" is a trademark, so the command needs another name.</li>
   </ul>
-  <p><strong>Two things in this design sit near that list, and they are yours to weigh.</strong> One is the seven four-square shapes themselves (question 5). The other is a board that fills up by itself: the summary lists "automatic fill-in of the game board at the end of the game". Here it is a solver placing whole pieces when asked, not an effect when a game ends, but it is the part of your idea closest to that line.</p>
+  <p><strong>Two things in this design sit near that list, and they are yours to weigh.</strong> One is the seven four-square shapes \
+themselves (question 5). The other is a board that fills up by itself: the summary lists "automatic fill-in of the game board at the end \
+of the game". Here it is a solver placing whole pieces when asked, not an effect when a game ends, but it is the part of your idea closest \
+to that line.</p>
 </div>
 
 <section class="decision-question" data-question="q2">
@@ -622,7 +659,9 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>The same, with each spot marked before the piece falls</h3>
-        <p>Workable. You answered earlier that the solves should show the algorithm, and this shows the solver's choice a moment before it happens. Cost: a mark showing where a piece will land is close to the "ghost" pieces the court named, and it makes the solve a little longer.</p>
+        <p>Workable. You answered earlier that the solves should show the algorithm, and this shows the solver's choice a moment before it \
+happens. Cost: a mark showing where a piece will land is close to the "ghost" pieces the court named, and it makes the solve a little \
+longer.</p>
         {solve_frame("solve-marked", f"Plays in {SOLVE_SECONDS['solve-marked']} seconds here, rests, and starts again.")}
       </div>
     </div>
@@ -637,7 +676,8 @@ def page_body() -> str:
       <div class="letter">A</div>
       <div class="content">
         <h3>The well empties, and the solver builds a perfect board from the floor</h3>
-        <p>The same show every time, and it always ends perfect. Cost: the game you were playing is gone, where the maze solves from where you stand.</p>
+        <p>The same show every time, and it always ends perfect. Cost: the game you were playing is gone, where the maze solves from where \
+you stand.</p>
         {restarting_frames()}
       </div>
     </div>
@@ -645,7 +685,9 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>The solver finishes your board when it can, and empties the well when it cannot</h3>
-        <p>Workable. If your board has no gap under any piece, the solver fills the rest around it. A gap under a piece can never be filled once lines stay, so then the well empties as in A. Cost: two behaviours to build and check, and a visitor cannot tell beforehand which one they will get.</p>
+        <p>Workable. If your board has no gap under any piece, the solver fills the rest around it. A gap under a piece can never be \
+filled once lines stay, so then the well empties as in A. Cost: two behaviours to build and check, and a visitor cannot tell beforehand \
+which one they will get.</p>
         {finishing_frames()}
       </div>
     </div>
@@ -655,13 +697,15 @@ def page_body() -> str:
 
 <section class="decision-question" data-question="q4">
   <h3>4. How are the pieces drawn?</h3>
-  <p>The screen has one colour, and lit cells with nothing between them would run together into one slab, so something has to tell the pieces apart. The same board in each.</p>
+  <p>The screen has one colour, and lit cells with nothing between them would run together into one slab, so something has to tell the \
+pieces apart. The same board in each.</p>
   <div class="options">
     <div class="option" data-choice="q4-a" data-recommended>
       <div class="letter">A</div>
       <div class="content">
         <h3>Solid shapes, with a dark line around each piece</h3>
-        <p>Each piece is one solid shape. Its four squares are not marked off from each other, which is the furthest of these from "each block visually delineated".</p>
+        <p>Each piece is one solid shape. Its four squares are not marked off from each other, which is the furthest of these from "each \
+block visually delineated".</p>
         {look_frames(SOLID_LOOK)}
       </div>
     </div>
@@ -669,7 +713,9 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>Shades of the one colour, so that touching pieces differ</h3>
-        <p>Workable, with the site's own greens and no lines; this board needs {SHADE_WORDS[SHADES_FOR_FULL_BOARD]} of them. The shade is set by a piece's neighbours, not by its shape. Cost: a piece's shade can only be chosen once it lands beside others, so it either changes on landing, which the court named, or falls in a shade that may match a neighbour. In the light theme the shades are greys.</p>
+        <p>Workable, with the site's own greens and no lines; this board needs {SHADE_WORDS[SHADES_FOR_FULL_BOARD]} of them. The shade is \
+set by a piece's neighbours, not by its shape. Cost: a piece's shade can only be chosen once it lands beside others, so it either changes \
+on landing, which the court named, or falls in a shade that may match a neighbour. In the light theme the shades are greys.</p>
         {look_frames(TONES_LOOK)}
       </div>
     </div>
@@ -677,7 +723,8 @@ def page_body() -> str:
       <div class="letter">C</div>
       <div class="content">
         <h3>Bricks: a line around every square</h3>
-        <p>Workable, and the look most people know. Cost: it is the summary's "four square blocks, each block visually delineated", so it is the closest of these to Tetris, and in one colour the pieces of a full board cannot be told apart.</p>
+        <p>Workable, and the look most people know. Cost: it is the summary's "four square blocks, each block visually delineated", so it \
+is the closest of these to Tetris, and in one colour the pieces of a full board cannot be told apart.</p>
         {look_frames(BRICKS_LOOK)}
       </div>
     </div>
@@ -685,7 +732,8 @@ def page_body() -> str:
       <div class="letter">D</div>
       <div class="content">
         <h3>Brackets, a pair for every square</h3>
-        <p>Workable, in plain characters, as terminal versions of the 1980s drew it. Cost: each square is marked off here too, and the pieces in a full board are hard to tell apart.</p>
+        <p>Workable, in plain characters, as terminal versions of the 1980s drew it. Cost: each square is marked off here too, and the \
+pieces in a full board are hard to tell apart.</p>
         {look_frames(BRACKETS_LOOK)}
       </div>
     </div>
@@ -701,7 +749,10 @@ def page_body() -> str:
       <div class="letter">A</div>
       <div class="content">
         <h3>The seven four-square shapes</h3>
-        <p>The game people will recognise, and I take it the one your CS101 assignment drew. The seven shapes are every way there is to join four squares edge to edge (I counted them by program), so they were not invented for the game. Against that, the summary counts "seven different shapes" among what Tetris said was copied, and "shape" among what the court protected. What this design does not share is in my calls above: the colours, the field, the landing change, the outline, the pushed-up rows.</p>
+        <p>The game people will recognise, and I take it the one your CS101 assignment drew. The seven shapes are every way there is to \
+join four squares edge to edge (I counted them by program), so they were not invented for the game. Against that, the summary counts \
+"seven different shapes" among what Tetris said was copied, and "shape" among what the court protected. What this design does not share is \
+in my calls above: the colours, the field, the landing change, the outline, the pushed-up rows.</p>
         {look_frames(SOLID_LOOK)}
       </div>
     </div>
@@ -709,7 +760,8 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>Five-square shapes</h3>
-        <p>Workable, and the furthest from Tetris: eighteen shapes of five squares, counting mirror images. Cost: it is a harder game, it is not the assignment you did, and fewer people will see at a glance what it is.</p>
+        <p>Workable, and the furthest from Tetris: eighteen shapes of five squares, counting mirror images. Cost: it is a harder game, it \
+is not the assignment you did, and fewer people will see at a glance what it is.</p>
         {five_square_frames()}
       </div>
     </div>
@@ -719,7 +771,8 @@ def page_body() -> str:
 
 <section class="decision-question" data-question="q6">
   <h3>6. What is the command called?</h3>
-  <p>No recommendation: the name is yours. It cannot be "tetris", and I would keep clear of anything built from it. None of these is taken by a command or an egg today.</p>
+  <p>No recommendation: the name is yours. It cannot be "tetris", and I would keep clear of anything built from it. None of these is taken \
+by a command or an egg today.</p>
   <div class="options">
     <div class="option" data-choice="q6-a">
       <div class="letter">A</div>
@@ -731,7 +784,8 @@ def page_body() -> str:
     </div>
     <div class="option" data-choice="q6-c">
       <div class="letter">C</div>
-      <div class="content"><h3><code>cs101</code></h3><p>Named for where it came from. It tells nobody what the game is until they run it.</p></div>
+      <div class="content"><h3><code>cs101</code></h3><p>Named for where it came from. It tells nobody what the game is until they run \
+it.</p></div>
     </div>
     {other("q6")}
   </div>
@@ -743,17 +797,8 @@ def page_body() -> str:
 
 
 def fragment() -> str:
-    """The page as the companion serves it: its styles, then its body.
-
-    Raises:
-        CheckFailed: The page holds a dollar sign, which the companion's server would rewrite.
-    """
-    text = style() + page_body()
-    require("$" not in text, "a dollar sign in the fragment is rewritten by the server")
-    return text
-
-
-PREVIEW_HEAD = maze_page.PREVIEW_HEAD
+    """The page as the companion serves it: its styles, then its body."""
+    return style() + page_body()
 
 
 def main(arguments: list[str]) -> None:
@@ -764,7 +809,7 @@ def main(arguments: list[str]) -> None:
     """
     publish = folders.publish_requested(arguments)
     page = fragment()
-    folders.write_page(PAGE_ID, page, preview_head=PREVIEW_HEAD)
+    folders.write_page(PAGE_ID, page, preview_head=maze_page.PREVIEW_HEAD)
     if publish:
         print(f"published to {folders.publish_page(PAGE_ID, page)}")
     pieces_used = {name: sum(1 for placed in PERFECT if placed.name == name) for name in sorted(FOUR)}

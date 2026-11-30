@@ -1,7 +1,10 @@
-"""What a second font file holding the line and block characters would weigh, from JetBrains' own release.
+"""What a second font file holding the line and block characters would weigh, from JetBrains' own
+font file (version 2.305, which its changelog lists as unreleased).
 
 JetBrains' file is not kept in this folder. Run it as
-`JETBRAINS_MONO_TTF=<the release's .ttf> uv run --with fonttools --with brotli python3 font_subset_size.py`
+
+    JETBRAINS_MONO_TTF=<JetBrains Mono 2.305 Regular .ttf> uv run --with fonttools==4.69.1 --with brotli==1.2.1 python3 font_subset_size.py
+
 to write `font-subset-size.json` beside it.
 """
 
@@ -55,8 +58,8 @@ def main() -> None:
     blocks = [code for code in BLOCK_ELEMENTS if code in character_map]
     arrows = [code for code in LEFT_RIGHT_ARROWS if code in character_map]
     seventeen = [code for code in SEVENTEEN if code in character_map]
-    # Each cut holds only what the font has, so say which characters asked for were left out.
-    lacking = sorted({code for code in [*BOX_DRAWING, *BLOCK_ELEMENTS, *SEVENTEEN] if code not in character_map})
+    # Each cut and count holds only what the font has, so say which characters asked for were left out.
+    lacking = sorted({code for code in [*BOX_DRAWING, *BLOCK_ELEMENTS, *LEFT_RIGHT_ARROWS, *SEVENTEEN] if code not in character_map})
     result = {
         "official_version": next(str(record) for record in official["name"].names if record.nameID == VERSION_NAME_ID),
         "official_axes": [(axis.axisTag, axis.minValue, axis.maxValue) for axis in official["fvar"].axes],

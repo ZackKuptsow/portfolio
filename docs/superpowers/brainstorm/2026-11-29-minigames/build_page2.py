@@ -1,7 +1,7 @@
 """Builds minigames-page-2: the maze. Its look, the search you watch, and what the three levels change.
 
 Mockups are drawn in the site's own font file. The line and block characters come from a second
-file cut from JetBrains' own release, because the committed file holds none of them.
+file cut from JetBrains' own font file (version 2.305), because the committed file holds none of them.
 
 The maze and its three searches are in `perfect_maze.py`; this module draws them, and pages 3, 4
 and 6 take its looks and stills, so importing it computes them and writes nothing. Run it as
@@ -15,9 +15,11 @@ import json
 import math
 import random
 import sys
+from collections.abc import Mapping
 from dataclasses import dataclass
 from fractions import Fraction
 from pathlib import Path
+from types import MappingProxyType
 from typing import NamedTuple
 
 import folders
@@ -41,8 +43,8 @@ from perfect_maze import (
 )
 
 PAGE_ID = "minigames-page-2"
-STYLE_FILE = Path(__file__).with_name("maze_style.css")
-PLAYER_FILE = Path(__file__).with_name("maze_player.html")
+STYLE_FILE = folders.HERE / "maze_style.css"
+PLAYER_FILE = folders.HERE / "maze_player.html"
 
 # Measured on the live site (screen-measurements.json in this folder).
 SCREEN_COLUMNS = 95
@@ -59,6 +61,8 @@ TITLE_ROWS = 2
 WINDOW_ROUNDING_PIXELS = 10
 
 LEVELS = {"easy": (9, 5), "medium": (16, 8), "hard": (22, 13)}
+# The walker on every maze the pages draw is seeded with maze 326's seed, page 4's five other mazes included;
+# the checks and the measurements seed each maze's walker with its own (see `perfect_maze.walker_seed`).
 WALKER_SEED = walker_seed(MOCK_SEED)
 LEVEL_SEED = 11
 # In the stills you stand a quarter of the way along the way out; the fogged level has walked a third of it.
@@ -118,12 +122,17 @@ class Mark(NamedTuple):
 class Look:
     """A way to draw a board: the mark on an open tile, and walls as blocks of one mark or, with no wall mark, as lines.
 
-    A lit cell is a space on a background, as a terminal draws its cursor.
+    A lit cell is a space on a background, as a terminal draws its cursor. Its marks are kept as a
+    read-only copy of the mapping given, so a look cannot be changed once made.
     """
 
     box: bool
-    marks: dict[str, Mark]
+    marks: Mapping[str, Mark]
     wall: Mark | None = None
+
+    def __post_init__(self) -> None:
+        """Keep the marks as a read-only copy."""
+        object.__setattr__(self, "marks", MappingProxyType(dict(self.marks)))
 
     @property
     def lines(self) -> bool:
@@ -131,9 +140,12 @@ class Look:
         return self.wall is None
 
 
+# A wall drawn as a lit cell, and you: pages 4 and 6 take these classes from here for their chambers.
+LIT_WALL = Mark("mz-lit-wall", " ")
+PLAYER = Mark("mz-player", "@")
 SOLID = Look(
     box=False,
-    wall=Mark("mz-lit-wall", " "),
+    wall=LIT_WALL,
     marks={
         "fill": Mark("mz-seen", "×"),
         "head": Mark("mz-lit-head", " "),
@@ -149,13 +161,16 @@ HASH = Look(
 )
 PLUS_LINES = Look(box=False, marks={"path": Mark("mz-path", "*"), "seen": Mark("mz-seen", "."), "trail": Mark("mz-seen", ".")})
 BOX_LINES = Look(box=True, marks={"path": Mark("mz-path", "░"), "seen": Mark("mz-seen", "·"), "trail": Mark("mz-seen", "·")})
-PLAYER = Mark("mz-player", "@")
 
 # The one-letter code the page's players read for each mark a search paints, and the mark it paints. Page 2's
 # player and page 3's both take their table from here, drawn as look A draws the mark (animation_mark).
 ANIMATION_MARKS = {FILL_CODE: "fill", HEAD_CODE: "head", PATH_CODE: "path", PLAYER_CODE: "player", SEEN_CODE: "seen"}
-# The rows page 2's player lays its table out in.
+# The rows page 2's player lays its table out in: every mark code once.
 KINDS_LAYOUT = ((SEEN_CODE, PATH_CODE, PLAYER_CODE), (FILL_CODE, HEAD_CODE))
+require(
+    sorted(code for row in KINDS_LAYOUT for code in row) == sorted(ANIMATION_MARKS),
+    f"the player's table lays out {KINDS_LAYOUT}, not each of the mark codes {sorted(ANIMATION_MARKS)} once",
+)
 
 # up, down, left, right arms of a corner, to its piece
 BOX_CORNERS = {
@@ -470,32 +485,48 @@ def player_script() -> str:
 def page_body() -> str:
     """The page's questions and mockups, after its styles."""
     medium, hard = (LEVEL_SIZES[name] for name in ("medium", "hard"))
+    light_sample = terminal(
+        [title_row("medium"), ""] + board_rows(MOCK, SOLID, solved_marks()),
+        DONE_KEYS,
+        "The first look in question 1, solved, in the light theme.",
+        light=True,
+    )
     return f"""
 <h2>The maze</h2>
-<p class="subtitle">How it is drawn, which search you watch when it solves itself, and what easy, medium and hard change. Every mockup is in the site's own font and colours, and the three searches play.</p>
+<p class="subtitle">How it is drawn, which search you watch when it solves itself, and what easy, medium and hard change. Every mockup is \
+in the site's own font and colours, and the three searches play.</p>
 
 <div class="context-box">
   <h3>Settled on page 1, so not asked again</h3>
   <ul>
-    <li>A game takes the whole screen and quitting puts everything back; its keys show in the prompt row; scrolling does nothing until you quit.</li>
+    <li>A game takes the whole screen and quitting puts everything back; its keys show in the prompt row; scrolling does nothing until you \
+quit.</li>
     <li>My reading of that last one: a scroll does not skip a running solve either. A key or a click does.</li>
   </ul>
   <h3>Found since page 1, and it changes question 1</h3>
   <ul>
-    <li>The stand-in maze on page 1 was drawn with block characters. <strong>The site's font has none.</strong> I read the committed font file's character table: no block and no line-drawing characters, and every drawing on the site today is plain ASCII. On your Mac a system font filled them in; on Windows or Linux another font would, at another width, and the rows of a board would drift apart.</li>
-    <li>Block characters also leave hairline gaps between them in a browser. I drew them at the site's text size and looked. A lit cell, the way a terminal draws its cursor, leaves none and needs no font, so that is how look A draws its walls.</li>
-    <li>Line-drawing characters do join (checked the same way), but they need a second font file. JetBrains' own release has them at the same width under the same licence, and a file with only those is about 3 KB beside the site's 40 KB. Only look B needs it.</li>
+    <li>The stand-in maze on page 1 was drawn with block characters. <strong>The site's font has none.</strong> I read the committed font \
+file's character table: no block and no line-drawing characters, and every drawing on the site today is plain ASCII. On your Mac a system \
+font filled them in; on Windows or Linux another font would, at another width, and the rows of a board would drift apart.</li>
+    <li>Block characters also leave hairline gaps between them in a browser. I drew them at the site's text size and looked. A lit cell, \
+the way a terminal draws its cursor, leaves none and needs no font, so that is how look A draws its walls.</li>
+    <li>Line-drawing characters do join (checked the same way), but they need a second font file. JetBrains' own release has them at the \
+same width under the same licence, and a file with only those is about 3 KB beside the site's 40 KB. Only look B needs it.</li>
   </ul>
   <h3>My calls for the maze (add a Context note to change any)</h3>
   <ul>
-    <li>A new maze every time, carved at random by the method that gives long winding corridors (the "recursive backtracker"), in at the top left and out at the bottom right. The checks use a fixed seed.</li>
+    <li>A new maze every time, carved at random by the method that gives long winding corridors (the "recursive backtracker"), in at the \
+top left and out at the bottom right. The checks use a fixed seed.</li>
     <li>The arrow keys move one square a press, and holding one repeats. Your steps leave a quiet trail.</li>
-    <li><code>s</code> solves from where you stand. The solve takes about the same few seconds on every size, and a key or a click jumps to the solved board.</li>
+    <li><code>s</code> solves from where you stand. The solve takes about the same few seconds on every size, and a key or a click jumps \
+to the solved board.</li>
     <li>After you walk out, or after a solve, the board rests and the key bar offers a new maze or quit.</li>
     <li>The board sits in the middle of the screen.</li>
-    <li>Walls are in the arrows' green, <code>#07a007</code>, not the darker border green: the border colour measures 1.94 to 1 on the screen, under the 3.0 the brief asks of an edge that means something. The light theme takes the same named colours and no new one:
-      <div class="light-sample">{terminal([title_row("medium"), ""] + board_rows(MOCK, SOLID, solved_marks()), DONE_KEYS, "The first look in question 1, solved, in the light theme.", light=True)}</div></li>
-    <li><code>maze solve</code>, and <code>maze hard solve</code>, open the game already solving, so "solves itself on command" is also true at the prompt. This one is my own addition.</li>
+    <li>Walls are in the arrows' green, <code>#07a007</code>, not the darker border green: the border colour measures 1.94 to 1 on the \
+screen, under the 3.0 the brief asks of an edge that means something. The light theme takes the same named colours and no new one:
+      <div class="light-sample">{light_sample}</div></li>
+    <li><code>maze solve</code>, and <code>maze hard solve</code>, open the game already solving, so "solves itself on command" is also \
+true at the prompt. This one is my own addition.</li>
     <li>Every word in these mockups is a placeholder. The lines come to you in one table at the end.</li>
   </ul>
 </div>
@@ -508,7 +539,9 @@ def page_body() -> str:
       <div class="letter">A</div>
       <div class="content">
         <h3>Solid walls</h3>
-        <p>Each wall is a lit cell, so nothing is added to the font and the walls have no gaps. The walls give the search and the way out the most to stand out against, and the falling-blocks game can draw solid pieces the same way. Cost: the fewest cells across, {HARD_CELLS_ACROSS} where thin walls fit {CELLS_ACROSS_IN_LINES} in the same {HARD_COLUMNS} columns.</p>
+        <p>Each wall is a lit cell, so nothing is added to the font and the walls have no gaps. The walls give the search and the way out \
+the most to stand out against, and the falling-blocks game can draw solid pieces the same way. Cost: the fewest cells \
+across, {HARD_CELLS_ACROSS} where thin walls fit {CELLS_ACROSS_IN_LINES} in the same {HARD_COLUMNS} columns.</p>
         {look_frames(SOLID)}
       </div>
     </div>
@@ -516,7 +549,9 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>Box lines</h3>
-        <p>Workable. Thin walls with joined corners, so more maze fits across: {CELLS_ACROSS_IN_LINES} cells in the {HARD_COLUMNS} columns where solid walls fit {HARD_CELLS_ACROSS}. Cost: the second font file, about 3 KB, to add and record in the fonts README, with a look at the page at 360 wide afterwards, as that README asks after any font change; and a table of corner pieces for the builder.</p>
+        <p>Workable. Thin walls with joined corners, so more maze fits across: {CELLS_ACROSS_IN_LINES} cells in the {HARD_COLUMNS} columns \
+where solid walls fit {HARD_CELLS_ACROSS}. Cost: the second font file, about 3 KB, to add and record in the fonts README, with a look at \
+the page at 360 wide afterwards, as that README asks after any font change; and a table of corner pieces for the builder.</p>
         {look_frames(BOX_LINES)}
       </div>
     </div>
@@ -524,7 +559,8 @@ def page_body() -> str:
       <div class="letter">C</div>
       <div class="content">
         <h3>Hash walls, plain ASCII</h3>
-        <p>Workable, and nothing is added to the font. The look of Rogue and NetHack. Cost: busier to read than solid walls, and the way out has to be drawn in characters too, which stand out less than a lit path.</p>
+        <p>Workable, and nothing is added to the font. The look of Rogue and NetHack. Cost: busier to read than solid walls, and the way \
+out has to be drawn in characters too, which stand out less than a lit path.</p>
         {look_frames(HASH)}
       </div>
     </div>
@@ -532,7 +568,8 @@ def page_body() -> str:
       <div class="letter">D</div>
       <div class="content">
         <h3>Plus and minus lines, plain ASCII</h3>
-        <p>Workable, and nothing is added to the font. Thin walls, with the same extra room across as B. The look of a maze printed by an old BASIC program. Cost: the corners do not join.</p>
+        <p>Workable, and nothing is added to the font. Thin walls, with the same extra room across as B. The look of a maze printed by an \
+old BASIC program. Cost: the corners do not join.</p>
         {look_frames(PLUS_LINES)}
       </div>
     </div>
@@ -542,13 +579,16 @@ def page_body() -> str:
 
 <section class="decision-question" data-question="q2">
   <h3>2. When the maze solves itself, which search do you watch?</h3>
-  <p>These mazes have one way out, so all three end on the same path. They differ in what you watch on the way. Each plays here on the same maze, drawn in look A, and loops. Tick more than one to keep them, and I will ask how they share the key.</p>
+  <p>These mazes have one way out, so all three end on the same path. They differ in what you watch on the way. Each plays here on the \
+same maze, drawn in look A, and loops. Tick more than one to keep them, and I will ask how they share the key.</p>
   <div class="options" data-multiselect>
     <div class="option" data-choice="q2-a" data-recommended>
       <div class="letter">A</div>
       <div class="content">
         <h3>The flood (breadth-first search)</h3>
-        <p>It spreads from where you stand down every corridor at once, one square further each tick, and stops when it touches the exit. Then the way out draws back from the exit to you. It is what most pathfinding demos show, and it never backs up, so every moment of it is progress.</p>
+        <p>It spreads from where you stand down every corridor at once, one square further each tick, and stops when it touches the exit. \
+Then the way out draws back from the exit to you. It is what most pathfinding demos show, and it never backs up, so every moment of it is \
+progress.</p>
         {search_frame("flood", f"Plays in {SECONDS['flood']} seconds here, then rests and starts again.")}
       </div>
     </div>
@@ -556,7 +596,9 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>The walker (depth-first search)</h3>
-        <p>Workable. One explorer walks until it hits a dead end, backs up, and takes another turn; what is still lit when it reaches the exit is the way out. It reads like someone solving it by hand. Cost: it tries one corridor at a time, so it is the slowest to get anywhere. Over 400 mazes of this size, about a fifth of its moves were backing up, and how far it wanders is luck.</p>
+        <p>Workable. One explorer walks until it hits a dead end, backs up, and takes another turn; what is still lit when it reaches the \
+exit is the way out. It reads like someone solving it by hand. Cost: it tries one corridor at a time, so it is the slowest to get \
+anywhere. Over 400 mazes of this size, about a fifth of its moves were backing up, and how far it wanders is luck.</p>
         {search_frame("walker", f"Plays in {SECONDS['walker']} seconds here, then rests and starts again.")}
       </div>
     </div>
@@ -564,7 +606,8 @@ def page_body() -> str:
       <div class="letter">C</div>
       <div class="content">
         <h3>The dead ends close (dead-end filling)</h3>
-        <p>Workable. Every dead end closes at once, a square a tick, until the only corridor left open is the way out. Cost: it reads less like a search and more like a trick, and it changes the whole board, not only the part between you and the exit.</p>
+        <p>Workable. Every dead end closes at once, a square a tick, until the only corridor left open is the way out. Cost: it reads less \
+like a search and more like a trick, and it changes the whole board, not only the part between you and the exit.</p>
         {search_frame("fill", f"Plays in {SECONDS['fill']} seconds here, then rests and starts again.")}
       </div>
     </div>
@@ -574,13 +617,16 @@ def page_body() -> str:
 
 <section class="decision-question" data-question="q3">
   <h3>3. What do easy, medium and hard change?</h3>
-  <p>Each frame is a whole screen at half size: the {SCREEN_COLUMNS} columns by {SCREEN_ROWS} rows a 1280 by 800 window gives. Drawn in look A; a line look fits more cells in the same room.</p>
+  <p>Each frame is a whole screen at half size: the {SCREEN_COLUMNS} columns by {SCREEN_ROWS} rows a 1280 by 800 window gives. Drawn in \
+look A; a line look fits more cells in the same room.</p>
   <div class="options">
     <div class="option" data-choice="q3-a" data-recommended>
       <div class="letter">A</div>
       <div class="content">
         <h3>Only the size of the maze</h3>
-        <p>Easy fits the narrowest window the terminal has ({NARROWEST_COLUMNS} columns, at 360 wide) and a 1280 by 800 laptop with text at 200%. Medium needs a window about {medium['window_wide']} by {medium['window_tall']}, and hard about {hard['window_wide']} by {hard['window_tall']}. A level that does not fit is greyed out in the menu, as on page 1.</p>
+        <p>Easy fits the narrowest window the terminal has ({NARROWEST_COLUMNS} columns, at 360 wide) and a 1280 by 800 laptop with text \
+at 200%. Medium needs a window about {medium['window_wide']} by {medium['window_tall']}, and hard about {hard['window_wide']} \
+by {hard['window_tall']}. A level that does not fit is greyed out in the menu, as on page 1.</p>
         <div class="triple">{level_frame("easy")}{level_frame("medium")}{level_frame("hard")}</div>
       </div>
     </div>
@@ -588,7 +634,8 @@ def page_body() -> str:
       <div class="letter">B</div>
       <div class="content">
         <h3>The size, and on hard you see only where you have been</h3>
-        <p>Workable. Easy and medium are as in A. On hard the maze stays dark beyond the walls you have passed, and the solve lights it up as it searches. Cost: one more rule to build and check, and a second kind of hard to explain in the menu.</p>
+        <p>Workable. Easy and medium are as in A. On hard the maze stays dark beyond the walls you have passed, and the solve lights it up \
+as it searches. Cost: one more rule to build and check, and a second kind of hard to explain in the menu.</p>
         <div class="triple">{level_frame("hard", fog=True)}</div>
       </div>
     </div>
@@ -602,14 +649,8 @@ def page_body() -> str:
 
 
 def fragment() -> str:
-    """The page as the companion serves it: its styles, then its body.
-
-    Raises:
-        CheckFailed: The page holds a dollar sign, which the companion's server would rewrite.
-    """
-    text = style() + page_body()
-    require("$" not in text, "a dollar sign in the fragment is rewritten by the server")
-    return text
+    """The page as the companion serves it: its styles, then its body."""
+    return style() + page_body()
 
 
 PREVIEW_HEAD = (

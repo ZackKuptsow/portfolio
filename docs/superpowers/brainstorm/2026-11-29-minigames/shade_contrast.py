@@ -13,7 +13,9 @@ import itertools
 import json
 import math
 import re
-from dataclasses import dataclass
+from collections.abc import Mapping
+from dataclasses import dataclass, fields
+from types import MappingProxyType
 from typing import NamedTuple
 
 import folders
@@ -160,7 +162,8 @@ def check_ciede2000() -> None:
     Raises:
         CheckFailed: The code's difference for a published pair is off by more than the tolerance.
     """
-    # Two pairs from Table I of Sharma, Wu and Dalal's implementation notes for CIEDE2000 (Color Res. Appl. 30, 2005), as a check on the code above.
+    # Two pairs from Table I of Sharma, Wu and Dalal's implementation notes for CIEDE2000 (Color Res. Appl. 30, 2005),
+    # as a check on the code above.
     require(
         abs(ciede2000(Lab(50.0, 2.6772, -79.7751), Lab(50.0, 0.0, -82.7485)) - 2.0425) < KNOWN_ANSWER_TOLERANCE,
         "ciede2000 misses the published answer for the first pair",
@@ -171,11 +174,27 @@ def check_ciede2000() -> None:
     )
 
 
+def position_of(text: str, marker: str, what: str, start: int = 0) -> int:
+    """Where a marker first stands in the stylesheet, from a place on.
+
+    Raises:
+        CheckFailed: The marker is not there, so the measures cannot find what it marks.
+    """
+    at = text.find(marker, start)
+    require(at >= 0, f"the site's stylesheet has no {marker!r}, which marks {what}")
+    return at
+
+
 def theme_blocks(stylesheet: str) -> dict[str, str]:
-    """The stylesheet's two blocks of theme tokens: the dark one in html.dark, the light one in :root before it."""
-    light_block = stylesheet[stylesheet.index(LIGHT_THEME_START) : stylesheet.index(DARK_THEME_START)]
-    dark_block = stylesheet[stylesheet.index(DARK_THEME_START) :]
-    return {"dark": dark_block[: dark_block.index(BLOCK_END)], "light": light_block}
+    """The stylesheet's two blocks of theme tokens: the dark one in html.dark, the light one in :root before it.
+
+    Raises:
+        CheckFailed: A theme's start, or the end of the dark block, is not in the stylesheet.
+    """
+    light_start = position_of(stylesheet, LIGHT_THEME_START, "where the light theme's tokens start")
+    dark_start = position_of(stylesheet, DARK_THEME_START, "where the dark theme's tokens start", light_start)
+    dark_end = position_of(stylesheet, BLOCK_END, "where the dark theme's block ends", dark_start)
+    return {"dark": stylesheet[dark_start:dark_end], "light": stylesheet[light_start:dark_start]}
 
 
 def ratios(tokens: dict[str, str]) -> dict[str, dict[str, float]]:
@@ -201,24 +220,43 @@ def nearest_pairs(differences: dict[str, float]) -> dict[str, tuple[str, float]]
     return {"nearest": ranked[0], "next nearest": ranked[1]}
 
 
+def read_only(value: object) -> object:
+    """A mapping, and every mapping inside it, as read-only copies. Anything else is returned as it is."""
+    if isinstance(value, Mapping):
+        return MappingProxyType({key: read_only(inner) for key, inner in value.items()})
+    return value
+
+
+def plain(value: object) -> object:
+    """A read-only mapping, and every one inside it, as plain dicts, which `json` can write."""
+    if isinstance(value, Mapping):
+        return {key: plain(inner) for key, inner in value.items()}
+    return value
+
+
 @dataclass(frozen=True)
 class Measures:
-    """Every measure for both themes, each by theme name."""
+    """Every measure for both themes, each by theme name. Each is kept read-only, so no page can change a figure."""
 
-    tokens: dict[str, dict[str, str]]
-    ratios: dict[str, dict[str, dict[str, float]]]
-    lightness: dict[str, dict[str, float]]
-    colour_difference: dict[str, dict[str, float]]
-    nearest: dict[str, dict[str, tuple[str, float]]]
+    tokens: Mapping[str, Mapping[str, str]]
+    ratios: Mapping[str, Mapping[str, Mapping[str, float]]]
+    lightness: Mapping[str, Mapping[str, float]]
+    colour_difference: Mapping[str, Mapping[str, float]]
+    nearest: Mapping[str, Mapping[str, tuple[str, float]]]
+
+    def __post_init__(self) -> None:
+        """Keep every measure as a read-only copy."""
+        for field in fields(self):
+            object.__setattr__(self, field.name, read_only(getattr(self, field.name)))
 
     def as_json(self) -> dict[str, object]:
-        """The measures under the names shade-contrast.json gives them, in its order."""
+        """The measures under the names shade-contrast.json gives them, in its order, as plain dicts."""
         return {
-            "tokens": self.tokens,
-            "ratios": self.ratios,
-            "lightness": self.lightness,
-            "colour difference": self.colour_difference,
-            "nearest pair of shades": self.nearest,
+            "tokens": plain(self.tokens),
+            "ratios": plain(self.ratios),
+            "lightness": plain(self.lightness),
+            "colour difference": plain(self.colour_difference),
+            "nearest pair of shades": plain(self.nearest),
         }
 
 
@@ -246,12 +284,13 @@ def measure() -> Measures:
 def main() -> None:
     """Write shade-contrast.json beside this script, and print each theme's numbers."""
     measures = measure()
-    OUTPUT.write_text(json.dumps(measures.as_json(), indent=2), encoding="utf-8")
-    for theme, tokens in measures.tokens.items():
-        between = {pair: ratio for pair, ratio in measures.ratios[theme]["between shades"].items() if "border" not in pair}
+    result = measures.as_json()
+    OUTPUT.write_text(json.dumps(result, indent=2), encoding="utf-8")
+    for theme, tokens in result["tokens"].items():
+        between = {pair: ratio for pair, ratio in result["ratios"][theme]["between shades"].items() if "border" not in pair}
         print(f"{theme} {tokens}")
-        print(f"  lightness {measures.lightness[theme]}")
-        print(f"  colour difference {measures.colour_difference[theme]}")
+        print(f"  lightness {result['lightness'][theme]}")
+        print(f"  colour difference {result['colour difference'][theme]}")
         print(f"  contrast between {between}")
 
 

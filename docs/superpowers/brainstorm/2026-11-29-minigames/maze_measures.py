@@ -1,24 +1,23 @@
 """Measurements of the maze's searches over many mazes: how much the walker backs up, and which maze is nearest the middle.
 
 Run it with `python3 maze_measures.py`. It checks the maze against known answers first
-(`check_maze.py`), and writes `maze-measures.json`. The mazes are the pages'
-own kind (`perfect_maze.Maze`, the recursive backtracker) at the size of the pages' mock maze.
+(`check_maze.py`), and writes `maze-measures.json`. The mazes are the ones those checks run on
+(`check_maze.mazes()`): the pages' own kind (`perfect_maze.Maze`, the recursive backtracker) at the
+size of the pages' mock maze.
 """
 
 import json
 import random
 from collections.abc import Callable
 from dataclasses import dataclass
-from pathlib import Path
 
 import check_maze
+import folders
 import perfect_maze
 
-MAZES = 400
-CELLS_ACROSS, CELLS_DOWN = perfect_maze.MOCK_CELLS
 NEAREST_LISTED = 5
 PERCENT = 100
-RESULT_FILE = Path(__file__).with_name("maze-measures.json")
+RESULT_FILE = folders.HERE / "maze-measures.json"
 MEASURES = ("path_tiles", "tiles_the_flood_looks_at", "walker_moves", "fill_ticks")
 
 TurnChooser = Callable[[list[perfect_maze.Tile]], perfect_maze.Tile]
@@ -49,15 +48,14 @@ def walker_moves(maze: perfect_maze.Maze, choose_turn: TurnChooser) -> tuple[int
     return moves, moves - walk.counts["explored"]
 
 
-def measure(seed: int) -> MazeMeasures:
-    """Run the three searches on the maze of one seed."""
-    maze = perfect_maze.Maze(CELLS_ACROSS, CELLS_DOWN, seed)
+def measure(maze: perfect_maze.Maze) -> MazeMeasures:
+    """Run the three searches on one maze, the walker seeded from the maze's own seed."""
     flood = perfect_maze.flood_steps(maze)
-    moves, backing_up = walker_moves(maze, random.Random(perfect_maze.walker_seed(seed)).choice)
+    moves, backing_up = walker_moves(maze, random.Random(perfect_maze.walker_seed(maze.seed)).choice)
     _, fixed_order_backing_up = walker_moves(maze, first_turn)
     fill = perfect_maze.dead_end_steps(maze)
     return MazeMeasures(
-        seed=seed,
+        seed=maze.seed,
         path_tiles=flood.counts["path"],
         tiles_the_flood_looks_at=flood.counts["explored"],
         walker_moves=moves,
@@ -82,16 +80,20 @@ def distance_from_the_medians(maze: MazeMeasures, medians: dict[str, float]) -> 
 def main() -> None:
     """Check the maze and its searches, measure every maze, and write the figures to `maze-measures.json`."""
     print(f"{check_maze.run_checks()} checks of the maze passed", flush=True)
-    mazes = [measure(seed) for seed in range(MAZES)]
+    mazes = [measure(maze) for maze in check_maze.mazes()]
     medians = {name: quartiles([getattr(maze, name) for maze in mazes])["median"] for name in MEASURES}
     by_distance = sorted(mazes, key=lambda maze: distance_from_the_medians(maze, medians))
     share_backing_up = quartiles([PERCENT * maze.walker_moves_backing_up / maze.walker_moves for maze in mazes])
     page_maze = mazes[perfect_maze.MOCK_SEED]
     result = {
-        "mazes": MAZES,
-        "cells": [CELLS_ACROSS, CELLS_DOWN],
-        "maze_seeds": f"0 to {MAZES - 1}",
-        "walker_seed": f"maze seed * {perfect_maze.WALKER_SEED_FACTOR} + {perfect_maze.WALKER_SEED_OFFSET}",
+        "mazes": check_maze.SEEDS,
+        "cells": list(perfect_maze.MOCK_CELLS),
+        "maze_seeds": f"0 to {check_maze.SEEDS - 1}",
+        "walker_seed": (
+            f"maze seed * {perfect_maze.WALKER_SEED_FACTOR} + {perfect_maze.WALKER_SEED_OFFSET}, each maze's own here;"
+            f" the pages seed every maze's walker with maze {perfect_maze.MOCK_SEED}'s,"
+            f" {perfect_maze.walker_seed(perfect_maze.MOCK_SEED)}"
+        ),
         "walker_taking_a_turn_at_random": {
             "percent_of_moves_backing_up": {name: round(value) for name, value in share_backing_up.items()},
         },

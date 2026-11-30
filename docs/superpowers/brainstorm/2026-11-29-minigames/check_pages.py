@@ -1,13 +1,15 @@
-"""Draws the six pages again in a scratch folder and compares each with the page saved in `pages/`, byte for byte.
+"""Draws every page again in a scratch folder and compares each with the page saved in `pages/`, byte for byte.
 
 The saved pages are the record of what Zack was shown, so a change to a script is safe only while
-every page still comes out the same. Run it from any folder:
+every page still comes out the same. Run it from this folder, or give its path from any other:
 
     uv run --with markdown==3.11.4 python3 check_pages.py
 
-Page 6 needs the `markdown` package, and is drawn from `spec-as-shown-on-page-6.md`, the text it
-showed. Page 2 draws its box-line look in a small cut of JetBrains' font that is not kept as a
-file, so the check reads that cut back out of the saved page 2.
+Every builder is run with no argument, so none publishes, and with MINIGAMES_OUT set to the scratch
+folder. Page 6 needs the `markdown` package, and is drawn from `spec-as-shown-on-page-6.md`, the
+text it showed. Page 2 draws its box-line look in a small cut of JetBrains' font that is not kept
+as a file, so the check reads that cut back out of the saved page 2 and names it in
+MINIGAMES_FONT_CUT. Page 7 needs only MINIGAMES_OUT.
 """
 
 import base64
@@ -21,17 +23,13 @@ from pathlib import Path
 import folders
 from evidence_checks import CheckFailed, require
 
-PAGE_NUMBERS = range(1, 7)
 SAVED_PAGES = folders.HERE / "pages"
+# The page that carries the font cut, in its second @font-face.
+FONT_CUT_PAGE = 2
 # Page 2's second @font-face: the cut that holds the box-line characters, with the range it covers.
 FONT_CUT_IN_PAGE = re.compile(r"url\(data:font/woff2;base64,([A-Za-z0-9+/=]+)\) format\('woff2'\); font-weight: 100 800; unicode-range")
 VARIABLES_THE_CHECK_SETS = (folders.OUTPUT_VARIABLE, folders.FONT_CUT_VARIABLE, folders.SPEC_VARIABLE)
 SAME = "same"
-
-
-def page_name(number: int) -> str:
-    """The file name of a page, saved or drawn."""
-    return f"minigames-page-{number}.html"
 
 
 def font_cut_from_saved_page(scratch: Path) -> Path:
@@ -40,7 +38,7 @@ def font_cut_from_saved_page(scratch: Path) -> Path:
     Raises:
         CheckFailed: The saved page 2 does not carry exactly one cut.
     """
-    saved = (SAVED_PAGES / page_name(2)).read_text(encoding="utf-8")
+    saved = (SAVED_PAGES / folders.page_name(FONT_CUT_PAGE)).read_text(encoding="utf-8")
     found = FONT_CUT_IN_PAGE.findall(saved)
     require(len(found) == 1, f"the saved page 2 carries {len(found)} font cuts where the check reads one")
     cut = scratch / folders.FONT_CUT
@@ -65,10 +63,10 @@ def compare_page(number: int, scratch: Path, environment: dict[str, str]) -> str
     if run.returncode != 0:
         last_line = (run.stderr.strip().splitlines() or ["no error text"])[-1]
         return f"{script} exited {run.returncode}: {last_line}"
-    drawn_path = scratch / page_name(number)
+    drawn_path = scratch / folders.page_name(number)
     if not drawn_path.is_file():
-        return f"{script} exited 0 and wrote no {page_name(number)}"
-    drawn, saved = drawn_path.read_bytes(), (SAVED_PAGES / page_name(number)).read_bytes()
+        return f"{script} exited 0 and wrote no {folders.page_name(number)}"
+    drawn, saved = drawn_path.read_bytes(), (SAVED_PAGES / folders.page_name(number)).read_bytes()
     if drawn != saved:
         return f"differs from the saved page at byte {first_difference(drawn, saved)} ({len(drawn)} bytes drawn, {len(saved)} saved)"
     return SAME
@@ -81,11 +79,11 @@ def compare_pages() -> dict[int, str]:
         environment = {name: value for name, value in os.environ.items() if name not in VARIABLES_THE_CHECK_SETS}
         environment[folders.OUTPUT_VARIABLE] = str(scratch)
         environment[folders.FONT_CUT_VARIABLE] = str(font_cut_from_saved_page(scratch))
-        return {number: compare_page(number, scratch, environment) for number in PAGE_NUMBERS}
+        return {number: compare_page(number, scratch, environment) for number in folders.PAGE_NUMBERS}
 
 
 def main() -> int:
-    """Print each page's outcome and the count that match. Returns the exit status: 0 only when all six match."""
+    """Print each page's outcome and the count that match. Returns the exit status: 0 only when every page matches."""
     try:
         outcomes = compare_pages()
     except (CheckFailed, folders.FolderNotFound, OSError) as error:

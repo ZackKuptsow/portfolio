@@ -4,9 +4,10 @@ Everything the page says about the design is read from the spec as it was shown 
 the words in the frames from its table of words, the calls and the tickets from its own sections,
 and the whole text at the foot.
 
-Run it as `uv run --with markdown python3 build_page6.py [--publish]` with MINIGAMES_OUT set.
+Run it as `uv run --with markdown==3.11.4 python3 build_page6.py [--publish]` with MINIGAMES_OUT set.
 Publishing also reads MINIGAMES_SCREEN_DIR and MINIGAMES_STATE_DIR, and writes the page there only
-while the companion's server runs and before he has touched the page.
+while the companion's server runs and before he has touched the page. Importing it reads the spec
+and the site's stylesheet, and writes nothing.
 """
 
 import html
@@ -40,8 +41,8 @@ MENU_CHOICE_WIDTH = 10
 # Signal 0 sends nothing: it only asks whether the process is there.
 SIGNAL_CHECK_ONLY = 0
 
-span = stack_page.span
-key_bar = stack_page.key_bar
+span = maze_page.span
+key_bar = maze_page.key_bar
 frame = stack_page.frame
 other = maze_page.other
 Cell = stack_page.Cell
@@ -55,11 +56,13 @@ def between(start: str, end: str) -> str:
     """The spec's text from a line that occurs once up to the next occurrence of another.
 
     Raises:
-        CheckFailed: The start does not occur exactly once.
+        CheckFailed: The start does not occur exactly once, or the end does not follow it.
     """
     require(SPEC_TEXT.count(start) == 1, f"the spec holds {start} {SPEC_TEXT.count(start)} times, where page 6 reads it once")
     at = SPEC_TEXT.index(start)
-    return SPEC_TEXT[at : SPEC_TEXT.index(end, at)]
+    stop = SPEC_TEXT.find(end, at)
+    require(stop >= 0, f"the spec has no {end} after {start}, where page 6's reading of that part ends")
+    return SPEC_TEXT[at:stop]
 
 
 def first_group(pattern: str, text: str, what: str, flags: int = 0) -> str:
@@ -190,7 +193,10 @@ def maze_frame(marks: dict[Tile, str], keys: str, caption: str) -> str:
 
 MAZE_PLAYING = maze_frame(maze_page.playing_marks(), MAZE_BAR, "M1. Playing. Walls are lit cells, and your steps leave a quiet trail.")
 MAZE_LIST = stack_page.menu_frame(
-    [maze_page.title_row("medium"), "", span("t-muted", " solve with"), "", choice("flood", lit=True), choice("walker"), choice("dead ends")],
+    [
+        maze_page.title_row("medium"), "", span("t-muted", " solve with"), "",
+        choice("flood", lit=True), choice("walker"), choice("dead ends"),
+    ],  # fmt: skip
     LIST_BAR,
     "M2. After <code>1</code>: the three searches, in place of the board.",
 )
@@ -237,7 +243,8 @@ def next_piece(cells: Sequence[Cell], shade: int) -> str:
     width = max(cell_column for _, cell_column in cells) + 1
     rows = []
     for row in range(max(cell_row for cell_row, _ in cells), -1, -1):
-        rows.append('<div class="row">' + "".join(brick(shade) if (row, column) in inside else "<span>  </span>" for column in range(width)) + "</div>")
+        drawn = "".join(brick(shade) if (row, column) in inside else "<span>  </span>" for column in range(width))
+        rows.append('<div class="row">' + drawn + "</div>")
     return span("t-muted", "next") + "".join(rows)
 
 
@@ -251,7 +258,8 @@ FALLING_NUMBER = max(stack_page.MID_WITH_FALLING.values())
 STACK_PLAYING = stack_frame(
     well(stack_page.MID_WITH_FALLING, in_turn, side=next_piece(stack_page.NEXT_UP, in_turn(FALLING_NUMBER + 1))),
     STACK_BAR,
-    f"S1. Your own play. Each piece takes the next of four shades and keeps it, so {portal_page.MATCHES_MID} touching pairs share one here.",
+    f"S1. Your own play. Each piece takes the next of four shades and keeps it, so {portal_page.MATCHES_MID}"
+    " touching pairs share one here.",
 )
 SPOT_PLACEMENT = PLACEMENTS[stack_page.HALF_BUILT_PIECES]
 SPOT = frozenset((SPOT_PLACEMENT.floor + row, SPOT_PLACEMENT.left + column) for row, column in SPOT_PLACEMENT.cells)
@@ -276,13 +284,15 @@ require(READ_AS_ONE > 0, "the light frame should show the cost")
 STACK_LIGHT = stack_frame(
     well(stack_page.FULL, NEVER_TOUCHING.get),
     STACK_BAR,
-    f"S4. The same board in the light theme, as the design stands. Of its {len(FULL_PAIRS)} touching pairs, {READ_AS_ONE} hold the two greys that look alike, and read as one piece.",
+    f"S4. The same board in the light theme, as the design stands. Of its {len(FULL_PAIRS)} touching pairs, {READ_AS_ONE}"
+    " hold the two greys that look alike, and read as one piece.",
     light=True,
 )
 STACK_LIGHT_OWN_GREY = stack_frame(
     well(stack_page.FULL, NEVER_TOUCHING.get),
     STACK_BAR,
-    f"S5. Not in the design: the same board if the light theme had a grey of its own for one shade (<code>{A_GREY_OF_ITS_OWN}</code>, my pick for this drawing). All four show.",
+    f"S5. Not in the design: the same board if the light theme had a grey of its own for one shade"
+    f" (<code>{A_GREY_OF_ITS_OWN}</code>, my pick for this drawing). All four show.",
     light=True,
     extra="own-grey",
 )
@@ -315,16 +325,16 @@ def chamber() -> str:
         CheckFailed: A square is not drawn two characters wide.
     """
     marks = {
-        (START_X, START_Y): span("mz-player", "@>"),
+        (START_X, START_Y): span(maze_page.PLAYER.css_class, "@>"),
         (EXIT_X, EXIT_Y): span("ex", ">>"),
         FLOOR_PORTAL: span("pa", "()"),
         WALL_PORTAL: span("pb", "[]"),
     }
+    wall = f'<span class="{maze_page.LIT_WALL.css_class}">  </span>'
     rows = []
     for row_number, row in enumerate(CHAMBER):
         cells = "".join(
-            marks.get((column, row_number)) or ('<span class="mz-lit-wall">  </span>' if mark == "#" else "<span>  </span>")
-            for column, mark in enumerate(row)
+            marks.get((column, row_number)) or (wall if mark == "#" else "<span>  </span>") for column, mark in enumerate(row)
         )
         require(len(html.unescape(re.sub(r"<[^>]+>", "", cells))) == maze_page.CELL_WIDTH * len(row), "a cell is not two characters wide")
         rows.append(f'<div class="row">{cells}</div>')
@@ -334,12 +344,14 @@ def chamber() -> str:
 PORTAL_EASY = frame(
     stack_page.title_html("portal", "easy") + chamber(),
     PORTAL_BAR,
-    f"P1. The chamber you played on page 4, two moves in: one portal in the floor below the ledge, one on the far wall. The solver's way out is {portal_page.SOLVER_MOVES} moves.",
+    "P1. The chamber you played on page 4, two moves in: one portal in the floor below the ledge, one on the far wall."
+    f" The solver's way out is {portal_page.SOLVER_MOVES} moves.",
 )
 PORTAL_CUBE = frame(
     stack_page.title_html("portal", "medium") + portal_page.cube_room(portal_page.CUBE_ROOM),
     PORTAL_BAR,
-    "P2. A stand-in, as drawn on page 4: a cube, a floor button and a shut door. The real chambers are drawn in the build, and you approve each by playing it.",
+    "P2. A stand-in, as drawn on page 4: a cube, a floor button and a shut door. The real chambers are drawn in the build,"
+    " and you approve each by playing it.",
 )
 
 
@@ -377,7 +389,8 @@ LIGHT_TONES = " ".join(f".term.light .pc.tone{number} {{ background: {LIGHT[toke
 PAGE_STYLE = f"""
 <style>
 .term.light {{ background: {LIGHT["background"]}; border-color: {LIGHT["primary"]}; color: {LIGHT["foreground"]}; }}
-.term.light .bar, .term.light .prompt, .term.light .foot {{ background: #fafafa; border-color: {LIGHT["border"]}; color: {LIGHT["muted-foreground"]}; }}
+.term.light .bar, .term.light .prompt, .term.light .foot {{ background: #fafafa; border-color: {LIGHT["border"]}; \
+color: {LIGHT["muted-foreground"]}; }}
 .term.light .out {{ color: {LIGHT["foreground"]}; }}
 .term.light .t-title, .term.light .t-primary {{ color: {LIGHT["primary"]}; }}
 .term.light .t-muted, .term.light .dots {{ color: {LIGHT["muted-foreground"]}; }}
@@ -391,12 +404,14 @@ PAGE_STYLE = f"""
 .from-spec li {{ margin: 0.35rem 0; }}
 .from-spec ol, .whole ol {{ padding-left: 2.6rem; }}
 .from-spec table, .whole table {{ border-collapse: collapse; margin: 0.75rem 0 1rem; font-size: 0.9rem; }}
-.from-spec th, .from-spec td, .whole th, .whole td {{ border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; vertical-align: top; color: var(--text-primary); }}
+.from-spec th, .from-spec td, .whole th, .whole td {{ border: 1px solid var(--border); padding: 0.35rem 0.6rem; text-align: left; \
+vertical-align: top; color: var(--text-primary); }}
 .from-spec th, .whole th {{ background: var(--bg-secondary); }}
 .whole {{ border: 1px solid var(--border); border-radius: 8px; padding: 0.5rem 1.25rem; margin: 1rem 0 2rem; }}
 .whole summary {{ cursor: pointer; font-weight: 600; color: var(--text-primary); padding: 0.4rem 0; }}
 .whole .text {{ max-width: 46rem; line-height: 1.5; color: var(--text-primary); }}
-.whole .text h1 {{ font-size: 1.4rem; }} .whole .text h2 {{ font-size: 1.2rem; margin-top: 2rem; }} .whole .text h3 {{ font-size: 1.05rem; margin-top: 1.5rem; }}
+.whole .text h1 {{ font-size: 1.4rem; }} .whole .text h2 {{ font-size: 1.2rem; margin-top: 2rem; }} .whole .text h3 {{ font-size: 1.05rem; \
+margin-top: 1.5rem; }}
 .whole .text p, .whole .text ul, .whole .text ol, .whole .text table {{ margin: 0.8rem 0; }}
 .whole .text li {{ margin: 0.3rem 0; }}
 .from-spec p {{ margin: 0.5rem 0; }}
@@ -417,22 +432,32 @@ def page_body() -> str:
     """The page's frames, the calls, the tickets, the whole spec and the one question, after its styles."""
     return f"""
 <h2>The design, for your approval</h2>
-<p class="subtitle">One question, at the foot. Above it: what approving sets going, the three games drawn with every pick applied, the calls that are mine, and the whole document.</p>
+<p class="subtitle">One question, at the foot. Above it: what approving sets going, the three games drawn with every pick applied, the \
+calls that are mine, and the whole document.</p>
 
 <div class="context-box">
   <h3>What approving sets going</h3>
   <ul>
     <li>The document's Status line changes from "{html.escape(STATUS)}" to approved, with the date and this page.</li>
-    <li>The five pages, your answers, the log of decisions, the scripts and the measurements are staged as <code>{PAGES_PATH_IN_REPO}</code>, beside the document at <code>{SPEC_PATH_IN_REPO}</code>. Staged means a copy outside the repository's tree.</li>
+    <li>The five pages, your answers, the log of decisions, the scripts and the measurements are staged as \
+<code>{PAGES_PATH_IN_REPO}</code>, beside the document at <code>{SPEC_PATH_IN_REPO}</code>. Staged means a copy outside the repository's \
+tree.</li>
     <li>The {len(TICKETS)} tickets in the table below are drafted. None is filed without your word.</li>
-    <li>Every git command (the worktree, the add, the commit, the push, the pull request) comes to you as the literal command and waits for your go-ahead. The pull request says "Issue #32", with no closing keyword.</li>
+    <li>Every git command (the worktree, the add, the commit, the push, the pull request) comes to you as the literal command and waits \
+for your go-ahead. The pull request says "Issue #32", with no closing keyword.</li>
     <li>Nothing in the site changes. This is a document and its pages.</li>
   </ul>
   <h3>Since page 5</h3>
   <ul>
-    <li>A reviewer read the document cold, as someone about to plan the build, and came back with five questions. Four I settled as my own calls, numbered {CUBE_CALL}, {SOLVE_WORD_CALL}, {FOCUS_CALL} and {MENU_CALL} below: the cube's finer rules, what <code>maze solve</code> does with no level, what a solve does when you tab away, and what each entry of the menu does to a game.</li>
-    <li>The fifth is the one thing on this page you have not seen drawn: <code>stack</code> in the light theme, frames S4 and S5. Two of the light theme's four greys are {NEAREST_LIGHT[1]} apart in colour difference, where the closest two of the dark theme's greens are {NEAREST_DARK[1]} apart, so a light board shows three shades to the eye. Your brief says "Don't add colour to the light theme, because he chose it as it is", so I left the light theme alone (call {LIGHT_CALL}). S5 shows the other way. If you want it, say so in the note.</li>
-    <li>The frames are stills at the size of the earlier pages' mockups, on the small maze those pages used. What moves was on pages 2, 3 and 4.</li>
+    <li>A reviewer read the document cold, as someone about to plan the build, and came back with five questions. Four I settled as my own \
+calls, numbered {CUBE_CALL}, {SOLVE_WORD_CALL}, {FOCUS_CALL} and {MENU_CALL} below: the cube's finer rules, what <code>maze solve</code> \
+does with no level, what a solve does when you tab away, and what each entry of the menu does to a game.</li>
+    <li>The fifth is the one thing on this page you have not seen drawn: <code>stack</code> in the light theme, frames S4 and S5. Two of \
+the light theme's four greys are {NEAREST_LIGHT[1]} apart in colour difference, where the closest two of the dark theme's greens \
+are {NEAREST_DARK[1]} apart, so a light board shows three shades to the eye. Your brief says "Don't add colour to the light theme, because \
+he chose it as it is", so I left the light theme alone (call {LIGHT_CALL}). S5 shows the other way. If you want it, say so in the note.</li>
+    <li>The frames are stills at the size of the earlier pages' mockups, on the small maze those pages used. What moves was on pages 2, 3 \
+and 4.</li>
   </ul>
 </div>
 
@@ -446,13 +471,15 @@ def page_body() -> str:
 <div class="frames">{STACK_PLAYING}{STACK_SOLVING}{STACK_SOLVED}</div>
 <p>The light theme, side by side: the design as it stands, and the other way.</p>
 <div class="frames">{STACK_LIGHT}{STACK_LIGHT_OWN_GREY}</div>
-<p>S5's grey measures {OWN_GREY_ON_WHITE} to 1 on white, and sits {OWN_GREY_NEAREST} in colour difference from the nearest of the other three, where S4's closest two are {NEAREST_LIGHT[1]} apart.</p>
+<p>S5's grey measures {OWN_GREY_ON_WHITE} to 1 on white, and sits {OWN_GREY_NEAREST} in colour difference from the nearest of the other \
+three, where S4's closest two are {NEAREST_LIGHT[1]} apart.</p>
 
 <h3 class="group">portal</h3>
 <div class="frames">{PORTAL_EASY}{PORTAL_CUBE}</div>
 
 <h3 class="group">The calls that are mine</h3>
-<p>Read from the document. Each stands unless your note overrules it. These are the places it settled what no question asked. Calls 1 to {NEW_FROM - 1} you saw in a page's box; {NEW_FROM} to {len(CALLS)} are new here.</p>
+<p>Read from the document. Each stands unless your note overrules it. These are the places it settled what no question asked. Calls 1 \
+to {NEW_FROM - 1} you saw in a page's box; {NEW_FROM} to {len(CALLS)} are new here.</p>
 <div class="from-spec">{CALLS_HTML}</div>
 
 <h3 class="group">The build tickets</h3>
@@ -470,11 +497,13 @@ def page_body() -> str:
   <div class="options">
     <div class="option" data-choice="q1-a">
       <div class="letter">A</div>
-      <div class="content"><h3>Approved as written</h3><p>The Status line becomes approved, and the steps in the box at the top begin.</p></div>
+      <div class="content"><h3>Approved as written</h3><p>The Status line becomes approved, and the steps in the box at the top \
+begin.</p></div>
     </div>
     <div class="option" data-choice="q1-b">
       <div class="letter">B</div>
-      <div class="content"><h3>Approved once the changes in my note are made</h3><p>Write the changes in the note under this question. I make them and show you the diff, and the Status line then becomes approved with no further page.</p></div>
+      <div class="content"><h3>Approved once the changes in my note are made</h3><p>Write the changes in the note under this question. I \
+make them and show you the diff, and the Status line then becomes approved with no further page.</p></div>
     </div>
     <div class="option" data-choice="q1-c">
       <div class="letter">C</div>
@@ -493,10 +522,9 @@ def fragment() -> str:
     """The page as the companion serves it: page 3's styles, page 4's, this page's, then its body.
 
     Raises:
-        CheckFailed: The page holds a dollar sign, which the server would rewrite, or asks other than one question.
+        CheckFailed: The page asks other than one question.
     """
     text = stack_page.style() + portal_page.extra_style() + PAGE_STYLE + page_body()
-    require("$" not in text, "a dollar sign in the fragment is rewritten by the server")
     require(text.count('class="decision-question"') == 1, "page 6 asks one question, and this draft asks another number")
     return text
 
@@ -529,7 +557,7 @@ def main(arguments: list[str]) -> None:
     """
     wants_publish = folders.publish_requested(arguments)
     page = fragment()
-    folders.write_page(PAGE_ID, page, preview_head=stack_page.PREVIEW_HEAD)
+    folders.write_page(PAGE_ID, page, preview_head=maze_page.PREVIEW_HEAD)
     if wants_publish:
         print(f"published to {publish(page)}")
     print(f"page 6 bytes {len(page)} | calls {len(CALLS)} | tickets {len(TICKETS)} | spec lines {SPEC_LINES}")

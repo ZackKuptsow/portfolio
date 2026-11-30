@@ -32,13 +32,19 @@ SEEN_CODE = "s"
 # The maze the pages play their searches on: its size in cells, and its seed.
 MOCK_CELLS = (14, 6)
 MOCK_SEED = 326
-# A walker's turns are seeded from its maze's seed by this rule.
+# A walker's turns are seeded from its maze's seed by this rule: one seed for each maze, in the checks
+# (check_maze.py) and the measurements (maze-measures.json). The pages do otherwise: build_page2.py seeds every
+# maze's walker with the seed of maze 326 (its WALKER_SEED), page 4's five other mazes included. The
+# pages were drawn so and stay as he saw them, and the measured figures are not affected.
 WALKER_SEED_FACTOR = 31
 WALKER_SEED_OFFSET = 5
 
 
 def walker_seed(maze_seed: int) -> int:
-    """The seed of a walker's turns for the maze of a seed. The walker takes a turn at random, so it is not steered to the exit."""
+    """The seed of a walker's turns for the maze of a seed. The walker takes a turn at random, so it is not steered to the exit.
+
+    The pages use this for maze 326 alone and seed every maze's walker with that (see the comment above).
+    """
     return maze_seed * WALKER_SEED_FACTOR + WALKER_SEED_OFFSET
 
 
@@ -180,7 +186,7 @@ class Maze:
 # ---------- the three searches, as steps a page plays ----------
 
 Change = list[int | str]
-"""One tile repainted, as [its index, its mark code]: the form the page's player reads."""
+"""One tile repainted, as [its index, its mark code]: the form page 2's player reads. Page 3's is `build_page3.StageChange`."""
 
 class Step(NamedTuple):
     """One tick of a search: how long it lasts, and the changes made in it. The page's data holds it as a pair."""

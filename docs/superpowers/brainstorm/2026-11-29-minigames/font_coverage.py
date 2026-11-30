@@ -1,6 +1,7 @@
 """Which drawing characters the site's committed JetBrains Mono holds, and what the egg data already uses.
 
-Run it as `uv run --with fonttools python3 font_coverage.py` to write `font-coverage.json` beside it.
+Run it as `uv run --with fonttools==4.69.1 --with brotli==1.2.1 python3 font_coverage.py` to write
+`font-coverage.json` beside it. The site's font is a woff2 file, which fontTools reads only with brotli.
 """
 
 import json
@@ -27,13 +28,18 @@ ARROWS = range(0x2190, 0x2200)
 CANDIDATES = "█▓▒░▀▄▌▐■□▪▫●○◆◇·•×°¦¤§¬±÷«»¶‖†‡…‹›─│┌┐└┘├┤┬┴┼═║╔╗╚╝←↑→↓⏎▶▸@#[]{}()<>+-|=_/\\*.:;'\"^~"
 
 
+def range_label(name: str, codes: range) -> str:
+    """A block's name with its first and last code point, as font-coverage.json labels it."""
+    return f"{name} U+{codes.start:04X}-{codes.stop - 1:04X}"
+
+
 def ranges_held(character_map: dict[int, str]) -> dict[str, int | list[str]]:
     """How much of each drawing block the font holds, the arrows by name, and how many characters it holds in all."""
     return {
-        "box drawing U+2500-257F": sum(1 for code in BOX_DRAWING if code in character_map),
-        "block elements U+2580-259F": sum(1 for code in BLOCK_ELEMENTS if code in character_map),
-        "geometric shapes U+25A0-25FF": sum(1 for code in GEOMETRIC_SHAPES if code in character_map),
-        "arrows U+2190-21FF": sorted(hex(code) for code in ARROWS if code in character_map),
+        range_label("box drawing", BOX_DRAWING): sum(1 for code in BOX_DRAWING if code in character_map),
+        range_label("block elements", BLOCK_ELEMENTS): sum(1 for code in BLOCK_ELEMENTS if code in character_map),
+        range_label("geometric shapes", GEOMETRIC_SHAPES): sum(1 for code in GEOMETRIC_SHAPES if code in character_map),
+        range_label("arrows", ARROWS): sorted(hex(code) for code in ARROWS if code in character_map),
         "total codepoints": len(character_map),
     }
 

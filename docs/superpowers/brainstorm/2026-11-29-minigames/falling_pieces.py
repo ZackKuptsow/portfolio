@@ -62,7 +62,11 @@ class ColumnRun(NamedTuple):
 
 
 class Turn(NamedTuple):
-    """One way round a piece can land: its squares, and what each of its columns rests on."""
+    """One way round a piece can land: its squares, and what each of its columns rests on.
+
+    Take turns from `piece_set`, which works the profile out from the squares: a tuple made by hand can
+    hold a profile that does not match them, and nothing here would notice.
+    """
 
     cells: Cells
     profile: tuple[ColumnRun, ...]
@@ -96,7 +100,10 @@ class Outcome(Enum):
 
 
 class Search(NamedTuple):
-    """What `fill_well` found: how it ended, the pieces in landing order (none unless filled), and its steps."""
+    """What `fill_well` found: how it ended, the pieces in landing order (none unless filled), and its steps.
+
+    Only `fill_well` makes one, and keeps the placements empty unless the well was filled.
+    """
 
     outcome: Outcome
     placements: tuple[Placement, ...]
@@ -112,11 +119,12 @@ class Well:
     heights: tuple[int, ...]
 
     def __post_init__(self) -> None:
-        """Refuse a stack that does not fit the well.
+        """Keep the heights as a tuple, so a list given for them cannot change the well later, and refuse a stack that does not fit.
 
         Raises:
             WellError: the heights are not one per column, or one is outside the well.
         """
+        object.__setattr__(self, "heights", tuple(self.heights))
         if len(self.heights) != self.width:
             raise WellError(f"{len(self.heights)} column heights for a well {self.width} wide")
         if any(not 0 <= column <= self.height for column in self.heights):
@@ -178,6 +186,16 @@ def piece_set(shapes: dict[str, list[Cell]], *, with_mirrors: bool = False) -> d
     return pieces
 
 
+def squares_per_piece(pieces: dict[str, list[Turn]]) -> int:
+    """How many squares each piece of a set has, read from its first piece."""
+    return len(next(iter(pieces.values()))[0].cells)
+
+
+# The game's pieces, and the five-square set page 3 also drew. Every script that measures or draws them takes them from here.
+FOUR_SQUARE_PIECES = piece_set(FOUR_SQUARE_SHAPES)
+FIVE_SQUARE_PIECES = piece_set(FIVE_SQUARE_SHAPES, with_mirrors=True)
+
+
 def _flush_landings(heights: Sequence[int], well_height: int, turns_of_piece: Sequence[Turn]) -> list[Landing]:
     found = []
     width = len(heights)
@@ -235,7 +253,7 @@ def fill_well(well: Well, pieces: dict[str, list[Turn]], random_source: random.R
     Raises:
         WellError: The open squares are not a multiple of a piece's squares, so no filling can exist.
     """
-    piece_squares = len(next(iter(pieces.values()))[0].cells)
+    piece_squares = squares_per_piece(pieces)
     if well.open_squares % piece_squares:
         raise WellError(f"{well.open_squares} open squares cannot be filled by pieces of {piece_squares}")
     width, height = well.width, well.height

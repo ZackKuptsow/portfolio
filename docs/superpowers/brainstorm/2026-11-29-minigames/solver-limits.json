@@ -21,7 +21,7 @@
     "tries": 3,
     "6 pieces down": {
       "boards_drawn": 40,
-      "boards_holding_every_piece": 40,
+      "boards_on_which_every_piece_landed": 40,
       "finished_within_the_tries": 40,
       "finished_on_the_first_try": 38,
       "search_exhausted": 0,
@@ -33,7 +33,7 @@
     },
     "12 pieces down": {
       "boards_drawn": 40,
-      "boards_holding_every_piece": 40,
+      "boards_on_which_every_piece_landed": 40,
       "finished_within_the_tries": 40,
       "finished_on_the_first_try": 36,
       "search_exhausted": 0,
@@ -45,7 +45,7 @@
     },
     "18 pieces down": {
       "boards_drawn": 40,
-      "boards_holding_every_piece": 40,
+      "boards_on_which_every_piece_landed": 40,
       "finished_within_the_tries": 34,
       "finished_on_the_first_try": 34,
       "search_exhausted": 0,
@@ -57,7 +57,7 @@
     },
     "24 pieces down": {
       "boards_drawn": 40,
-      "boards_holding_every_piece": 40,
+      "boards_on_which_every_piece_landed": 40,
       "finished_within_the_tries": 25,
       "finished_on_the_first_try": 24,
       "search_exhausted": 8,

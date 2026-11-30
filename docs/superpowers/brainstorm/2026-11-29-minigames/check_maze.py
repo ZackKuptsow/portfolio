@@ -14,17 +14,33 @@ from evidence_checks import require
 
 SEEDS = 400
 CELLS_ACROSS, CELLS_DOWN = perfect_maze.MOCK_CELLS
-# sha256 over the steps and counts of the flood, the walker and the dead-end filling on each maze of
-# seeds 0 to 399, the walker seeded as `perfect_maze.walker_seed` says. The searches as they stood when
-# the pages were drawn give this digest too, so a change that the pages do not show still shows here.
-EVERY_SEARCH_DIGEST = "3c5edf7a1eb732e38077bec58290cd46acf84fdcf68a04e7712988cca9c555c4"
+# For each search, sha256 over its steps and counts on each maze of seeds 0 to 399, the walker seeded
+# as `perfect_maze.walker_seed` says. Recorded on 2026-11-30 from code that still gave the one digest
+# then kept for all three, 3c5edf7a1eb732e38077bec58290cd46acf84fdcf68a04e7712988cca9c555c4, which the
+# searches gave when the pages were drawn. So a change the pages do not show still shows here, by name.
+SEARCH_DIGESTS = {
+    "flood": "0df2365862f33c882e6392127761ac0223410d8d6bd75ec1e4246e68326d23b8",
+    "walker": "a7460c5327ad2ce9c26fb382c2e6e1a562cdb06df87317df148084a21f8004fd",
+    "dead ends": "f088e74ac3025a058928a2d55c47517477f925ec7ff55a43967a9c460105ac56",
+}
 # (row step, column step), written out here and not read from the module, so the check does not follow a change there.
 RIGHT, DOWN, LEFT, UP = (0, 1), (1, 0), (0, -1), (-1, 0)
+# A tile with this many open neighbours or more is a junction, where the order the neighbours come in shows.
+JUNCTION_NEIGHBOURS = 3
 
 
 def mazes() -> list[perfect_maze.Maze]:
-    """The mazes the checks and the measurements share: the page's size, seeds 0 to 399."""
+    """The mazes the checks and the measurements (`maze_measures.py`) share: the page's size, seeds 0 to 399."""
     return [perfect_maze.Maze(CELLS_ACROSS, CELLS_DOWN, seed) for seed in range(SEEDS)]
+
+
+def search_runs(maze: perfect_maze.Maze) -> dict[str, perfect_maze.SearchRun]:
+    """The three searches on one maze, by name, the walker seeded as `perfect_maze.walker_seed` says."""
+    return {
+        "flood": perfect_maze.flood_steps(maze),
+        "walker": perfect_maze.walker_steps(maze, random.Random(perfect_maze.walker_seed(maze.seed)).choice),
+        "dead ends": perfect_maze.dead_end_steps(maze),
+    }
 
 
 def check_neighbours_come_right_down_left_up() -> None:
@@ -35,7 +51,7 @@ def check_neighbours_come_right_down_left_up() -> None:
         beside = [perfect_maze.Tile(tile.row + row_step, tile.column + column_step) for row_step, column_step in (RIGHT, DOWN, LEFT, UP)]
         expected = [neighbour for neighbour in beside if maze.is_open(neighbour)]
         require(maze.neighbours(tile) == expected, f"the neighbours of {tile} come as {maze.neighbours(tile)}, not {expected}")
-        with_three_or_more += len(expected) >= 3
+        with_three_or_more += len(expected) >= JUNCTION_NEIGHBOURS
     require(with_three_or_more > 0, "the page's maze has no junction, so the order of neighbours was not put to the test")
 
 
@@ -59,33 +75,29 @@ def check_the_searches_end_on_one_way_out() -> None:
     """The flood, the walker and the dead-end filling each report the same way out, the length of the path itself."""
     for maze in mazes():
         way_out = len(maze.path(maze.start)) - 1
-        runs = {
-            "flood": perfect_maze.flood_steps(maze),
-            "walker": perfect_maze.walker_steps(maze, random.Random(perfect_maze.walker_seed(maze.seed)).choice),
-            "dead ends": perfect_maze.dead_end_steps(maze),
-        }
-        for name, run in runs.items():
+        for name, run in search_runs(maze).items():
             require(run.counts["path"] == way_out, f"seed {maze.seed}: {name} ends on {run.counts['path']} tiles, the way out is {way_out}")
 
 
-def every_search_digest() -> str:
-    """The digest of every step and count of the three searches over the 400 mazes."""
-    digest = hashlib.sha256()
+def search_digests() -> dict[str, str]:
+    """For each search, the digest of every step and count it makes over the 400 mazes."""
+    digests = {name: hashlib.sha256() for name in SEARCH_DIGESTS}
     for maze in mazes():
-        runs = (
-            perfect_maze.flood_steps(maze),
-            perfect_maze.walker_steps(maze, random.Random(perfect_maze.walker_seed(maze.seed)).choice),
-            perfect_maze.dead_end_steps(maze),
-        )
-        for run in runs:
-            digest.update(json.dumps([[list(step) for step in run.steps], run.counts], sort_keys=True).encode("utf-8"))
-    return digest.hexdigest()
+        for name, run in search_runs(maze).items():
+            digests[name].update(json.dumps([[list(step) for step in run.steps], run.counts], sort_keys=True).encode("utf-8"))
+    return {name: digest.hexdigest() for name, digest in digests.items()}
 
 
 def check_the_searches_are_the_ones_that_drew_the_pages() -> None:
-    """The three searches give, step for step, what they gave when the pages were drawn."""
-    found = every_search_digest()
-    require(found == EVERY_SEARCH_DIGEST, f"the searches' digest is {found}, not the one recorded")
+    """The three searches give, step for step, what they gave when the pages were drawn. A failure names each one that moved."""
+    found = search_digests()
+    moved = [name for name, recorded in SEARCH_DIGESTS.items() if found[name] != recorded]
+    require(
+        not moved,
+        f"the steps of {' and '.join(moved)} changed on some maze of seeds 0 to {SEEDS - 1} (digest now"
+        f" {', '.join(found[name] for name in moved)}). Run check_pages.py next; a change meant to be made"
+        " records the new digest here and runs maze_measures.py again.",
+    )
 
 
 CHECKS = (

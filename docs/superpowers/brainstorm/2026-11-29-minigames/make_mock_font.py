@@ -1,7 +1,11 @@
-"""Writes the line and block characters of JetBrains Mono (its own release) as one small file for the mockups.
+r"""Writes the line and block characters of JetBrains Mono (JetBrains' own font file, version 2.305)
+as one small file for the mockups.
 
 JetBrains' file is not kept in this folder. Run it as
-`JETBRAINS_MONO_TTF=<the release's .ttf> uv run --with fonttools --with brotli python3 make_mock_font.py [output]`.
+
+    JETBRAINS_MONO_TTF=<JetBrains Mono 2.305 Regular .ttf> uv run --with fonttools==4.69.1 --with brotli==1.2.1 \
+        python3 make_mock_font.py [output]
+
 It writes `jbm-lines-blocks.woff2` beside itself, the cut page 2 reads, or the output path given.
 """
 

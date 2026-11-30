@@ -115,6 +115,15 @@ def official_font() -> Path:
 PREVIEW_SUFFIX = "-preview"
 """Added to a page's name for the copy that opens on its own in a browser, with a stand-in for the companion's styles."""
 
+PAGE_COUNT = 7
+PAGE_NUMBERS = range(1, PAGE_COUNT + 1)
+"""Every page he was shown, by number: the pages check_pages.py draws again and stage_commit.py stages."""
+
+
+def page_name(number: int) -> str:
+    """The file name of a page, saved or drawn."""
+    return f"minigames-page-{number}.html"
+
 
 def publish_requested(arguments: list[str]) -> bool:
     """Whether a builder's arguments ask it to publish its page, the one thing a builder can be asked.
@@ -130,9 +139,15 @@ def publish_requested(arguments: list[str]) -> bool:
 def write_page(page_id: str, fragment: str, *, preview_head: str | None = None) -> Path:
     """Write a page into the output folder, and its preview beside it when given the preview's head.
 
+    Every builder writes its page here before it publishes, so this check comes before anything is shown.
+
     Returns:
         Where the page was written.
+
+    Raises:
+        CheckFailed: The fragment holds a dollar sign, which the companion's server would rewrite.
     """
+    require("$" not in fragment, "a dollar sign in the fragment is rewritten by the server")
     folder = output_folder()
     page = folder / f"{page_id}.html"
     page.write_text(fragment, encoding="utf-8")

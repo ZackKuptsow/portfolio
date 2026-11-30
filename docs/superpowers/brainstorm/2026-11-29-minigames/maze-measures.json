@@ -5,7 +5,7 @@
     6
   ],
   "maze_seeds": "0 to 399",
-  "walker_seed": "maze seed * 31 + 5",
+  "walker_seed": "maze seed * 31 + 5, each maze's own here; the pages seed every maze's walker with maze 326's, 10111",
   "walker_taking_a_turn_at_random": {
     "percent_of_moves_backing_up": {
       "lower_quartile": 10,
