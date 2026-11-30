@@ -1,7 +1,9 @@
 # Minigames design (issue #32): decisions log
 
-Running record of what Zack settled, in his words, for the spec under
-`docs/superpowers/specs/`. Proposals of Claude's are marked as such until he accepts them.
+Running record of what Zack settled for the spec under `docs/superpowers/specs/`: his words where
+he typed any, and the row's own text, marked option text, where he ticked one. Proposals of
+Claude's are marked as such until he accepts them. Lines corrected after they were written are
+listed under 2026-11-30.
 
 ## 2026-11-27, chat
 
@@ -78,7 +80,8 @@ the games in their own folder; every word on a game screen is copy for his appro
   down (`font-coverage.json`, read from the file's cmap with fontTools). Every drawing on the
   site today is plain ASCII. So the stand-in maze on page 1, drawn with solid blocks, used
   characters the site's font does not have; on this Mac they came from a system font.
-- JetBrains' own release (2.305, OFL 1.1, the same 0.6 em advance) holds all 128 line-drawing
+- JetBrains' own font file (version 2.305, which its changelog lists as unreleased, the latest
+  tagged release being 2.304; OFL 1.1, the same 0.6 em advance) holds all 128 line-drawing
   and all 32 block characters. A second file with just those 160 is 2,692 bytes as woff2
   (`font-subset-size.json`).
 - Block characters drawn side by side at the site's text size (14 px, in Chrome) leave hairline
@@ -87,12 +90,14 @@ the games in their own folder; every word on a game screen is copy for his appro
   rows a whole number of pixels high leaves none and needs no font. Line-drawing characters
   join at both line heights. So the solid look on page 2 is lit cells, and only the box-line
   look needs the second font file. Seen in Chrome on this Mac only.
-- The walker (depth-first search, taking a turn at random) over 400 mazes of 14 by 6 cells from
-  the recursive backtracker: a median 21% of its moves are backing up (quartiles 10% and 30%).
-  With a fixed turn order of right, down, left, up it almost never backs up on these mazes
-  (median 2 wrong squares), probably because the exit is down and to the right. The page's mock maze is
-  seed 326, the one nearest the medians of path length, squares the flood looks at, walker moves
-  and fill ticks.
+- The walker (depth-first search, taking a turn at random) over 400 mazes of 14 by 6 cells from the
+  recursive backtracker: a median 21% of its moves are backing up (quartiles 10% and 30%). With a
+  fixed turn order of right, down, left, up it almost never backs up on these mazes, probably
+  because the exit is down and to the right: on 264 of the 400 it never does, and on three
+  quarters it backs up 2 moves or fewer. The page's mock maze is seed 326, picked as near the
+  medians of path length, squares the flood looks at, walker moves and fill ticks. (Corrected on
+  2026-11-30 from `maze_measures.py`: this line said "median 2 wrong squares" and called 326 the
+  nearest. The median is 0, and 326 is second nearest of the 400, after 262.)
 - Columns by rows of output between the title bar and the prompt, on the live site
   (`screen-measurements.json`): 95 by 35 at 1280 by 800; 95 by 31 at 1280 by 720; 83 by 47 at
   768 by 1024; 38 by 27 at 360 by 640, the narrowest width in DESIGN.md; 72 by 15 at 1280 by
@@ -165,7 +170,9 @@ Readings (Claude's, put to him in page 3's context box, unconfirmed):
 
 ## 2026-11-28, measured before page 3
 
-All from `falling_pieces.py` (run it to print these again; it takes about two minutes).
+From `well_filling.py`, which takes a few minutes (`well-filling.json`), except the count of
+shapes and of shades, which `build_page3.py` makes (`shapes_of`, `tones`). Until 2026-11-30 these
+were printed by `falling_pieces.py` when it was run, and no file kept them.
 
 - A piece must land flush: every column it covers meets the stack with no gap under it, because
   once lines stay a gap under a piece can never be filled.
@@ -178,11 +185,14 @@ All from `falling_pieces.py` (run it to print these again; it takes about two mi
   build needs a limit on the search and a fresh start when one runs long.
 - The seven four-square shapes are every way to join four squares edge to edge, mirror images
   counted apart (enumerated by program); there are eighteen five-square ones.
-- A full 12 by 12 board needs four shades for touching pieces never to share one (found by
-  search; three did not do for the page's board).
-- The Loeb & Loeb summary of Tetris Holding v. Xio is saved as `loeb-tetris-v-xio-summary.md`.
-  Page 3 quotes it word for word, apart from straight quotation marks and one joined word
-  ("wereprotectible") written as two.
+- Four shades always do for touching pieces never to share one (the four colour theorem); three
+  did not do for the page's board (found by search).
+- The Loeb & Loeb summary of Tetris Holding v. Xio was saved in the working folder and is not
+  committed, since it is theirs (see the README's "What is not here"). Page 3 quotes it word for
+  word, apart from straight quotation marks and one joined word ("wereprotectible") written as
+  two.
+- Page 3's line that "Tetris" is a trademark is not from the summary. The official site marks it
+  TETRIS® (https://tetris.com/, read 2026-11-30).
 
 ## 2026-11-28, minigames-page-3: what it asked
 
@@ -216,7 +226,8 @@ spot that leaves no gap) were put to him there and not corrected.
   His requirement, in his words: the mazes "should be generated so they are different each
   time". His question, answered in the echo: yes, an algorithm does it. The recursive
   backtracker carves a different maze each run and always leaves exactly one route between any
-  two squares, so every maze can be solved. This was Claude's call on page 2 and is now his.
+  two squares, so every maze can be solved. A new maze every time was Claude's call on page 2 and
+  is now his requirement; the recursive backtracker that does it stays Claude's call.
 - q2, the solve. Picked B (recommended was A, the solve as he described it), no note. Option
   text, not his words: "The same, with each spot marked before the piece falls. Workable. You
   answered earlier that the solves should show the algorithm, and this shows the solver's
@@ -248,7 +259,9 @@ spot that leaves no gap) were put to him there and not corrected.
 The sum of these picks, said to him in the echo: the game shares with the summary's list the
 seven shapes, every square marked off, a mark where a piece will land (in the solve only) and a
 board that fills on command; it differs in one colour family, a 12 by 12 well, nothing changing
-on landing, no rows pushed up, nothing filling the well when a game ends, and its name.
+on landing, no rows pushed up, nothing filling the well when a game ends, and its name. (Noted on
+2026-11-30: this sum left out that the game also shares the pieces falling from the top, moving
+sideways and turning, which the summary lists as "movement".)
 
 ## 2026-11-29, chat: the Portal-style game
 
@@ -392,12 +405,11 @@ back in the code before anything was changed. Sorted as the brainstorming skill 
    Minor, Claude's call: the menu opens and the solve starts once a level is chosen, the same
    when the typed level does not fit. Decision 1.
 3. What plain view, `help`, the theme switch and find in page do to a running game
-   (`components/Drawer.tsx`; `setPlain` resets the clock and removes session output;
-   `beforematch` on the stage asks for plain view). Minor, Claude's calls: the theme switch
-   leaves the game paused; a section, `help` and plain view quit it first and then do what they
-   do today; the cards set aside stay findable (`DESIGN.md`: "Do keep the text in the HTML for
-   search, screen readers and find in page"), so a find in page can end a game. Decision 1,
-   "The menu".
+   (`components/Terminal/components/Drawer.tsx`; `setPlain` resets the clock and removes session
+   output; `beforematch` on the stage asks for plain view). Minor, Claude's calls: the theme switch
+   leaves the game paused; a section, `help` and plain view quit it first and then do what they do
+   today; the cards set aside stay findable (`DESIGN.md`: "Do keep the text in the HTML for search,
+   screen readers and find in page"), so a find in page can end a game. Decision 1, "The menu".
 4. The shade rule contradicted itself (the checks said no two touching pieces of a solve share
    a shade; decision 4 allowed matches around his pieces; the light theme had three shades),
    and the theme can be switched in the middle of a game. Answered in part by what was already
@@ -455,22 +467,22 @@ decision 11 records this page.
 ## 2026-11-29, the ticket drafts, and what they found in the spec
 
 After the approval, one drafting subagent wrote the build tickets from the staged spec by the
-project-manager breakdown: 14 tickets and a plan, in `.claude/pm/2026-11-29-minigames-build/`
-(ignored by git, like this folder was). `validate` and `dedupe` both exit 0, run again by Claude.
-Nothing is filed. The spec's table of four is the floor it split from: each game is its rules as
-checked code, its game on the frame, and the ticket that puts it in front of visitors, which is
-the pull request Zack plays before it merges. One ticket is size M, the one where `maze` goes
-live together with the engine's part, since neither can be checked without the other.
+project-manager breakdown: 14 tickets and a plan, in a drafts folder that git ignores and that is
+not committed (as this folder was, before it was committed). `validate` and `dedupe` both exit 0,
+run again by Claude. Nothing is filed. The spec's table of four is the floor it split from: each
+game is its rules as checked code, its game on the frame, and the ticket that puts it in front of
+visitors, which is the pull request Zack plays before it merges. One ticket is size M, the one where
+`maze` goes live together with the engine's part, since neither can be checked without the other.
 
 What the drafter reported against the spec, each read back in the code before the spec changed:
 
 - Wrong: decision 9 put the frame's checks in jsdom. The engine cannot start there
   (`test/components/Terminal/Terminal.test.tsx`, "jsdom has no layout"). Decision 9 now splits
   them: the frame alone in jsdom, everything that needs the engine in the browser.
-- Two lines pulling against each other: the key bar is "in the prompt row" (decision 1) and
-  "outside any hidden element" (decision 8), and the prompt row is `aria-hidden`
-  (`components/Prompt.tsx`). Decision 8 now says the bar is an element of its own in that
-  row's place.
+- Two lines pulling against each other: the key bar is "in the prompt row" (decision 1) and "outside
+  any hidden element" (decision 8), and the prompt row is `aria-hidden`
+  (`components/Terminal/components/Prompt.tsx`). Decision 8 now says the bar is an element of its
+  own in that row's place.
 - In the code's way, now listed under "Left to the builder": the wheel and touch listeners are
   passive, `TerminalLayout.measure()` shows every scene, and two checks pin `hint`'s candidates.
 - Unsaid: eight things, each now a Claude's call in the spec's new decision 12. The drafter had
@@ -523,8 +535,8 @@ finishing before the game starts, so a game's own solve can take the busy flag; 
 live while a game is up; a game made per engine; Verify lines that also run the static checks;
 and Done when lines that were true before any work.
 
-The corrections went out as one brief
-(`.claude/pm/2026-11-29-minigames-build-briefs/corrections-1.md`) to one subagent. The frame's
+The corrections went out as one brief (kept with the ticket drafts, in a folder git ignores and
+that is not committed) to one subagent. The frame's
 ticket defines the model the others copy, so it gets a second read once corrected, and that is
 the last round.
 
@@ -560,8 +572,8 @@ third read follows.
 
 ## 2026-11-29, the last cold read, and what it changed
 
-One reader went over the shared pieces' ticket and the frame's together (report:
-`.claude/pm/2026-11-29-minigames-build-briefs/cold-reads/pieces-and-frame-round-2.md`). It
+One reader went over the shared pieces' ticket and the frame's together (its report is kept with
+the ticket drafts and is not committed). It
 found every line number, decision number and quote right, and no wrong claim in the frame's
 ticket. Each finding acted on was read back first: `terminal.css` line 512, `commandClock.ts`
 lines 7 and 18-22, `build_page3.py` lines 441-449, `build_page6.py` lines 136 and 147, and the
@@ -603,4 +615,121 @@ whether `←` and `→` are one character wide through the fallback font, and wh
 measures inside a scene set aside.
 
 `validate`, `dedupe` and `check_waits.py` exit 0 on the 15 tickets. No third read follows.
+
+## 2026-11-30, the review of pull request 42, and what it changed
+
+Zack, before the merge: "can we do a review of the code before we merge". Nine reviewers read the
+branch at e9c348f and ran nothing from the repository: code-reviewer, silent-failure-hunter and
+type-design-analyzer of the pr-review-toolkit, the security, testing, clean-code, documentation
+and web-design auditors, and one general reviewer that fetched every outside source the spec
+cites. They found no blocker, 17 things that should be fixed, gaps in the spec's plan of checks,
+a batch of small things, and two to confirm.
+
+His answer to the merged report, in his words: "Please fix all issues found".
+
+Read as every numbered finding, the scripts' included. The report had recommended leaving the
+page builders alone as a frozen record, and he did not take that. The saved pages themselves are
+not edited: a page he was shown stays byte for byte what he saw, so a finding about a page is
+answered by a line here or in the README.
+
+Five findings needed a choice first, asked on a picker. He picked the first row of each, which
+was the recommended one. Option text, not his words:
+
+- The stack search can give up on a board it could have finished: "Say so in the spec: a search
+  that runs out counts as giving up, and the well empties".
+- In portal, walking into a wall portal whose partner is in the floor: "You come out of the floor
+  portal and step aside, as the spec's words say".
+- The key bar while a game waits for a bigger window: "paused, with 3 quit beside it".
+- Lit cells that touch at under 3 to 1: "A thin screen-coloured line round lit cells that touch,
+  as the bricks already have".
+- The scripts naming the folders of the machine they ran on: "Take the tool and folder names out
+  too, and squash-merge so main never holds them".
+
+The last four were asked twice. He answered all five the first time, and only the first answer
+was written down before the rest were lost from the session (Claude's miss). The four above are
+his second answers.
+
+All of it is the spec's decision 13. Still his, and asked again with the fixes in front of him:
+whether decision 12 stands, and whether `stack` keeps `next`.
+
+### Measured again
+
+- `solver_limits.py` skipped a piece that had no flush landing and went on, so the boards it
+  called "18 pieces down" held 11 to 18 pieces, and no full row ever cleared. It now counts such
+  a piece and draws again, clears full rows as play does, and checks that every board holds what
+  its label says. Of 40 boards each, given three tries of 4,000 steps: with 6 down the search
+  finished 40; with 12 down, 40; with 18 down, 34, and passed its limit on every try for the
+  other 6; with 24 down, 25, running out of choices on 8 and passing its limit on 7. The figures
+  these replace were 40, 40, 33 and 21. The empty well's did not move: 197 of 200 inside 20,000
+  steps, half of them in 124 or fewer.
+- New in that run. An S or a Z has no flush landing on a flat floor, where the other five shapes
+  have 10 to 21. Of the pieces drawn to make those boards, 33 of 273 had no flush landing where
+  the board stood at 6 down, 49 of 529 at 12, 100 of 820 at 18, and 221 of 1,181 at 24. Every
+  piece drawn could land flush on 22, 17, 10 and 2 of the 40 boards.
+- The outcome the results called `no_filling_exists` is now `search_exhausted`. The search only
+  ever tries a piece that covers the lowest, leftmost open square, so running out of choices does
+  not show that no filling exists. `check_solver.py` holds a board that an S and then an L fill
+  and the search cannot, with four other known answers, and runs before anything is measured.
+- `well_filling.py` is the script behind "measured before page 3". Run again, it gives what that
+  section says: a median 127 steps and 167,321 at most, and of 300 orders from shuffled bags of
+  seven, 20, 88 and 84. New: of 300 orders picked a piece at a time, which is how the game deals,
+  23, 50 and 59 fill those wells.
+- `maze_measures.py` is the script behind the walker's figure, which had none. Run again over
+  the same 400 mazes, it gives the same share of moves backing up: a median 21%, a quarter of the
+  mazes under 10% and a quarter over 30%. Two things in the line of 2026-11-27 did not come out
+  the same and are corrected there. With the fixed turn order the walker backs up 0 moves on half
+  the mazes, not 2. And seed 326 is the second nearest the medians, not the nearest: seed 262 is
+  nearer by a hair. The pages keep 326, the maze he saw.
+- `font_subset_size.py`, run three times on 2026-11-30, gave 2,704, 2,688 and 2,688 bytes for
+  the file of line-drawing and block characters, where the line of 2026-11-27 has 2,692. The
+  font file carries the time it was saved, so its packed size moves by a few bytes from run to
+  run. `font-subset-size.json` keeps the figures of the first run. The cut that
+  `make_mock_font.py` writes differs the same way, so a cut made again is not byte for byte the
+  one inside page 2.
+- `check_pages.py` draws the six pages again and compares each with the saved one, byte for
+  byte. The scripts were changed for the review (they name no machine's folders, write nothing
+  when imported, and follow his Python rules), and every page still comes out the same. Page 6
+  is drawn from `spec-as-shown-on-page-6.md`, the spec as that page showed it, which was put
+  back together from the saved page and checked by drawing the page from it.
+
+### Read in the court's opinion
+
+Claude read the slip opinion on 2026-11-30
+(https://cases.justia.com/federal/district-courts/new-jersey/njdce/3:2009cv06115/235418/61/0.pdf,
+page 31), after the reviewer that checks sources reported what the summary leaves out. The
+court's own list of what it held protected has "the display of the next piece to fall", which the
+summary's list does not, and `stack` shows the next piece. It names "the individually delineated
+squares within the pieces" and "the downward, lateral, and rotating movement" in its own voice.
+And it says: "I note that standing alone, these discrete elements might not amount to a finding
+of infringement, but here in the context of the two games having such overwhelming similarity,
+these copied elements do support such a finding." The spec's decision 7 now quotes these. What
+they mean for this game is a lawyer's question. Claude is not one and has not answered it.
+
+### What the saved pages got wrong, left as he saw them
+
+- Page 4, row B of q2, put "the way they change when they enter 'lock-down' mode" among what
+  Tetris protected. That is from Tetris's claim. "Color changes" is from the court's list.
+- Page 6 showed the spec's text with 33 of 40 and 21 of 40 for finishing a board, the figures
+  replaced above, and with the recipe for lit cells that leaves a strip between rows.
+- Page 4's script and the spec's words differ on one portal rule. His pick above settles it for
+  the words.
+- Page 4 drew the portals' marks in black, which is no token of the site, and the button's mark
+  in the foreground colour, 2.96 to 1 on its square in the dark theme.
+- Pages 1, 3 and 4 start moving when they load and have no pause, and page 4's playable chamber
+  has no name for a screen reader.
+- Page 6 drew "Related issues" as three headings, with the "#" of each issue dropped.
+
+### Lines of this log corrected in place on 2026-11-30
+
+- Its opening line said the record is in his words. Most of it is option text.
+- "JetBrains' own release (2.305": its changelog lists 2.305 as unreleased.
+- "All from `falling_pieces.py`", under "measured before page 3".
+- "A full 12 by 12 board needs four shades": four always do.
+- "The Loeb & Loeb summary ... is saved as": it is not in the folder.
+- A new maze every time "is now his": the requirement is his, and the backtracker stays Claude's
+  call.
+- The paths of `Drawer.tsx` and `Prompt.tsx`.
+- Three mentions of where the ticket drafts and their briefs are kept no longer name the folders.
+- The sum of his Tetris picks, which left movement out, has a note beside it.
+- The walker's line of 2026-11-27: "median 2 wrong squares", and seed 326 as "the one nearest".
 

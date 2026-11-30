@@ -1,0 +1,61 @@
+{
+  "mazes": 400,
+  "cells": [
+    14,
+    6
+  ],
+  "maze_seeds": "0 to 399",
+  "walker_seed": "maze seed * 31 + 5",
+  "walker_taking_a_turn_at_random": {
+    "percent_of_moves_backing_up": {
+      "lower_quartile": 10,
+      "median": 21,
+      "upper_quartile": 30
+    }
+  },
+  "walker_with_the_fixed_order_right_down_left_up": {
+    "moves_backing_up": {
+      "lower_quartile": 0,
+      "median": 0,
+      "upper_quartile": 2
+    },
+    "mazes_with_no_move_backing_up": 264
+  },
+  "medians": {
+    "path_tiles": 85,
+    "tiles_the_flood_looks_at": 126,
+    "walker_moves": 165,
+    "fill_ticks": 34
+  },
+  "distance": "over the four medians, the sum of |value - median| / median",
+  "nearest_the_medians": [
+    {
+      "seed": 262,
+      "distance": 0.114
+    },
+    {
+      "seed": 326,
+      "distance": 0.12
+    },
+    {
+      "seed": 370,
+      "distance": 0.168
+    },
+    {
+      "seed": 147,
+      "distance": 0.217
+    },
+    {
+      "seed": 102,
+      "distance": 0.249
+    }
+  ],
+  "the_page's_maze": {
+    "seed": 326,
+    "place_among_the_mazes": 2,
+    "path_tiles": 81,
+    "tiles_the_flood_looks_at": 126,
+    "walker_moves": 153,
+    "fill_ticks": 34
+  }
+}

@@ -15,5 +15,6 @@
   "woff2_bytes_box_and_blocks": 2692,
   "woff2_bytes_blocks_only": 1184,
   "woff2_bytes_seventeen_characters": 1160,
-  "committed_latin_bytes": 40480
+  "committed_latin_bytes": 40480,
+  "characters_the_font_lacks": []
 }

@@ -1,106 +1,73 @@
-"""Builds minigames-page-1: the shared game frame. Mockups use the site's dark palette and font."""
+"""Builds minigames-page-1: the shared game frame. Mockups use the site's dark palette and font.
 
-import base64
-import html
-import random
+The maze in the mockups is a placeholder drawing, carved by the Maze of `perfect_maze.py`, as page 2's is. Run it as
+`python3 build_page1.py [--publish]` with MINIGAMES_OUT set.
+"""
+
+import sys
 import textwrap
-from collections import deque
-from pathlib import Path
+from fractions import Fraction
 
-SCREEN_DIR = Path(
-    "/Users/zack/.hermes/cache/scratch/minigames-companion/.superpowers/brainstorm/13628-1795806080/content"
-)
-FONT_PATH = Path("/Users/zack/Projects/portfolio/projects/resume/app/fonts/jetbrains-mono/latin.woff2")
+import build_page2 as maze_page
+import folders
+from evidence_checks import require
+from perfect_maze import Maze, Tile
+
 PAGE_ID = "minigames-page-1"
 
 MAZE_WIDTH_CELLS = 15
 MAZE_HEIGHT_CELLS = 7
 MAZE_SEED = 32
 CARD_WRAP = 60
+# A highlight's first line starts with the arrow and two spaces; its later lines are indented to match.
+HIGHLIGHT_INDENT = "   "
+# The menu's title and the game's title share a column, so the game opens where the menu was.
+MENU_TITLE_INDENT = 26
+MENU_ITEM_INDENT = 24
 PROMPT_PATH = "~/portfolio/work_experience"
+# The player stands a quarter of the way along the way out; the solving frame has drawn three fifths of it.
+PLAYER_ALONG_PATH = Fraction(1, 4)
+PATH_DRAWN_WHILE_SOLVING = Fraction(3, 5)
+# The cards' last lines, which the second option's menu prints under.
+CARD_LINES_KEPT = 6
 
-
-def esc(text: str) -> str:
-    return html.escape(text, quote=False)
-
-
-def span(css_class: str, text: str) -> str:
-    return f'<span class="{css_class}">{esc(text)}</span>'
+span = maze_page.span
+escape_html = maze_page.escape_html
+key_bar = maze_page.key_bar
+other = maze_page.other
 
 
 # ---------- the maze (a placeholder drawing: its look is the next page's question) ----------
 
-
-def carve_maze(width: int, height: int, seed: int) -> list[list[bool]]:
-    """Recursive backtracker. Returns tiles: True is open. Tile grid is (2h+1) x (2w+1)."""
-    rng = random.Random(seed)
-    tiles = [[False] * (2 * width + 1) for _ in range(2 * height + 1)]
-    seen = {(0, 0)}
-    stack = [(0, 0)]
-    tiles[1][1] = True
-    while stack:
-        x, y = stack[-1]
-        neighbours = [
-            (x + dx, y + dy)
-            for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
-            if 0 <= x + dx < width and 0 <= y + dy < height and (x + dx, y + dy) not in seen
-        ]
-        if not neighbours:
-            stack.pop()
-            continue
-        nx, ny = rng.choice(neighbours)
-        tiles[2 * ny + 1][2 * nx + 1] = True
-        tiles[y + ny + 1][x + nx + 1] = True
-        seen.add((nx, ny))
-        stack.append((nx, ny))
-    return tiles
+MAZE = Maze(MAZE_WIDTH_CELLS, MAZE_HEIGHT_CELLS, MAZE_SEED)
+START = MAZE.start
+# This page's search stops at the last cell, beside the exit, and does not step out through it.
+GOAL = Tile(MAZE.exit.row, MAZE.exit.column - 1)
+PATH = MAZE.path(START)[:-1]
+VISITED = list(MAZE.distances(START)[0])
+ORDER = VISITED[: VISITED.index(GOAL) + 1]
+require(PATH[-1] == GOAL, "the way out must reach the exit through the last cell")
 
 
-def breadth_first(tiles: list[list[bool]], start, goal):
-    """Visit order over open tiles, and the path start..goal."""
-    came_from = {start: None}
-    order = []
-    queue = deque([start])
-    while queue:
-        tile = queue.popleft()
-        order.append(tile)
-        if tile == goal:
-            break
-        row, column = tile
-        for d_row, d_column in ((0, 1), (1, 0), (0, -1), (-1, 0)):
-            nxt = (row + d_row, column + d_column)
-            if tiles[nxt[0]][nxt[1]] and nxt not in came_from:
-                came_from[nxt] = tile
-                queue.append(nxt)
-    path = []
-    tile = goal
-    while tile is not None:
-        path.append(tile)
-        tile = came_from[tile]
-    return order, path[::-1]
+def maze_rows(explored: set[Tile], path: set[Tile], player: Tile | None) -> list[str]:
+    """The maze drawn in blocks: walls, then the player, the path drawn so far, and the tiles the search looked at.
 
+    The page draws it twice: playing, with the player a quarter of the way along and nothing else shown;
+    and solving, with explored + three fifths of the path.
 
-TILES = carve_maze(MAZE_WIDTH_CELLS, MAZE_HEIGHT_CELLS, MAZE_SEED)
-START = (1, 1)
-GOAL = (2 * MAZE_HEIGHT_CELLS - 1, 2 * MAZE_WIDTH_CELLS - 1)
-# The exit opens through the right wall.
-TILES[GOAL[0]][GOAL[1] + 1] = True
-ORDER, PATH = breadth_first(TILES, START, GOAL)
-
-
-def maze_rows(mode: str) -> list[str]:
-    """mode: 'play' (player partway, nothing shown) or 'solving' (explored + half the path)."""
-    explored = set(ORDER) if mode == "solving" else set()
-    path = set(PATH[: len(PATH) * 3 // 5]) if mode == "solving" else set()
-    player = PATH[len(PATH) // 4]
+    Args:
+        explored: The tiles the search has looked at.
+        path: The part of the way out drawn so far.
+        player: Where the player stands, or None while the maze solves itself.
+    """
     rows = []
-    for row_index, row in enumerate(TILES):
+    for row in range(MAZE.rows):
         parts = []
-        for column_index, is_open in enumerate(row):
-            tile = (row_index, column_index)
-            if not is_open:
+        for column in range(MAZE.columns):
+            tile = Tile(row, column)
+            if not MAZE.is_open(tile):
                 parts.append(span("mz-wall", "██"))
-            elif mode == "play" and tile == player:
+            elif tile == player:
                 parts.append(span("mz-player", "@ "))
             elif tile in path:
                 parts.append(span("mz-path", "░░"))
@@ -125,6 +92,7 @@ CARD_HIGHLIGHTS = [
 
 
 def card_rows() -> list[str]:
+    """The work experience card the game is typed under, as the site prints it."""
     rows = [
         span("t-heading", "# Work Experience"),
         span("t-muted", "low_rate_co.txt   draynow.txt   teampay.txt   qlik.txt"),
@@ -134,47 +102,45 @@ def card_rows() -> list[str]:
         "",
     ]
     for highlight in CARD_HIGHLIGHTS:
-        wrapped = textwrap.wrap(highlight, CARD_WRAP - 3)
-        rows.append(span("t-arrow", "→ ") + " " + esc(wrapped[0]))
-        rows.extend("   " + esc(line) for line in wrapped[1:])
+        wrapped = textwrap.wrap(highlight, CARD_WRAP - len(HIGHLIGHT_INDENT))
+        rows.append(span("t-arrow", "→ ") + " " + escape_html(wrapped[0]))
+        rows.extend(HIGHLIGHT_INDENT + escape_html(line) for line in wrapped[1:])
         rows.append("")
     return rows
 
 
 def echo_row() -> str:
+    """The typed command, echoed in the output as every typed line is."""
     return span("t-fg", PROMPT_PATH + " ") + span("t-primary", "$") + span("t-fg", " maze")
 
 
 MENU_ROWS = [
     "",
     "",
-    " " * 26 + span("t-title", "maze"),
+    " " * MENU_TITLE_INDENT + span("t-title", "maze"),
     "",
-    " " * 24 + span("menu-on", "> easy  "),
-    " " * 24 + "  medium",
-    " " * 24 + "  hard",
+    " " * MENU_ITEM_INDENT + span("menu-on", "> easy  "),
+    " " * MENU_ITEM_INDENT + "  medium",
+    " " * MENU_ITEM_INDENT + "  hard",
 ]
-
-
-def key_bar(keys: list[tuple[str, str]]) -> str:
-    return "   ".join(span("t-primary", key) + " " + span("t-muted", word) for key, word in keys)
-
 
 MENU_KEYS = [("↑↓", "choose"), ("⏎", "start"), ("q", "quit")]
 PLAY_KEYS = [("←↑↓→", "move"), ("s", "solve"), ("q", "quit")]
 
 
 def prompt_row(typed: str = "", cursor: str = "blink") -> str:
+    """The prompt, with what has been typed and the cursor: blinking, or held still while a command runs."""
     cursor_html = f'<span class="cursor {cursor}"> </span>'
     return span("t-primary-dim", PROMPT_PATH + " ") + span("t-primary", "$") + " " + span("t-fg", typed) + cursor_html
 
 
-def terminal(out_rows: list[str], bottom: str, caption: str, title_path: str = PROMPT_PATH) -> str:
-    body = "\n".join(out_rows)
+def terminal(rows: list[str], bottom: str, caption: str, title_path: str = PROMPT_PATH) -> str:
+    """The terminal at the mockups' size: the output, the prompt row, the links, and a caption under it."""
+    body = "\n".join(rows)
     return f"""
 <figure class="shot">
   <div class="term">
-    <div class="bar"><span class="dots">● ● ●</span> zack@kups: {esc(title_path)}</div>
+    <div class="bar"><span class="dots">● ● ●</span> zack@kups: {escape_html(title_path)}</div>
     <pre class="out">{body}</pre>
     <div class="prompt"><span>{bottom}</span></div>
     <div class="foot">→ LinkedIn  → GitHub  → Email</div>
@@ -184,15 +150,16 @@ def terminal(out_rows: list[str], bottom: str, caption: str, title_path: str = P
 
 
 def note_row(text: str) -> str:
-    return f'<span class="later">{esc(text)}</span>'
+    """A note in the mockup for something decided later, marked off from what the terminal prints."""
+    return f'<span class="later">{escape_html(text)}</span>'
 
 
 CARD = card_rows()
-PLAY = maze_rows("play")
-SOLVING = maze_rows("solving")
-GAME_TITLE = " " * 26 + span("t-title", "maze") + "   " + span("t-muted", "medium")
+PLAY = maze_rows(set(), set(), PATH[int(len(PATH) * PLAYER_ALONG_PATH)])
+SOLVING = maze_rows(set(ORDER), set(PATH[: int(len(PATH) * PATH_DRAWN_WHILE_SOLVING)]), None)
+GAME_TITLE = " " * MENU_TITLE_INDENT + span("t-title", "maze") + "   " + span("t-muted", "medium")
 
-option_a_frames = [
+OPTION_A_FRAMES = [
     terminal(CARD, prompt_row("maze"), "1. You type <code>maze</code> under a card."),
     terminal(MENU_ROWS, key_bar(MENU_KEYS), "2. The game takes the whole screen. The menu opens."),
     terminal(
@@ -207,10 +174,10 @@ option_a_frames = [
     ),
 ]
 
-option_b_frames = [
+OPTION_B_FRAMES = [
     terminal(CARD, prompt_row("maze"), "1. You type <code>maze</code> under a card."),
     terminal(
-        CARD[-6:] + [echo_row()] + MENU_ROWS[1:],
+        CARD[-CARD_LINES_KEPT:] + [echo_row()] + MENU_ROWS[1:],
         key_bar(MENU_KEYS),
         "2. The menu prints under the card, after the echoed line.",
     ),
@@ -226,12 +193,12 @@ option_b_frames = [
     ),
 ]
 
-keys_in_prompt = terminal(
+KEYS_IN_PROMPT = terminal(
     [GAME_TITLE, ""] + PLAY,
     key_bar(PLAY_KEYS),
     "The prompt row becomes the key bar while the game is up.",
 )
-keys_under_board = terminal(
+KEYS_UNDER_BOARD = terminal(
     [GAME_TITLE, ""] + PLAY + ["", "   " + key_bar(PLAY_KEYS)],
     prompt_row("maze", "still"),
     "The keys print under the board; the prompt shows <code>maze</code> running.",
@@ -239,12 +206,11 @@ keys_under_board = terminal(
 
 
 def grid(frames: list[str]) -> str:
+    """Frames side by side, two to a row."""
     return '<div class="storyboard">' + "".join(frames) + "</div>"
 
 
-font_data = base64.b64encode(FONT_PATH.read_bytes()).decode("ascii")
-
-STYLE = """
+STYLE_TEMPLATE = """
 <style>
 @font-face { font-family: 'JBM Mock'; src: url(data:font/woff2;base64,FONTDATA) format('woff2'); font-weight: 100 800; }
 a { color: var(--accent); }
@@ -281,9 +247,17 @@ a { color: var(--accent); }
 @keyframes mock-blink { 0%, 49% { opacity: 1; } 50%, 100% { opacity: 0; } }
 .option .content p.cost { margin-top: 0.4rem; }
 </style>
-""".replace("FONTDATA", font_data)
+"""
 
-page = f"""
+
+def style() -> str:
+    """The page's styles, with the site's font inlined."""
+    return STYLE_TEMPLATE.replace("FONTDATA", maze_page.font_data(folders.site_file(folders.SITE_FONT)))
+
+
+def page_body() -> str:
+    """The page's questions and mockups, after its styles."""
+    return f"""
 <h2>The frame all three games share</h2>
 <p class="subtitle">How a game sits in the terminal, where its keys show, and what a scroll does while one is up. The maze, its look and its solve are placeholders here: they are the next page.</p>
 
@@ -313,7 +287,7 @@ page = f"""
       <div class="content">
         <h3>It takes the whole screen, and quitting puts everything back</h3>
         <p>What <code>vim</code>, <code>less</code> and <code>top</code> do in a real terminal: the cards go while the game runs, and on quitting the screen comes back exactly as it was, scroll position included. It is the same terminal, not a window, so it keeps "no window inside the terminal". The board always has the full screen to fit in, and there is nothing to scroll past. Cost: the engine needs a way to set the output aside and bring it back, which is new.</p>
-        {grid(option_a_frames)}
+        {grid(OPTION_A_FRAMES)}
       </div>
     </div>
     <div class="option" data-choice="q1-b">
@@ -321,13 +295,10 @@ page = f"""
       <div class="content">
         <h3>It prints in the output, after the card, like <code>breach</code> and <code>sl</code></h3>
         <p>Workable, and closest to today's code: the board is output in the session container, and the last board stays in the scrollback after quitting, since what is printed stays printed. Cost: the screen has to be held on the board while you play, three games leave three boards behind, and the board shares the screen with whatever printed above it.</p>
-        {grid(option_b_frames)}
+        {grid(OPTION_B_FRAMES)}
       </div>
     </div>
-    <div class="option" data-choice="q1-other" data-other>
-      <div class="letter">?</div>
-      <div class="content"><h3>Other / let's discuss</h3><p>None of these.</p></div>
-    </div>
+    {other("q1")}
   </div>
 </section>
 
@@ -339,7 +310,7 @@ page = f"""
       <div class="content">
         <h3>In the prompt row, as nano and htop show theirs at the bottom</h3>
         <p>One place to look, the bottom row, and the board keeps every row of the screen, which matters at 200% text where only 15 rows fit. The prompt and its path come back when the game ends.</p>
-        <div class="pair">{keys_in_prompt}</div>
+        <div class="pair">{KEYS_IN_PROMPT}</div>
       </div>
     </div>
     <div class="option" data-choice="q2-b">
@@ -347,13 +318,10 @@ page = f"""
       <div class="content">
         <h3>Under the board, with the prompt showing <code>maze</code> running</h3>
         <p>Workable: the prompt stays as it always is, the cursor held still as it is while the tour's commands run. Cost: the keys take two rows from the board, and they sit in a different place on each game.</p>
-        <div class="pair">{keys_under_board}</div>
+        <div class="pair">{KEYS_UNDER_BOARD}</div>
       </div>
     </div>
-    <div class="option" data-choice="q2-other" data-other>
-      <div class="letter">?</div>
-      <div class="content"><h3>Other / let's discuss</h3><p>None of these.</p></div>
-    </div>
+    {other("q2")}
   </div>
 </section>
 
@@ -374,10 +342,7 @@ page = f"""
         <p>Workable: no stray flick can end a game. Only <code>q</code>, Escape or the menu leave. Cost: the one place on the site where scrolling does nothing, and someone who reaches for the wheel has to read the key bar to get out.</p>
       </div>
     </div>
-    <div class="option" data-choice="q3-other" data-other>
-      <div class="letter">?</div>
-      <div class="content"><h3>Other / let's discuss</h3><p>None of these.</p></div>
-    </div>
+    {other("q3")}
   </div>
 </section>
 
@@ -385,8 +350,31 @@ page = f"""
 <script src="/files/decision-page-kit.js" data-page-id="{PAGE_ID}"></script>
 """
 
-fragment = (STYLE + page).replace("$", "&#36;")
-assert "$" not in fragment
-out_path = SCREEN_DIR / f"{PAGE_ID}.html"
-out_path.write_text(fragment, encoding="utf-8")
-print(out_path, len(fragment), "path tiles:", len(PATH), "explored:", len(ORDER))
+
+def fragment() -> str:
+    """The page as the companion serves it, every dollar sign written as an entity, which the server leaves alone.
+
+    Raises:
+        CheckFailed: A dollar sign is left in the page.
+    """
+    text = (style() + page_body()).replace("$", "&#36;")
+    require("$" not in text, "a dollar sign is left in the fragment, and the server would rewrite it")
+    return text
+
+
+def main(arguments: list[str]) -> None:
+    """Write page 1 into the output folder, publish it when asked, and print its size and the maze's counts.
+
+    Args:
+        arguments: The command line after the script's name: nothing, or the publish flag.
+    """
+    publish = folders.publish_requested(arguments)
+    page = fragment()
+    written = folders.write_page(PAGE_ID, page)
+    if publish:
+        print(f"published to {folders.publish_page(PAGE_ID, page)}")
+    print(f"{written} {len(page)} path tiles: {len(PATH)} explored: {len(ORDER)}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

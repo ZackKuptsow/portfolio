@@ -1,39 +1,68 @@
-"""Which drawing characters the site's committed JetBrains Mono holds, and what the egg data already uses."""
+"""Which drawing characters the site's committed JetBrains Mono holds, and what the egg data already uses.
+
+Run it as `uv run --with fonttools python3 font_coverage.py` to write `font-coverage.json` beside it.
+"""
 
 import json
 import re
-import sys
-from pathlib import Path
 
 from fontTools.ttLib import TTFont
 
-REPO = Path("/Users/zack/Projects/portfolio/projects/resume")
-FONT = REPO / "app/fonts/jetbrains-mono/latin.woff2"
-OUT = Path("/Users/zack/Projects/portfolio/.claude/pm/2026-11-27-minigames-research/font-coverage.json")
+import folders
+
+OUTPUT = folders.HERE / "font-coverage.json"
+SITE = "projects/resume"
+EGG_DATA = (
+    "data/terminalEggDrawings.ts",
+    "data/terminalEggFrames.ts",
+    "data/terminalEasterEggs.ts",
+    "components/Terminal/engine/playDownload.ts",
+)
+NOT_ASCII = re.compile(r"[^\x00-\x7f]")
+BOX_DRAWING = range(0x2500, 0x2580)
+BLOCK_ELEMENTS = range(0x2580, 0x25A0)
+GEOMETRIC_SHAPES = range(0x25A0, 0x2600)
+ARROWS = range(0x2190, 0x2200)
 
 CANDIDATES = "█▓▒░▀▄▌▐■□▪▫●○◆◇·•×°¦¤§¬±÷«»¶‖†‡…‹›─│┌┐└┘├┤┬┴┼═║╔╗╚╝←↑→↓⏎▶▸@#[]{}()<>+-|=_/\\*.:;'\"^~"
 
-font = TTFont(FONT)
-cmap = font.getBestCmap()
-held = {character: (ord(character) in cmap) for character in CANDIDATES}
-ranges = {
-    "box drawing U+2500-257F": sum(1 for code in range(0x2500, 0x2580) if code in cmap),
-    "block elements U+2580-259F": sum(1 for code in range(0x2580, 0x25A0) if code in cmap),
-    "geometric shapes U+25A0-25FF": sum(1 for code in range(0x25A0, 0x2600) if code in cmap),
-    "arrows U+2190-21FF": sorted(hex(code) for code in range(0x2190, 0x2200) if code in cmap),
-    "total codepoints": len(cmap),
-}
 
-used = {}
-for name in ("data/terminalEggDrawings.ts", "data/terminalEggFrames.ts", "data/terminalEasterEggs.ts",
-             "components/Terminal/engine/playDownload.ts"):
-    text = (REPO / name).read_text(encoding="utf-8")
-    non_ascii = sorted(set(re.findall(r"[^\x00-\x7f]", text)))
-    used[name] = {character: (ord(character) in cmap) for character in non_ascii}
+def ranges_held(character_map: dict[int, str]) -> dict[str, int | list[str]]:
+    """How much of each drawing block the font holds, the arrows by name, and how many characters it holds in all."""
+    return {
+        "box drawing U+2500-257F": sum(1 for code in BOX_DRAWING if code in character_map),
+        "block elements U+2580-259F": sum(1 for code in BLOCK_ELEMENTS if code in character_map),
+        "geometric shapes U+25A0-25FF": sum(1 for code in GEOMETRIC_SHAPES if code in character_map),
+        "arrows U+2190-21FF": sorted(hex(code) for code in ARROWS if code in character_map),
+        "total codepoints": len(character_map),
+    }
 
-result = {"font": str(FONT), "held": held, "ranges": ranges, "non_ascii_in_egg_data": used}
-OUT.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
-print("in font:    ", "".join(c for c, ok in held.items() if ok))
-print("NOT in font:", "".join(c for c, ok in held.items() if not ok))
-print(json.dumps(ranges, indent=1))
-print(json.dumps(used, ensure_ascii=False))
+
+def egg_data_characters(character_map: dict[int, str]) -> dict[str, dict[str, bool]]:
+    """Each egg data file's characters past ASCII, and whether the font holds each."""
+    used = {}
+    for name in EGG_DATA:
+        text = folders.site_file(f"{SITE}/{name}").read_text(encoding="utf-8")
+        not_ascii = sorted(set(NOT_ASCII.findall(text)))
+        used[name] = {character: (ord(character) in character_map) for character in not_ascii}
+    return used
+
+
+def main() -> None:
+    """Write font-coverage.json beside this script, and print what the font holds and lacks."""
+    character_map = TTFont(folders.site_file(folders.SITE_FONT)).getBestCmap()
+    held = {character: (ord(character) in character_map) for character in CANDIDATES}
+    ranges = ranges_held(character_map)
+    used = egg_data_characters(character_map)
+    result = {"font": folders.SITE_FONT, "held": held, "ranges": ranges, "non_ascii_in_egg_data": used}
+    OUTPUT.write_text(json.dumps(result, ensure_ascii=False, indent=2), encoding="utf-8")
+    in_font = "".join(character for character, is_held in held.items() if is_held)
+    not_in_font = "".join(character for character, is_held in held.items() if not is_held)
+    print(f"in font:     {in_font}")
+    print(f"NOT in font: {not_in_font}")
+    print(json.dumps(ranges, indent=1))
+    print(json.dumps(used, ensure_ascii=False))
+
+
+if __name__ == "__main__":
+    main()

@@ -1,87 +1,107 @@
-"""Builds minigames-page-5: every line a visitor reads, the references file, and which game is built first."""
+"""Builds minigames-page-5: every line a visitor reads, the references file, and which game is built first.
+
+Run it as `python3 build_page5.py [--publish]` with MINIGAMES_OUT set.
+"""
 
 import html
 import sys
-from pathlib import Path
+from typing import NamedTuple
 
-SCRATCH = Path("/Users/zack/.hermes/cache/scratch/minigames-companion")
-SCREEN_DIR = SCRATCH / ".superpowers/brainstorm/43195-1795895881/content"
+import folders
+from evidence_checks import require
+
 PAGE_ID = "minigames-page-5"
 
-YOURS = "yours"
 MINE = "my draft"
 ALREADY = "already on the site"
 BLANK = "blank"
 
-# (where, what it says, whose words). A list inside "what" is several pieces of copy shown apart.
+
+class CopyRow(NamedTuple):
+    """One row of the table of words: where it shows, what it says, and whose words they are.
+
+    A list in `pieces` is several pieces of copy shown apart; an empty one prints nothing.
+    """
+
+    where: str
+    pieces: list[str]
+    whose: str
+
+
 GROUPS = [
     (
         "All three games",
         [
-            ("The commands", ["maze", "stack", "portal"], "stack and portal are yours; maze is the word I have used since page 1"),
-            ("Words after a command", ["easy", "medium", "hard", "solve"], "the levels are yours; solve is my draft"),
-            ("Opening menu", ["the game's name", "easy", "medium", "hard"], "a level that does not fit the window is dimmed, with no words"),
-            ("Opening menu, key bar", ["↑↓ choose   enter start   esc quit"], MINE),
-            ("Over the board", ["maze   medium"], "the name and the level, nothing else"),
-            ("When the keyboard leaves the game", ["paused"], MINE),
-            ("Window too small for any level", ["maze: window too narrow"], ALREADY + ", for drawings"),
-            ("After quitting", [], BLANK + ": nothing prints. The line you typed stays echoed, as every typed line is"),
+            CopyRow("The commands", ["maze", "stack", "portal"], "stack and portal are yours; maze is the word I have used since page 1"),
+            CopyRow("Words after a command", ["easy", "medium", "hard", "solve"], "the levels are yours; solve is my draft"),
+            CopyRow("Opening menu", ["the game's name", "easy", "medium", "hard"], "a level that does not fit the window is dimmed, with no words"),
+            CopyRow("Opening menu, key bar", ["↑↓ choose   enter start   esc quit"], MINE),
+            CopyRow("Over the board", ["maze   medium"], "the name and the level, nothing else"),
+            CopyRow("When the keyboard leaves the game", ["paused"], MINE),
+            CopyRow("Window too small for any level", ["maze: window too narrow"], ALREADY + ", for drawings"),
+            CopyRow("After quitting", [], BLANK + ": nothing prints. The line you typed stays echoed, as every typed line is"),
         ],
     ),
     (
         "maze",
         [
-            ("Key bar", ["←↑↓→ move   1 solve   2 new maze   3 quit"], "yours, with my word for the arrows"),
-            ("After 1", ["solve with", "flood", "walker", "dead ends"], MINE + ", as drawn on pages 3 and 4"),
-            ("After 1, key bar", ["↑↓ choose   enter watch   esc back"], MINE),
-            ("Walking out, or a solve ending", [], BLANK + ": nothing prints, the board rests"),
+            CopyRow("Key bar", ["←↑↓→ move   1 solve   2 new maze   3 quit"], "yours, with my word for the arrows"),
+            CopyRow("After 1", ["solve with", "flood", "walker", "dead ends"], MINE + ", as drawn on pages 3 and 4"),
+            CopyRow("After 1, key bar", ["↑↓ choose   enter watch   esc back"], MINE),
+            CopyRow("Walking out, or a solve ending", [], BLANK + ": nothing prints, the board rests"),
         ],
     ),
     (
         "stack",
         [
-            ("Key bar", ["←→ move   ↑ turn   ↓ drop   1 solve   2 new game   3 quit"], MINE + ", on your pattern"),
-            ("Beside the well", ["next"], MINE),
-            ("The well filling to the top, or a solve ending", [], BLANK + ": nothing prints, the board rests"),
+            CopyRow("Key bar", ["←→ move   ↑ turn   ↓ drop   1 solve   2 new game   3 quit"], MINE + ", on your pattern"),
+            CopyRow("Beside the well", ["next"], MINE),
+            CopyRow("The well filling to the top, or a solve ending", [], BLANK + ": nothing prints, the board rests"),
         ],
     ),
     (
         "portal",
         [
-            ("Key bar", ["←→ walk   ↑↓ look   z x portals   1 solve   2 restart   3 quit"], MINE + ", on your pattern"),
-            ("Reaching the exit, or a solve ending", [], BLANK + ": nothing prints, the board rests"),
+            CopyRow("Key bar", ["←→ walk   ↑↓ look   z x portals   1 solve   2 restart   3 quit"], MINE + ", on your pattern"),
+            CopyRow("Reaching the exit, or a solve ending", [], BLANK + ": nothing prints, the board rests"),
         ],
     ),
     (
         "In /usr/games",
         [
-            ("ls /usr/games", ["maze", "portal", "stack"], "listed with the eggs, as every hidden command is"),
-            ("hint", ["Try: maze"], ALREADY),
-            ("references.txt, for portal", ["Portal (video game): portal"], "in the file's own form"),
-            ("references.txt, for maze", [], "left out: it comes from no work. The check that every egg is in the file gets a named exception"),
-            ("references.txt, for stack", [], "question 2"),
+            CopyRow("ls /usr/games", ["maze", "portal", "stack"], "listed with the eggs, as every hidden command is"),
+            CopyRow("hint", ["Try: maze"], ALREADY),
+            CopyRow("references.txt, for portal", ["Portal (video game): portal"], "in the file's own form"),
+            CopyRow(
+                "references.txt, for maze",
+                [],
+                "left out: it comes from no work. The check that every egg is in the file gets a named exception",
+            ),
+            CopyRow("references.txt, for stack", [], "question 2"),
         ],
     ),
 ]
 
 
 def cell(pieces: list[str]) -> str:
+    """The "what it says" cell: each piece of copy in its own box, or the word nothing."""
     if not pieces:
         return '<span class="none">nothing</span>'
     return " ".join(f"<code>{html.escape(piece, quote=False)}</code>" for piece in pieces)
 
 
 def table() -> str:
+    """The table of words, a heading row for each group."""
     rows = []
     for group, lines in GROUPS:
         rows.append(f'<tr class="group-row"><th colspan="3">{html.escape(group)}</th></tr>')
-        for where, pieces, whose in lines:
-            rows.append(f"<tr><td>{html.escape(where)}</td><td>{cell(pieces)}</td><td>{html.escape(whose)}</td></tr>")
+        for line in lines:
+            rows.append(f"<tr><td>{html.escape(line.where)}</td><td>{cell(line.pieces)}</td><td>{html.escape(line.whose)}</td></tr>")
     return '<table class="copy"><thead><tr><th>Where</th><th>What it says</th><th>Whose words</th></tr></thead><tbody>' + "".join(rows) + "</tbody></table>"
 
 
 LINES = sum(len(lines) for _, lines in GROUPS)
-BLANKS = sum(1 for _, lines in GROUPS for _, pieces, _ in lines if not pieces)
+BLANKS = sum(1 for _, lines in GROUPS for line in lines if not line.pieces)
 
 STYLE = """
 <style>
@@ -100,12 +120,18 @@ table.copy td:last-child { width: 30%; color: var(--text-secondary); }
 </style>
 """
 
-OTHER = """<div class="option" data-choice="{question}-other" data-other>
+
+def other(question: str, text: str) -> str:
+    """The "Other / let's discuss" option a question ends with, which the decision-page kit gives a note."""
+    return f"""<div class="option" data-choice="{question}-other" data-other>
       <div class="letter">?</div>
       <div class="content"><h3>Other / let's discuss</h3><p>{text}</p></div>
     </div>"""
 
-page = f"""
+
+def page_body() -> str:
+    """The page's table and questions, after its styles."""
+    return f"""
 <h2>The words, and which game is built first</h2>
 <p class="subtitle">The last page before I write the design up. Every line a visitor reads in the three games is in one table, then two short questions.</p>
 
@@ -133,7 +159,7 @@ page = f"""
       <div class="letter">A</div>
       <div class="content"><h3>Yes, as shown</h3><p>Every row is approved as written, and the rows that say "nothing" print nothing.</p></div>
     </div>
-    {OTHER.format(question="q1", text="Write the rows to change, and any line you want where the table says nothing. Every row you do not mention is approved as shown.")}
+    {other("q1", "Write the rows to change, and any line you want where the table says nothing. Every row you do not mention is approved as shown.")}
   </div>
 </section>
 
@@ -149,7 +175,7 @@ page = f"""
       <div class="letter">B</div>
       <div class="content"><h3><code>Tetris (video game): stack</code></h3><p>The file does for this game what it does for every other egg. It also puts the trademark on the site, beside a game made to play like it.</p></div>
     </div>
-    {OTHER.format(question="q2", text="Your own line, such as one that names the CS101 assignment.")}
+    {other("q2", "Your own line, such as one that names the CS101 assignment.")}
   </div>
 </section>
 
@@ -169,7 +195,7 @@ page = f"""
       <div class="letter">C</div>
       <div class="content"><h3>portal, then maze, then stack</h3><p>Workable. Cost: the biggest first ticket of the three, and the frame waits on chambers being drawn and approved.</p></div>
     </div>
-    {OTHER.format(question="q3", text="None of these.")}
+    {other("q3", "None of these.")}
   </div>
 </section>
 
@@ -177,10 +203,31 @@ page = f"""
 <script src="/files/decision-page-kit.js" data-page-id="{PAGE_ID}"></script>
 """
 
-fragment = STYLE + page
-assert "$" not in fragment, "a dollar sign in the fragment is rewritten by the server"
-(SCRATCH / f"{PAGE_ID}.html").write_text(fragment, encoding="utf-8")
-if "--go" in sys.argv:
-    (SCREEN_DIR / f"{PAGE_ID}.html").write_text(fragment, encoding="utf-8")
-    print("pushed to", SCREEN_DIR / f"{PAGE_ID}.html")
-print("bytes", len(fragment), "rows", LINES, "blank", BLANKS)
+
+def fragment() -> str:
+    """The page as the companion serves it: its styles, then its body.
+
+    Raises:
+        CheckFailed: The page holds a dollar sign, which the companion's server would rewrite.
+    """
+    text = STYLE + page_body()
+    require("$" not in text, "a dollar sign in the fragment is rewritten by the server")
+    return text
+
+
+def main(arguments: list[str]) -> None:
+    """Write page 5 into the output folder, publish it when asked, and print its size and the table's counts.
+
+    Args:
+        arguments: The command line after the script's name: nothing, or the publish flag.
+    """
+    publish = folders.publish_requested(arguments)
+    page = fragment()
+    folders.write_page(PAGE_ID, page)
+    if publish:
+        print(f"published to {folders.publish_page(PAGE_ID, page)}")
+    print(f"bytes {len(page)} rows {LINES} blank {BLANKS}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

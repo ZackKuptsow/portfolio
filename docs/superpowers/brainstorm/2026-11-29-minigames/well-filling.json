@@ -1,0 +1,39 @@
+{
+  "four_square_turns_that_land_flush": {
+    "I": 2,
+    "J": 4,
+    "L": 4,
+    "O": 1,
+    "S": 2,
+    "T": 4,
+    "Z": 2
+  },
+  "five_square_pieces": 18,
+  "five_square_turns_that_land_flush": 61,
+  "empty_well_12_by_12": {
+    "seeds": 200,
+    "least_steps": 36,
+    "median_steps": 127,
+    "most_steps": 167321
+  },
+  "random_orders": {
+    "6 by 6": {
+      "orders_tried": 300,
+      "pieces": 9,
+      "filled_from_shuffled_bags_of_seven": 20,
+      "filled_from_independent_picks": 23
+    },
+    "8 by 6": {
+      "orders_tried": 300,
+      "pieces": 12,
+      "filled_from_shuffled_bags_of_seven": 88,
+      "filled_from_independent_picks": 50
+    },
+    "8 by 8": {
+      "orders_tried": 300,
+      "pieces": 16,
+      "filled_from_shuffled_bags_of_seven": 84,
+      "filled_from_independent_picks": 59
+    }
+  }
+}

@@ -1,0 +1,57 @@
+
+<script type="application/json" id="maze-anim-data">ANIMATIONDATA</script>
+<script>
+(function () {
+  var KINDS = {
+    KINDSTABLE
+  };
+  var HOLD_AT_END = 3200;
+  var WAIT_AT_START = 700;
+  var data = JSON.parse(document.getElementById('maze-anim-data').textContent);
+  Object.keys(data).forEach(function (name) {
+    var root = document.querySelector('[data-anim="' + name + '"]');
+    if (!root) { return; }
+    var cells = {};
+    root.querySelectorAll('span[data-i]').forEach(function (cell) { cells[cell.getAttribute('data-i')] = cell; });
+    var steps = data[name].steps;
+    var run = 0;
+    function paint(change) {
+      var kind = KINDS[change[1]];
+      cells[change[0]].textContent = kind[0];
+      cells[change[0]].className = kind[1];
+    }
+    function reset() {
+      Object.keys(cells).forEach(function (key) { cells[key].textContent = '  '; cells[key].className = ''; });
+      data[name].initial.forEach(paint);
+    }
+    function play() {
+      run += 1;
+      var mine = run;
+      var index = 0;
+      var due = 0;
+      var began = null;
+      reset();
+      function frame(now) {
+        if (mine !== run) { return; }
+        if (began === null) { began = now + WAIT_AT_START; }
+        while (index < steps.length && due <= now - began) {
+          steps[index][1].forEach(paint);
+          due += steps[index][0];
+          index += 1;
+        }
+        if (index >= steps.length) {
+          setTimeout(function () { if (mine === run) { play(); } }, HOLD_AT_END);
+          return;
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    }
+    var button = document.querySelector('[data-replay="' + name + '"]');
+    if (button) {
+      button.addEventListener('click', function (event) { event.stopPropagation(); event.preventDefault(); play(); });
+    }
+    play();
+  });
+})();
+</script>

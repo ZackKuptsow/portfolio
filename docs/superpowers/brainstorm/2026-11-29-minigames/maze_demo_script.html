@@ -1,0 +1,56 @@
+
+<script type="application/json" id="maze-demo-data">MAZEDATA</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('maze-demo-data').textContent);
+  var root = document.querySelector('[data-maze-demo]');
+  if (!root) { return; }
+  var cells = {};
+  root.querySelectorAll('[data-i]').forEach(function (cell) { cells[cell.getAttribute('data-i')] = cell; });
+  var list = document.querySelector('[data-maze-list]');
+  var current = 0;
+  var run = 0;
+  function paint(change) {
+    var cell = cells[change[0]];
+    cell.className = change[1];
+    cell.textContent = change.length > 2 ? change[2] : '  ';
+  }
+  function show() {
+    run += 1;
+    Object.keys(cells).forEach(function (key) { cells[key].className = ''; cells[key].textContent = '  '; });
+    data[current].initial.forEach(paint);
+  }
+  function play(name) {
+    show();
+    var mine = run;
+    var steps = data[current].anims[name];
+    var index = 0;
+    var due = 0;
+    var began = null;
+    function tick(now) {
+      if (mine !== run) { return; }
+      if (began === null) { began = now + 300; }
+      while (index < steps.length && due <= now - began) {
+        steps[index][1].forEach(paint);
+        due += steps[index][0];
+        index += 1;
+      }
+      if (index < steps.length) { requestAnimationFrame(tick); }
+    }
+    requestAnimationFrame(tick);
+  }
+  function on(selector, handler) {
+    document.querySelectorAll(selector).forEach(function (button) {
+      button.addEventListener('click', function (event) {
+        event.stopPropagation();
+        event.preventDefault();
+        handler(button);
+      });
+    });
+  }
+  on('[data-maze-action="solve"]', function () { list.hidden = false; });
+  on('[data-maze-action="new"]', function () { current = (current + 1) % data.length; list.hidden = true; show(); });
+  on('[data-maze-search]', function (button) { list.hidden = true; play(button.getAttribute('data-maze-search')); });
+  show();
+})();
+</script>

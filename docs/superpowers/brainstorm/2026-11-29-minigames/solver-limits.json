@@ -7,36 +7,65 @@
     "median_steps_when_found": 124,
     "most_steps_when_found": 15532
   },
+  "flush_landings_on_an_empty_floor": {
+    "I": 21,
+    "J": 21,
+    "L": 21,
+    "O": 11,
+    "S": 0,
+    "T": 10,
+    "Z": 0
+  },
   "finishing_a_board": {
     "limit": 4000,
     "tries": 3,
     "6 pieces down": {
-      "boards": 40,
-      "finished_within_the_tries": 40,
-      "finished_on_the_first_try": 37,
-      "no_filling_exists": 0,
-      "gave_up": 0
-    },
-    "12 pieces down": {
-      "boards": 40,
+      "boards_drawn": 40,
+      "boards_holding_every_piece": 40,
       "finished_within_the_tries": 40,
       "finished_on_the_first_try": 38,
-      "no_filling_exists": 0,
-      "gave_up": 0
+      "search_exhausted": 0,
+      "passed_the_limit_on_every_try": 0,
+      "boards_on_which_a_row_cleared": 0,
+      "boards_on_which_every_piece_drawn_could_land_flush": 22,
+      "pieces_drawn": 273,
+      "pieces_drawn_with_no_flush_landing": 33
+    },
+    "12 pieces down": {
+      "boards_drawn": 40,
+      "boards_holding_every_piece": 40,
+      "finished_within_the_tries": 40,
+      "finished_on_the_first_try": 36,
+      "search_exhausted": 0,
+      "passed_the_limit_on_every_try": 0,
+      "boards_on_which_a_row_cleared": 8,
+      "boards_on_which_every_piece_drawn_could_land_flush": 17,
+      "pieces_drawn": 529,
+      "pieces_drawn_with_no_flush_landing": 49
     },
     "18 pieces down": {
-      "boards": 40,
-      "finished_within_the_tries": 33,
-      "finished_on_the_first_try": 32,
-      "no_filling_exists": 0,
-      "gave_up": 7
+      "boards_drawn": 40,
+      "boards_holding_every_piece": 40,
+      "finished_within_the_tries": 34,
+      "finished_on_the_first_try": 34,
+      "search_exhausted": 0,
+      "passed_the_limit_on_every_try": 6,
+      "boards_on_which_a_row_cleared": 11,
+      "boards_on_which_every_piece_drawn_could_land_flush": 10,
+      "pieces_drawn": 820,
+      "pieces_drawn_with_no_flush_landing": 100
     },
     "24 pieces down": {
-      "boards": 40,
-      "finished_within_the_tries": 21,
-      "finished_on_the_first_try": 21,
-      "no_filling_exists": 1,
-      "gave_up": 18
+      "boards_drawn": 40,
+      "boards_holding_every_piece": 40,
+      "finished_within_the_tries": 25,
+      "finished_on_the_first_try": 24,
+      "search_exhausted": 8,
+      "passed_the_limit_on_every_try": 7,
+      "boards_on_which_a_row_cleared": 19,
+      "boards_on_which_every_piece_drawn_could_land_flush": 2,
+      "pieces_drawn": 1181,
+      "pieces_drawn_with_no_flush_landing": 221
     }
   }
 }

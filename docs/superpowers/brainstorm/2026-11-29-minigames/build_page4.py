@@ -1,20 +1,38 @@
 """Builds minigames-page-4: two things to confirm (the maze's key bar, the shaded bricks), then the portal game.
 
-The portal chamber on this page is playable: its rules and its solver are the script at the bottom,
-so the numbers the page quotes about the solver are read from the page itself in a browser.
+The portal chamber on this page is playable: its rules and its solver are the script in
+`chamber_script.html`, so the numbers the page quotes about the solver are read from the page itself
+in a browser.
+
+Page 6 draws this page's chamber and boards from this module, so importing it writes nothing. Run it
+as `python3 build_page4.py [--publish]` with MINIGAMES_OUT set; the page's own styles and its maze
+demo are `portal_style.css` and `maze_demo_script.html` beside it.
 """
 
 import json
 import sys
+from collections.abc import Callable
 from pathlib import Path
+from typing import NamedTuple
 
 import build_page2 as maze_page
 import build_page3 as stack_page
-import falling_pieces as fp
+import folders
+from evidence_checks import require
+from perfect_maze import (
+    MILLISECONDS_A_SECOND,
+    PLAYER_CODE,
+    Change,
+    Maze,
+    Step,
+    dead_end_steps,
+    flood_steps,
+)
 
-SCRATCH = Path("/Users/zack/.hermes/cache/scratch/minigames-companion")
-SCREEN_DIR = SCRATCH / ".superpowers/brainstorm/43195-1795895881/content"
 PAGE_ID = "minigames-page-4"
+STYLE_FILE = Path(__file__).with_name("portal_style.css")
+MAZE_SCRIPT_FILE = Path(__file__).with_name("maze_demo_script.html")
+CHAMBER_SCRIPT_FILE = Path(__file__).with_name("chamber_script.html")
 
 MAZE_SEEDS = (326, 147, 190, 102, 188, 37)
 SHADES_IN_TURN = 4
@@ -22,6 +40,12 @@ FRAMES_A_SECOND = 30
 FALL_ROWS_A_SECOND_SQUARED = 40
 WALK_SQUARES_A_SECOND = 8
 FLING_KEEPS = 0.6
+# How long the run holds still, in frames: at the start (facing right, then looking down), after each portal, at the exit.
+OPENING_HOLD_FRAMES = 8
+PORTAL_HOLD_FRAMES = 10
+EXIT_HOLD_FRAMES = 4
+# The player is drawn in the square that holds their middle, half a square in from its edge.
+HALF_SQUARE = 0.5
 
 # Read from the playable chamber in a browser (see the check after the build). 0 means not read yet.
 SOLVER_MOVES = 5
@@ -30,34 +54,49 @@ SOLVER_POSITIONS = 680
 span = stack_page.span
 key_bar = stack_page.key_bar
 frame = stack_page.frame
+other = stack_page.other
+touching_pairs = stack_page.touching_pairs
+
+
+class ChamberError(Exception):
+    """A chamber drawing that lacks something the page needs from it."""
 
 
 # ---------- the maze: a numbered key bar, the list behind 1, and a new maze behind 2 ----------
 
 
-def maze_record(seed: int) -> dict:
-    maze = maze_page.Maze(*maze_page.MOCK_CELLS, seed)
-    walls = [[maze.index((row, column)), "mz-lit-wall"] for row in range(maze.rows) for column in range(maze.columns) if not maze.tiles[row][column]]
-    searches = {"fill": maze_page.dead_end_steps, "flood": maze_page.flood_steps, "walker": maze_page.walker_steps}
+def maze_record(seed: int) -> dict[str, object]:
+    """One of the demo's mazes: its walls and the player to start, and each search's steps as page 3's player reads them."""
+    maze = Maze(*maze_page.MOCK_CELLS, seed)
+    walls: list[list[int | str]] = [
+        [maze.index((row, column)), "mz-lit-wall"]
+        for row in range(maze.rows)
+        for column in range(maze.columns)
+        if not maze.is_open((row, column))
+    ]
+    searches = {"fill": dead_end_steps, "flood": flood_steps, "walker": maze_page.seeded_walker_steps}
     return {
-        "anims": {name: [[delay, stack_page.maze_changes(changes)] for delay, changes in search(maze)[0]] for name, search in searches.items()},
-        "initial": walls + [[maze.index(maze.start), "mz-player", "@ "]],
+        "anims": {
+            name: [[delay, stack_page.maze_changes(changes)] for delay, changes in search(maze).steps]
+            for name, search in searches.items()
+        },
+        "initial": walls + stack_page.maze_changes([[maze.index(maze.start), PLAYER_CODE]]),
     }
 
 
 MAZES = [maze_record(seed) for seed in MAZE_SEEDS]
 MAZE_ROWS, MAZE_COLUMNS = maze_page.MOCK.rows, maze_page.MOCK.columns
-assert len({json.dumps(record["initial"]) for record in MAZES}) == len(MAZES), "the six mazes must all differ"
+require(len({json.dumps(record["initial"]) for record in MAZES}) == len(MAZES), "the six mazes must all differ")
 
 
 def maze_demo() -> str:
-    title = span("t-title", "maze") + "   " + span("t-muted", "medium")
+    """A blank maze for the demo script to draw the six mazes on, with buttons standing in for the keys."""
     rows = "\n".join(
         "".join(f'<span data-i="{row * MAZE_COLUMNS + column}">  </span>' for column in range(MAZE_COLUMNS))
         for row in range(MAZE_ROWS)
     )
     board = frame(
-        f'<pre class="maze" data-maze-demo>{title}\n\n{rows}</pre>',
+        f'<pre class="maze" data-maze-demo>{maze_page.title_row("medium")}\n\n{rows}</pre>',
         key_bar([("←↑↓→", "move"), ("1", "solve"), ("2", "new maze"), ("3", "quit")]),
         "The buttons below stand in for the keys.",
     )
@@ -74,7 +113,8 @@ def maze_demo() -> str:
 # ---------- the falling blocks: bricks, in shades ----------
 
 
-def brick_well(owner: dict, shade_of) -> str:
+def brick_well(owner: stack_page.Owner, shade_of: Callable[[int], int | None]) -> str:
+    """A well of bricks, each piece in the shade given for its number."""
     rows = []
     for row in range(stack_page.WELL_HEIGHT - 1, -1, -1):
         cells = ""
@@ -85,29 +125,33 @@ def brick_well(owner: dict, shade_of) -> str:
     return f'<div class="field"><div class="well">{"".join(rows)}</div></div>'
 
 
-def touching_pairs_that_match(owner: dict, shade_of) -> int:
-    pairs = set()
-    for (row, column), number in owner.items():
-        for beside in ((row + 1, column), (row, column + 1)):
-            other = owner.get(beside)
-            if other is not None and other != number and shade_of(other) == shade_of(number):
-                pairs.add((min(number, other), max(number, other)))
-    return len(pairs)
+def touching_pairs_that_match(owner: stack_page.Owner, shade_of: Callable[[int], int | None]) -> int:
+    """How many pairs of touching pieces share a shade."""
+    return sum(1 for one, beside_number in touching_pairs(owner) if shade_of(one) == shade_of(beside_number))
+
+
+def in_turn(number: int) -> int:
+    """The shade a piece takes when shades are handed out in turn, as your own play does."""
+    return number % SHADES_IN_TURN
 
 
 MID = stack_page.MID_WITH_FALLING
 FULL = stack_page.FULL
-in_turn = lambda number: number % SHADES_IN_TURN  # noqa: E731
 MATCHES_MID = touching_pairs_that_match(MID, in_turn)
 MATCHES_FULL = touching_pairs_that_match(FULL, in_turn)
-never_touching_mid = stack_page.tones(MID)
-never_touching_full = stack_page.tones(FULL)
-assert touching_pairs_that_match(FULL, never_touching_full.get) == 0
-assert MATCHES_MID > 0, "the mock should show the cost: a touching pair that shares a shade"
+NEVER_TOUCHING_MID = stack_page.tones(MID)
+NEVER_TOUCHING_FULL = stack_page.tones(FULL)
+require(touching_pairs_that_match(FULL, NEVER_TOUCHING_FULL.get) == 0, "the solver's shades leave two touching pieces alike")
+require(MATCHES_MID > 0, "the mock should show the cost: a touching pair that shares a shade")
 
 
 def stack_frames(*, changes_on_landing: bool) -> str:
-    playing_shades = never_touching_mid.get if changes_on_landing else in_turn
+    """Question 2's pair of stills for one answer: your own play, and the board after the solve.
+
+    Args:
+        changes_on_landing: Each piece took its shade as it landed, rather than keeping the one it fell with.
+    """
+    playing_shades = NEVER_TOUCHING_MID.get if changes_on_landing else in_turn
     playing_caption = (
         "Your own play. Each piece took a new shade as it landed, so no two that touch match."
         if changes_on_landing
@@ -117,7 +161,7 @@ def stack_frames(*, changes_on_landing: bool) -> str:
         stack_page.title_html("stack", "medium") + brick_well(MID, playing_shades), stack_page.PLAY_KEYS, playing_caption
     )
     solved = frame(
-        stack_page.title_html("stack", "medium") + brick_well(FULL, never_touching_full.get),
+        stack_page.title_html("stack", "medium") + brick_well(FULL, NEVER_TOUCHING_FULL.get),
         stack_page.DONE_KEYS,
         "After the solve: the solver knew where every piece would land, so no two that touch match.",
     )
@@ -140,14 +184,22 @@ CHAMBER = [
     "###################",
 ]
 CHAMBER_WIDTH = len(CHAMBER[0])
-assert all(len(row) == CHAMBER_WIDTH for row in CHAMBER) and 2 * CHAMBER_WIDTH <= stack_page.NARROWEST_COLUMNS
+require(
+    all(len(row) == CHAMBER_WIDTH for row in CHAMBER) and maze_page.CELL_WIDTH * CHAMBER_WIDTH <= stack_page.NARROWEST_COLUMNS,
+    "the chamber's rows must be one width, and it must fit the terminal's narrowest window",
+)
 
 
 def find(mark: str) -> list[int]:
-    for y, row in enumerate(CHAMBER):
+    """Where a mark is in the chamber, as [column, row].
+
+    Raises:
+        ChamberError: The chamber has no such mark.
+    """
+    for row_number, row in enumerate(CHAMBER):
         if mark in row:
-            return [row.index(mark), y]
-    raise AssertionError(mark)
+            return [row.index(mark), row_number]
+    raise ChamberError(f"the chamber has no {mark}")
 
 
 START, EXIT = find("@"), find("E")
@@ -155,76 +207,99 @@ CHAMBER_DATA = {"exit": EXIT, "grid": [row.replace("@", " ").replace("E", " ") f
 
 
 def chamber_cells(stage: str = "") -> str:
+    """The chamber as blank squares, each holding its index, for a player to paint."""
     rows = []
-    for y, row in enumerate(CHAMBER):
-        cells = "".join(f'<span data-i="{y * CHAMBER_WIDTH + x}">  </span>' for x in range(CHAMBER_WIDTH))
+    for row_number in range(len(CHAMBER)):
+        cells = "".join(f'<span data-i="{row_number * CHAMBER_WIDTH + column}">  </span>' for column in range(CHAMBER_WIDTH))
         rows.append(f'<div class="row">{cells}</div>')
     stage_attribute = f' data-stage="{stage}"' if stage else ""
     return f'<div class="chamber"{stage_attribute}>{"".join(rows)}</div>'
 
 
-def chamber_initial() -> list:
-    changes = [
-        [y * CHAMBER_WIDTH + x, "mz-lit-wall"] for y, row in enumerate(CHAMBER) for x, mark in enumerate(row) if mark == "#"
+def chamber_initial() -> list[list[int | str]]:
+    """What the chamber starts as, in a player's changes: its walls lit, and the exit."""
+    changes: list[list[int | str]] = [
+        [row_number * CHAMBER_WIDTH + column, "mz-lit-wall"]
+        for row_number, row in enumerate(CHAMBER)
+        for column, mark in enumerate(row)
+        if mark == "#"
     ]
     return changes + [[EXIT[1] * CHAMBER_WIDTH + EXIT[0], "ex", ">>"]]
 
 
-def real_time_run() -> list:
-    """The same way out, moved by time and gravity and drawn in whichever square the player is over."""
-    frames: list[tuple[float, float, str]] = []
-    events: dict[int, list] = {}
-    x, y = float(START[0]), float(START[1])
+class Frame(NamedTuple):
+    """Where the player is in one frame of the run, in squares across and down, and how they are drawn."""
+
+    across: float
+    down: float
+    glyph: str
+
+
+def real_time_run() -> list[Step]:
+    """The same way out, moved by time and gravity and drawn in whichever square the player is over.
+
+    Raises:
+        CheckFailed: The fling out of the wall portal does not land on the exit's platform.
+    """
+    frames: list[Frame] = []
+    events: dict[int, Change] = {}
+    across, down = float(START[0]), float(START[1])
 
     def hold(count: int, glyph: str) -> None:
-        frames.extend([(x, y, glyph)] * count)
+        """Keep the player where they are for this many frames."""
+        frames.extend([Frame(across, down, glyph)] * count)
 
-    hold(8, "@>")
-    hold(8, "@v")
+    hold(OPENING_HOLD_FRAMES, "@>")
+    hold(OPENING_HOLD_FRAMES, "@v")
     events[len(frames)] = [(START[0] + 1) + (len(CHAMBER) - 1) * CHAMBER_WIDTH, "pa", "()"]
-    hold(10, "@>")
+    hold(PORTAL_HOLD_FRAMES, "@>")
     events[len(frames)] = [(CHAMBER_WIDTH - 1) + START[1] * CHAMBER_WIDTH, "pb", "[]"]
-    hold(10, "@>")
+    hold(PORTAL_HOLD_FRAMES, "@>")
     walk_frames = round(FRAMES_A_SECOND / WALK_SQUARES_A_SECOND)
     for step in range(1, walk_frames + 1):
-        frames.append((START[0] + step / walk_frames, y, "@>"))
-    x = START[0] + 1.0
+        frames.append(Frame(START[0] + step / walk_frames, down, "@>"))
+    across = START[0] + 1.0
     floor_row = len(CHAMBER) - 2
     tick = 0
     while True:
         tick += 1
         seconds = tick / FRAMES_A_SECOND
+        # Fallen from rest: half the acceleration times the time squared.
         fallen = 0.5 * FALL_ROWS_A_SECOND_SQUARED * seconds**2
-        if START[1] + fallen >= floor_row + 0.5:
+        if START[1] + fallen >= floor_row + HALF_SQUARE:
             break
-        frames.append((x, START[1] + fallen, "@>"))
+        frames.append(Frame(across, START[1] + fallen, "@>"))
     speed = FALL_ROWS_A_SECOND_SQUARED * seconds * FLING_KEEPS
     tick = 0
     while True:
         seconds = tick / FRAMES_A_SECOND
-        x = CHAMBER_WIDTH - 1.5 - speed * seconds
-        y = START[1] + 0.5 * FALL_ROWS_A_SECOND_SQUARED * seconds**2
-        if y >= EXIT[1]:
+        across = CHAMBER_WIDTH - 1 - HALF_SQUARE - speed * seconds
+        down = START[1] + 0.5 * FALL_ROWS_A_SECOND_SQUARED * seconds**2
+        if down >= EXIT[1]:
             break
-        frames.append((x, y, "<@"))
+        frames.append(Frame(across, down, "<@"))
         tick += 1
-    y = float(EXIT[1])
-    assert CHAMBER[EXIT[1] + 1][int(x)] == "#", "the fling must land on the platform"
-    while x > EXIT[0]:
-        frames.append((x, y, "<@"))
-        x -= WALK_SQUARES_A_SECOND / FRAMES_A_SECOND
-    hold(4, "<@")
-    frames[-4:] = [(float(EXIT[0]), y, "<@")] * 4
+    down = float(EXIT[1])
+    require(CHAMBER[EXIT[1] + 1][int(across)] == "#", "the fling must land on the platform")
+    while across > EXIT[0]:
+        frames.append(Frame(across, down, "<@"))
+        across -= WALK_SQUARES_A_SECOND / FRAMES_A_SECOND
+    hold(EXIT_HOLD_FRAMES, "<@")
+    frames[-EXIT_HOLD_FRAMES:] = [Frame(float(EXIT[0]), down, "<@")] * EXIT_HOLD_FRAMES
+    return steps_from_frames(frames, events)
 
+
+def steps_from_frames(frames: list[Frame], events: dict[int, Change]) -> list[Step]:
+    """The run as the page's steps: each frame moves the player's square, with the portal that opens in it, if any."""
     steps = []
     previous = None
-    for number, (at_x, at_y, glyph) in enumerate(frames):
-        index = int(at_y) * CHAMBER_WIDTH + int(at_x)
+    for number, (across, down, glyph) in enumerate(frames):
+        index = int(down) * CHAMBER_WIDTH + int(across)
         changes = [events[number]] if number in events else []
         if previous is not None and previous != index:
             changes.append([previous, ""])
         changes.append([index, "mz-player", glyph])
-        steps.append([round(1000 / FRAMES_A_SECOND), changes])
+        steps.append(Step(round(MILLISECONDS_A_SECOND / FRAMES_A_SECOND), changes))
         previous = index
     return steps
 
@@ -234,7 +309,7 @@ STAGES = {
     "chamber-live": {
         "anims": {"run": LIVE_STEPS},
         "auto": "run",
-        "blank": "  ",
+        "blank": stack_page.BLANK,
         "initial": chamber_initial() + [[START[1] * CHAMBER_WIDTH + START[0], "mz-player", "@>"]],
     }
 }
@@ -242,6 +317,7 @@ PORTAL_KEYS = key_bar([("←→", "walk"), ("↑↓", "look"), ("z x", "portals"
 
 
 def chamber_title() -> str:
+    """The line over the chamber."""
     return stack_page.title_html("chamber", "easy")
 
 
@@ -263,391 +339,74 @@ CUBE_ROOM = [
     "#  @  C      D  E #",
     "########BB#########",
 ]
+# The same room once the cube is on the button: the door has opened, and the player stands where it was.
+CUBE_ROOM_OPEN = [
+    "###################",
+    "#                 #",
+    "#                 #",
+    "#            #    #",
+    "#            #    #",
+    "#                 #",
+    "#       C   @   E #",
+    "########BB#########",
+]
+CUBE_ROOM_SQUARES = {
+    "#": '<span class="mz-lit-wall">  </span>',
+    "@": '<span class="mz-player">@&gt;</span>',
+    "B": '<span class="btn">__</span>',
+    "C": '<span class="cube">##</span>',
+    "D": '<span class="door">||</span>',
+    "E": '<span class="ex">&gt;&gt;</span>',
+}
 
 
-def cube_room(*, cube_on_button: bool) -> str:
-    rows = []
-    for y, row in enumerate(CUBE_ROOM):
-        cells = ""
-        for x, mark in enumerate(row):
-            if cube_on_button and mark == "C":
-                mark = " "
-            if cube_on_button and y == 6 and x in (8, 9):
-                mark = "C" if x == 8 else " "
-            if cube_on_button and mark == "D":
-                mark = " "
-            if cube_on_button and mark == "@":
-                mark = " "
-            if cube_on_button and y == 6 and x == 12:
-                mark = "@"
-            cells += {
-                "#": '<span class="mz-lit-wall">  </span>',
-                "@": '<span class="mz-player">@&gt;</span>',
-                "B": '<span class="btn">__</span>',
-                "C": '<span class="cube">##</span>',
-                "D": '<span class="door">||</span>',
-                "E": '<span class="ex">&gt;&gt;</span>',
-            }.get(mark, "<span>  </span>")
-        rows.append(f'<div class="row">{cells}</div>')
-    return f'<div class="chamber">{"".join(rows)}</div>'
+def cube_room(rows: list[str]) -> str:
+    """A room with a cube, a floor button and a door, drawn square by square from its rows."""
+    drawn = []
+    for row in rows:
+        cells = "".join(CUBE_ROOM_SQUARES.get(mark, "<span>  </span>") for mark in row)
+        drawn.append(f'<div class="row">{cells}</div>')
+    return f'<div class="chamber">{"".join(drawn)}</div>'
 
 
 CUBE_FRAMES = (
     '<div class="storyboard">'
-    + frame(chamber_title() + cube_room(cube_on_button=False), PORTAL_KEYS, "A cube, a floor button and a shut door between you and the exit.")
-    + frame(chamber_title() + cube_room(cube_on_button=True), PORTAL_KEYS, "Push the cube on to the button and the door opens.")
+    + frame(chamber_title() + cube_room(CUBE_ROOM), PORTAL_KEYS, "A cube, a floor button and a shut door between you and the exit.")
+    + frame(chamber_title() + cube_room(CUBE_ROOM_OPEN), PORTAL_KEYS, "Push the cube on to the button and the door opens.")
     + "</div>"
 )
 
-EXTRA_STYLE = """
-<style>
-.term .chamber { display: inline-block; outline: none; }
-.term .chamber:focus { outline: 1px dashed #b3ffb3; outline-offset: 4px; }
-.term .chamber .row { height: 13px; white-space: pre; text-align: left; }
-.term .chamber .row span { display: inline-block; height: 13px; vertical-align: top; }
-.pc.tone0 { background: #07a007; } .pc.tone1 { background: #00ff00; } .pc.tone2 { background: #b3ffb3; } .pc.tone3 { background: #a3c2a3; }
-.pa { background: #00ff00; color: #000000; font-weight: 700; }
-.pb { background: #b3ffb3; color: #000000; font-weight: 700; }
-.ex { color: #00ff00; font-weight: 700; }
-.btn { background: #07a007; color: #b3ffb3; }
-.cube { background: #a3c2a3; color: #121212; }
-.door { color: #00ff00; }
-.list-label { font-size: 0.8rem; color: var(--text-secondary); align-self: center; }
-[hidden] { display: none !important; }
-</style>
-"""
 
-MAZE_SCRIPT = """
-<script type="application/json" id="maze-demo-data">MAZEDATA</script>
-<script>
-(function () {
-  var data = JSON.parse(document.getElementById('maze-demo-data').textContent);
-  var root = document.querySelector('[data-maze-demo]');
-  if (!root) { return; }
-  var cells = {};
-  root.querySelectorAll('[data-i]').forEach(function (cell) { cells[cell.getAttribute('data-i')] = cell; });
-  var list = document.querySelector('[data-maze-list]');
-  var current = 0;
-  var run = 0;
-  function paint(change) {
-    var cell = cells[change[0]];
-    cell.className = change[1];
-    cell.textContent = change.length > 2 ? change[2] : '  ';
-  }
-  function show() {
-    run += 1;
-    Object.keys(cells).forEach(function (key) { cells[key].className = ''; cells[key].textContent = '  '; });
-    data[current].initial.forEach(paint);
-  }
-  function play(name) {
-    show();
-    var mine = run;
-    var steps = data[current].anims[name];
-    var index = 0;
-    var due = 0;
-    var began = null;
-    function tick(now) {
-      if (mine !== run) { return; }
-      if (began === null) { began = now + 300; }
-      while (index < steps.length && due <= now - began) {
-        steps[index][1].forEach(paint);
-        due += steps[index][0];
-        index += 1;
-      }
-      if (index < steps.length) { requestAnimationFrame(tick); }
-    }
-    requestAnimationFrame(tick);
-  }
-  function on(selector, handler) {
-    document.querySelectorAll(selector).forEach(function (button) {
-      button.addEventListener('click', function (event) {
-        event.stopPropagation();
-        event.preventDefault();
-        handler(button);
-      });
-    });
-  }
-  on('[data-maze-action="solve"]', function () { list.hidden = false; });
-  on('[data-maze-action="new"]', function () { current = (current + 1) % data.length; list.hidden = true; show(); });
-  on('[data-maze-search]', function (button) { list.hidden = true; play(button.getAttribute('data-maze-search')); });
-  show();
-})();
-</script>
-""".replace("MAZEDATA", json.dumps(MAZES, separators=(",", ":")))
+# ---------- the page ----------
 
-CHAMBER_SCRIPT = """
-<script type="application/json" id="chamber-data">CHAMBERDATA</script>
-<script>
-(function () {
-  var data = JSON.parse(document.getElementById('chamber-data').textContent);
-  var root = document.querySelector('[data-chamber="play"]');
-  if (!root) { return; }
-  var status = document.querySelector('[data-chamber-status]');
-  var grid = data.grid;
-  var HEIGHT = grid.length;
-  var WIDTH = grid[0].length;
-  var STEP_MILLISECONDS = 45;
-  var BETWEEN_MOVES_MILLISECONDS = 260;
-  var MOST_PASSES = 12;
-  var MOST_POSITIONS = 400000;
-  var ACTIONS = ['L', 'R', 'af', 'au', 'ad', 'bf', 'bu', 'bd'];
-  var cells = [];
-  var x;
-  var y;
-  var row;
-  var cell;
-  for (y = 0; y < HEIGHT; y += 1) {
-    row = document.createElement('div');
-    row.className = 'row';
-    cells.push([]);
-    for (x = 0; x < WIDTH; x += 1) {
-      cell = document.createElement('span');
-      cell.textContent = '  ';
-      row.appendChild(cell);
-      cells[y].push(cell);
-    }
-    root.appendChild(row);
-  }
-  function isWall(atX, atY) {
-    return atX < 0 || atY < 0 || atX >= WIDTH || atY >= HEIGHT || grid[atY].charAt(atX) === '#';
-  }
-  function fresh() {
-    return { x: data.start[0], y: data.start[1], face: 1, aim: 'f', a: null, b: null, won: false };
-  }
-  function copy(s) {
-    return { x: s.x, y: s.y, face: s.face, aim: s.aim, a: s.a, b: s.b, won: s.won };
-  }
-  // A portal is [wall x, wall y, x of the way it faces, y of the way it faces].
-  function same(p, q) {
-    return !!p && !!q && p[0] === q[0] && p[1] === q[1] && p[2] === q[2] && p[3] === q[3];
-  }
-  function otherSide(s, wallX, wallY, faceX, faceY) {
-    var face = [wallX, wallY, faceX, faceY];
-    if (same(s.a, face)) { return s.b; }
-    if (same(s.b, face)) { return s.a; }
-    return null;
-  }
-  // Gravity, floors that are portals, and the fling: you fly as far as you fell.
-  function settle(s, trail) {
-    var passes = 0;
-    var fallen = 0;
-    var out;
-    var speed;
-    var flown;
-    while (passes < MOST_PASSES) {
-      while (!isWall(s.x, s.y + 1)) { s.y += 1; fallen += 1; trail.push([s.x, s.y]); }
-      out = otherSide(s, s.x, s.y + 1, 0, -1);
-      if (!out) { break; }
-      speed = Math.max(fallen, 1);
-      s.x = out[0] + out[2];
-      s.y = out[1] + out[3];
-      trail.push([s.x, s.y]);
-      if (out[2] !== 0) { s.face = out[2]; }
-      fallen = 0;
-      if (out[3] === 1) {
-        fallen = speed;
-      } else {
-        for (flown = 1; flown < speed; flown += 1) {
-          if (isWall(s.x + out[2], s.y + out[3])) { break; }
-          s.x += out[2];
-          s.y += out[3];
-          trail.push([s.x, s.y]);
-        }
-        if (out[3] === -1 && !isWall(s.x + s.face, s.y)) { s.x += s.face; trail.push([s.x, s.y]); }
-      }
-      passes += 1;
-    }
-    s.won = s.x === data.exit[0] && s.y === data.exit[1];
-  }
-  function walk(from, direction, trail) {
-    var s = copy(from);
-    var toX = s.x + direction;
-    var out;
-    s.face = direction;
-    s.aim = 'f';
-    if (!isWall(toX, s.y)) {
-      s.x = toX;
-    } else {
-      out = otherSide(s, toX, s.y, -direction, 0);
-      if (out) {
-        s.x = out[0] + out[2];
-        s.y = out[1] + out[3];
-        if (out[2] !== 0) { s.face = out[2]; }
-      } else if (!isWall(toX, s.y - 1) && !isWall(s.x, s.y - 1)) {
-        s.x = toX;
-        s.y -= 1;
-      } else {
-        return s;
-      }
-    }
-    trail.push([s.x, s.y]);
-    settle(s, trail);
-    return s;
-  }
-  // Up is the ceiling over you. Down is the floor just ahead, however far down, or under you at a wall.
-  function fire(from, which, aim, trail) {
-    var s = copy(from);
-    var stepX = s.face;
-    var stepY = 0;
-    var atX = s.x;
-    var atY = s.y;
-    var shot;
-    if (aim === 'u') { stepX = 0; stepY = -1; }
-    if (aim === 'd') { stepX = 0; stepY = 1; if (!isWall(s.x + s.face, s.y)) { atX = s.x + s.face; } }
-    while (!isWall(atX + stepX, atY + stepY)) { atX += stepX; atY += stepY; }
-    shot = [atX + stepX, atY + stepY, -stepX, -stepY];
-    s.aim = 'f';
-    if (same(which === 'a' ? s.b : s.a, shot)) { return s; }
-    s[which] = shot;
-    settle(s, trail);
-    return s;
-  }
-  function act(s, action, trail) {
-    if (action === 'L') { return walk(s, -1, trail); }
-    if (action === 'R') { return walk(s, 1, trail); }
-    return fire(s, action.charAt(0), action.charAt(1), trail);
-  }
-  function keyOf(s) {
-    return [s.x, s.y, s.face, s.a ? s.a.join('.') : '-', s.b ? s.b.join('.') : '-'].join('|');
-  }
-  // Breadth first over every position the chamber can be in, so the first way out found is a shortest one.
-  function solve(from) {
-    var queue = [from];
-    var cameFrom = {};
-    var head = 0;
-    var s;
-    var next;
-    var nextKey;
-    var moves;
-    var at;
-    var i;
-    cameFrom[keyOf(from)] = null;
-    while (head < queue.length && head < MOST_POSITIONS) {
-      s = queue[head];
-      head += 1;
-      if (s.won) {
-        moves = [];
-        at = keyOf(s);
-        while (cameFrom[at]) { moves.unshift(cameFrom[at][1]); at = cameFrom[at][0]; }
-        return { moves: moves, positions: head };
-      }
-      for (i = 0; i < ACTIONS.length; i += 1) {
-        next = act(s, ACTIONS[i], []);
-        nextKey = keyOf(next);
-        if (!(nextKey in cameFrom)) { cameFrom[nextKey] = [keyOf(s), ACTIONS[i]]; queue.push(next); }
-      }
-    }
-    return null;
-  }
-  var state = fresh();
-  var busy = false;
-  var run = 0;
-  function glyph(s) {
-    if (s.aim === 'u') { return '@^'; }
-    if (s.aim === 'd') { return '@v'; }
-    return s.face > 0 ? '@>' : '<@';
-  }
-  function draw(s, at) {
-    var px = at ? at[0] : s.x;
-    var py = at ? at[1] : s.y;
-    for (y = 0; y < HEIGHT; y += 1) {
-      for (x = 0; x < WIDTH; x += 1) {
-        cells[y][x].textContent = '  ';
-        cells[y][x].className = isWall(x, y) ? 'mz-lit-wall' : '';
-      }
-    }
-    cells[data.exit[1]][data.exit[0]].className = 'ex';
-    cells[data.exit[1]][data.exit[0]].textContent = '>>';
-    if (s.a) { cells[s.a[1]][s.a[0]].className = 'pa'; cells[s.a[1]][s.a[0]].textContent = '()'; }
-    if (s.b) { cells[s.b[1]][s.b[0]].className = 'pb'; cells[s.b[1]][s.b[0]].textContent = '[]'; }
-    cells[py][px].className = 'mz-player';
-    cells[py][px].textContent = glyph(s);
-  }
-  function say(text) { if (status) { status.textContent = text; } }
-  function perform(action, done) {
-    var trail = [];
-    var next = act(state, action, trail);
-    var mine = run;
-    var index = 0;
-    busy = true;
-    function stepOn() {
-      if (mine !== run) { return; }
-      if (index < trail.length) {
-        draw(next, trail[index]);
-        index += 1;
-        setTimeout(stepOn, STEP_MILLISECONDS);
-        return;
-      }
-      state = next;
-      draw(state, null);
-      busy = false;
-      if (state.won) { say('Out. Press 2 to start the chamber again.'); }
-      if (done) { done(); }
-    }
-    stepOn();
-  }
-  function restart() {
-    run += 1;
-    busy = false;
-    state = fresh();
-    draw(state, null);
-    say('Left and right walk. Up and down look. z and x fire the two portals the way you are looking.');
-  }
-  function runSolve() {
-    var found;
-    var index = 0;
-    if (busy) { return; }
-    if (state.won) { restart(); }
-    found = solve(state);
-    if (!found) { say('The search found no way out from here.'); return; }
-    say('Shortest way out: ' + found.moves.length + ' moves, found after looking at ' + found.positions + ' positions.');
-    function nextMove() {
-      if (index >= found.moves.length) { return; }
-      var move = found.moves[index];
-      index += 1;
-      perform(move, function () { setTimeout(nextMove, BETWEEN_MOVES_MILLISECONDS); });
-    }
-    nextMove();
-  }
-  root.addEventListener('keydown', function (event) {
-    var name = event.key;
-    var handled = true;
-    if (name === 'ArrowLeft') { if (!busy && !state.won) { perform('L'); } }
-    else if (name === 'ArrowRight') { if (!busy && !state.won) { perform('R'); } }
-    else if (name === 'ArrowUp') { if (!busy) { state.aim = state.aim === 'u' ? 'f' : 'u'; draw(state, null); } }
-    else if (name === 'ArrowDown') { if (!busy) { state.aim = state.aim === 'd' ? 'f' : 'd'; draw(state, null); } }
-    else if (name === 'z' || name === 'Z') { if (!busy && !state.won) { perform('a' + state.aim); } }
-    else if (name === 'x' || name === 'X') { if (!busy && !state.won) { perform('b' + state.aim); } }
-    else if (name === '1') { runSolve(); }
-    else if (name === '2') { restart(); }
-    else { handled = false; }
-    if (handled) { event.preventDefault(); event.stopPropagation(); }
-  });
-  root.addEventListener('click', function (event) { event.stopPropagation(); root.focus(); });
-  function on(selector, handler) {
-    document.querySelectorAll(selector).forEach(function (button) {
-      button.addEventListener('click', function (event) { event.stopPropagation(); event.preventDefault(); handler(); });
-    });
-  }
-  on('[data-chamber-action="solve"]', runSolve);
-  on('[data-chamber-action="restart"]', restart);
-  window.minigamesChamber = { solveFromStart: function () { return solve(fresh()); } };
-  restart();
-})();
-</script>
-""".replace("CHAMBERDATA", json.dumps(CHAMBER_DATA, separators=(",", ":")))
 
-STAGE_PLAYER = stack_page.PLAYER_SCRIPT.split("</script>", 1)[1]
-STAGE_SCRIPT = f'\n<script type="application/json" id="stage-data">{json.dumps(STAGES, separators=(",", ":"))}</script>' + STAGE_PLAYER
+def extra_style() -> str:
+    """The styles this page adds to page 3's: the chamber, the portals, the cube and its button. Page 6 uses them too."""
+    return maze_page.style_block(STYLE_FILE.read_text(encoding="utf-8"))
 
-other = stack_page.other
+
+def maze_script() -> str:
+    """The script that steps through the six mazes and plays a search on the one shown, with their data."""
+    data = json.dumps(MAZES, separators=maze_page.COMPACT_JSON)
+    return MAZE_SCRIPT_FILE.read_text(encoding="utf-8").replace("MAZEDATA", data)
+
+
+def chamber_script() -> str:
+    """The playable chamber's rules, solver and drawing, with the chamber's data."""
+    data = json.dumps(CHAMBER_DATA, separators=maze_page.COMPACT_JSON)
+    return CHAMBER_SCRIPT_FILE.read_text(encoding="utf-8").replace("CHAMBERDATA", data)
+
+
 SOLVER_LINE = (
     f"In the chamber below, the search looks at {SOLVER_POSITIONS:,} positions and finds a way out in {SOLVER_MOVES} moves; I read both numbers off this page in a browser."
     if SOLVER_MOVES
     else "The chamber below runs that search when you press solve."
 )
 
-page = f"""
+
+def page_body() -> str:
+    """The page's questions and mockups, after its styles."""
+    return f"""
 <h2>Two things to confirm, then the portal game</h2>
 <p class="subtitle">The maze's key bar and the shaded bricks, as I read your notes on page 3. Then four questions on the third game, with a chamber you can play.</p>
 
@@ -810,21 +569,45 @@ page = f"""
     {other("q6")}
   </div>
 </section>
-{STAGE_SCRIPT}
-{MAZE_SCRIPT}
-{CHAMBER_SCRIPT}
+{stack_page.stage_data_script(STAGES)}{stack_page.stage_player()}
+{maze_script()}
+{chamber_script()}
 <link rel="stylesheet" href="/files/decision-page-kit.css">
 <script src="/files/decision-page-kit.js" data-page-id="{PAGE_ID}"></script>
 """
 
-fragment = stack_page.STYLE + EXTRA_STYLE + page
-assert "$" not in fragment, "a dollar sign in the fragment is rewritten by the server"
-(SCRATCH / f"{PAGE_ID}.html").write_text(fragment, encoding="utf-8")
-(SCRATCH / f"{PAGE_ID}-preview.html").write_text(stack_page.PREVIEW_HEAD + fragment, encoding="utf-8")
-if "--go" in sys.argv:
-    assert SOLVER_MOVES and SOLVER_POSITIONS, "read the solver's numbers off the preview first"
-    (SCREEN_DIR / f"{PAGE_ID}.html").write_text(fragment, encoding="utf-8")
-    print("pushed to", SCREEN_DIR / f"{PAGE_ID}.html")
-print("page 4 bytes", len(fragment))
-print("touching pairs that share a shade, shades in turn: mid-game", MATCHES_MID, "full board", MATCHES_FULL)
-print("real-time run:", len(LIVE_STEPS), "frames,", round(len(LIVE_STEPS) / FRAMES_A_SECOND, 1), "seconds")
+
+def fragment() -> str:
+    """The page as the companion serves it: page 3's styles, this page's, then its body.
+
+    Raises:
+        CheckFailed: The page holds a dollar sign, which the companion's server would rewrite.
+    """
+    text = stack_page.style() + extra_style() + page_body()
+    require("$" not in text, "a dollar sign in the fragment is rewritten by the server")
+    return text
+
+
+def main(arguments: list[str]) -> None:
+    """Write page 4 and its preview into the output folder, publish it when asked, and print what it measured.
+
+    Args:
+        arguments: The command line after the script's name: nothing, or the publish flag.
+
+    Raises:
+        CheckFailed: Asked to publish before the solver's numbers were read off the preview.
+    """
+    publish = folders.publish_requested(arguments)
+    page = fragment()
+    folders.write_page(PAGE_ID, page, preview_head=stack_page.PREVIEW_HEAD)
+    if publish:
+        require(SOLVER_MOVES > 0 and SOLVER_POSITIONS > 0, "read the solver's numbers off the preview first")
+        print(f"published to {folders.publish_page(PAGE_ID, page)}")
+    run_seconds = round(len(LIVE_STEPS) / FRAMES_A_SECOND, 1)
+    print(f"page 4 bytes {len(page)}")
+    print(f"touching pairs that share a shade, shades in turn: mid-game {MATCHES_MID} full board {MATCHES_FULL}")
+    print(f"real-time run: {len(LIVE_STEPS)} frames, {run_seconds} seconds")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])

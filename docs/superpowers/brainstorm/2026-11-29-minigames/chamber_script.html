@@ -1,0 +1,260 @@
+
+<script type="application/json" id="chamber-data">CHAMBERDATA</script>
+<script>
+(function () {
+  var data = JSON.parse(document.getElementById('chamber-data').textContent);
+  var root = document.querySelector('[data-chamber="play"]');
+  if (!root) { return; }
+  var status = document.querySelector('[data-chamber-status]');
+  var grid = data.grid;
+  var HEIGHT = grid.length;
+  var WIDTH = grid[0].length;
+  var STEP_MILLISECONDS = 45;
+  var BETWEEN_MOVES_MILLISECONDS = 260;
+  var MOST_PASSES = 12;
+  var MOST_POSITIONS = 400000;
+  var ACTIONS = ['L', 'R', 'af', 'au', 'ad', 'bf', 'bu', 'bd'];
+  var cells = [];
+  var x;
+  var y;
+  var row;
+  var cell;
+  for (y = 0; y < HEIGHT; y += 1) {
+    row = document.createElement('div');
+    row.className = 'row';
+    cells.push([]);
+    for (x = 0; x < WIDTH; x += 1) {
+      cell = document.createElement('span');
+      cell.textContent = '  ';
+      row.appendChild(cell);
+      cells[y].push(cell);
+    }
+    root.appendChild(row);
+  }
+  function isWall(atX, atY) {
+    return atX < 0 || atY < 0 || atX >= WIDTH || atY >= HEIGHT || grid[atY].charAt(atX) === '#';
+  }
+  function fresh() {
+    return { x: data.start[0], y: data.start[1], face: 1, aim: 'f', a: null, b: null, won: false };
+  }
+  function copy(s) {
+    return { x: s.x, y: s.y, face: s.face, aim: s.aim, a: s.a, b: s.b, won: s.won };
+  }
+  // A portal is [wall x, wall y, x of the way it faces, y of the way it faces].
+  function same(p, q) {
+    return !!p && !!q && p[0] === q[0] && p[1] === q[1] && p[2] === q[2] && p[3] === q[3];
+  }
+  function otherSide(s, wallX, wallY, faceX, faceY) {
+    var face = [wallX, wallY, faceX, faceY];
+    if (same(s.a, face)) { return s.b; }
+    if (same(s.b, face)) { return s.a; }
+    return null;
+  }
+  // Gravity, floors that are portals, and the fling: you fly as far as you fell.
+  function settle(s, trail) {
+    var passes = 0;
+    var fallen = 0;
+    var out;
+    var speed;
+    var flown;
+    while (passes < MOST_PASSES) {
+      while (!isWall(s.x, s.y + 1)) { s.y += 1; fallen += 1; trail.push([s.x, s.y]); }
+      out = otherSide(s, s.x, s.y + 1, 0, -1);
+      if (!out) { break; }
+      speed = Math.max(fallen, 1);
+      s.x = out[0] + out[2];
+      s.y = out[1] + out[3];
+      trail.push([s.x, s.y]);
+      if (out[2] !== 0) { s.face = out[2]; }
+      fallen = 0;
+      if (out[3] === 1) {
+        fallen = speed;
+      } else {
+        for (flown = 1; flown < speed; flown += 1) {
+          if (isWall(s.x + out[2], s.y + out[3])) { break; }
+          s.x += out[2];
+          s.y += out[3];
+          trail.push([s.x, s.y]);
+        }
+        if (out[3] === -1 && !isWall(s.x + s.face, s.y)) { s.x += s.face; trail.push([s.x, s.y]); }
+      }
+      passes += 1;
+    }
+    s.won = s.x === data.exit[0] && s.y === data.exit[1];
+  }
+  function walk(from, direction, trail) {
+    var s = copy(from);
+    var toX = s.x + direction;
+    var out;
+    s.face = direction;
+    s.aim = 'f';
+    if (!isWall(toX, s.y)) {
+      s.x = toX;
+    } else {
+      out = otherSide(s, toX, s.y, -direction, 0);
+      if (out) {
+        s.x = out[0] + out[2];
+        s.y = out[1] + out[3];
+        if (out[2] !== 0) { s.face = out[2]; }
+      } else if (!isWall(toX, s.y - 1) && !isWall(s.x, s.y - 1)) {
+        s.x = toX;
+        s.y -= 1;
+      } else {
+        return s;
+      }
+    }
+    trail.push([s.x, s.y]);
+    settle(s, trail);
+    return s;
+  }
+  // Up is the ceiling over you. Down is the floor just ahead, however far down, or under you at a wall.
+  function fire(from, which, aim, trail) {
+    var s = copy(from);
+    var stepX = s.face;
+    var stepY = 0;
+    var atX = s.x;
+    var atY = s.y;
+    var shot;
+    if (aim === 'u') { stepX = 0; stepY = -1; }
+    if (aim === 'd') { stepX = 0; stepY = 1; if (!isWall(s.x + s.face, s.y)) { atX = s.x + s.face; } }
+    while (!isWall(atX + stepX, atY + stepY)) { atX += stepX; atY += stepY; }
+    shot = [atX + stepX, atY + stepY, -stepX, -stepY];
+    s.aim = 'f';
+    if (same(which === 'a' ? s.b : s.a, shot)) { return s; }
+    s[which] = shot;
+    settle(s, trail);
+    return s;
+  }
+  function act(s, action, trail) {
+    if (action === 'L') { return walk(s, -1, trail); }
+    if (action === 'R') { return walk(s, 1, trail); }
+    return fire(s, action.charAt(0), action.charAt(1), trail);
+  }
+  function keyOf(s) {
+    return [s.x, s.y, s.face, s.a ? s.a.join('.') : '-', s.b ? s.b.join('.') : '-'].join('|');
+  }
+  // Breadth first over every position the chamber can be in, so the first way out found is a shortest one.
+  function solve(from) {
+    var queue = [from];
+    var cameFrom = {};
+    var head = 0;
+    var s;
+    var next;
+    var nextKey;
+    var moves;
+    var at;
+    var i;
+    cameFrom[keyOf(from)] = null;
+    while (head < queue.length && head < MOST_POSITIONS) {
+      s = queue[head];
+      head += 1;
+      if (s.won) {
+        moves = [];
+        at = keyOf(s);
+        while (cameFrom[at]) { moves.unshift(cameFrom[at][1]); at = cameFrom[at][0]; }
+        return { moves: moves, positions: head };
+      }
+      for (i = 0; i < ACTIONS.length; i += 1) {
+        next = act(s, ACTIONS[i], []);
+        nextKey = keyOf(next);
+        if (!(nextKey in cameFrom)) { cameFrom[nextKey] = [keyOf(s), ACTIONS[i]]; queue.push(next); }
+      }
+    }
+    return null;
+  }
+  var state = fresh();
+  var busy = false;
+  var run = 0;
+  function glyph(s) {
+    if (s.aim === 'u') { return '@^'; }
+    if (s.aim === 'd') { return '@v'; }
+    return s.face > 0 ? '@>' : '<@';
+  }
+  function draw(s, at) {
+    var px = at ? at[0] : s.x;
+    var py = at ? at[1] : s.y;
+    for (y = 0; y < HEIGHT; y += 1) {
+      for (x = 0; x < WIDTH; x += 1) {
+        cells[y][x].textContent = '  ';
+        cells[y][x].className = isWall(x, y) ? 'mz-lit-wall' : '';
+      }
+    }
+    cells[data.exit[1]][data.exit[0]].className = 'ex';
+    cells[data.exit[1]][data.exit[0]].textContent = '>>';
+    if (s.a) { cells[s.a[1]][s.a[0]].className = 'pa'; cells[s.a[1]][s.a[0]].textContent = '()'; }
+    if (s.b) { cells[s.b[1]][s.b[0]].className = 'pb'; cells[s.b[1]][s.b[0]].textContent = '[]'; }
+    cells[py][px].className = 'mz-player';
+    cells[py][px].textContent = glyph(s);
+  }
+  function say(text) { if (status) { status.textContent = text; } }
+  function perform(action, done) {
+    var trail = [];
+    var next = act(state, action, trail);
+    var mine = run;
+    var index = 0;
+    busy = true;
+    function stepOn() {
+      if (mine !== run) { return; }
+      if (index < trail.length) {
+        draw(next, trail[index]);
+        index += 1;
+        setTimeout(stepOn, STEP_MILLISECONDS);
+        return;
+      }
+      state = next;
+      draw(state, null);
+      busy = false;
+      if (state.won) { say('Out. Press 2 to start the chamber again.'); }
+      if (done) { done(); }
+    }
+    stepOn();
+  }
+  function restart() {
+    run += 1;
+    busy = false;
+    state = fresh();
+    draw(state, null);
+    say('Left and right walk. Up and down look. z and x fire the two portals the way you are looking.');
+  }
+  function runSolve() {
+    var found;
+    var index = 0;
+    if (busy) { return; }
+    if (state.won) { restart(); }
+    found = solve(state);
+    if (!found) { say('The search found no way out from here.'); return; }
+    say('Shortest way out: ' + found.moves.length + ' moves, found after looking at ' + found.positions + ' positions.');
+    function nextMove() {
+      if (index >= found.moves.length) { return; }
+      var move = found.moves[index];
+      index += 1;
+      perform(move, function () { setTimeout(nextMove, BETWEEN_MOVES_MILLISECONDS); });
+    }
+    nextMove();
+  }
+  root.addEventListener('keydown', function (event) {
+    var name = event.key;
+    var handled = true;
+    if (name === 'ArrowLeft') { if (!busy && !state.won) { perform('L'); } }
+    else if (name === 'ArrowRight') { if (!busy && !state.won) { perform('R'); } }
+    else if (name === 'ArrowUp') { if (!busy) { state.aim = state.aim === 'u' ? 'f' : 'u'; draw(state, null); } }
+    else if (name === 'ArrowDown') { if (!busy) { state.aim = state.aim === 'd' ? 'f' : 'd'; draw(state, null); } }
+    else if (name === 'z' || name === 'Z') { if (!busy && !state.won) { perform('a' + state.aim); } }
+    else if (name === 'x' || name === 'X') { if (!busy && !state.won) { perform('b' + state.aim); } }
+    else if (name === '1') { runSolve(); }
+    else if (name === '2') { restart(); }
+    else { handled = false; }
+    if (handled) { event.preventDefault(); event.stopPropagation(); }
+  });
+  root.addEventListener('click', function (event) { event.stopPropagation(); root.focus(); });
+  function on(selector, handler) {
+    document.querySelectorAll(selector).forEach(function (button) {
+      button.addEventListener('click', function (event) { event.stopPropagation(); event.preventDefault(); handler(); });
+    });
+  }
+  on('[data-chamber-action="solve"]', runSolve);
+  on('[data-chamber-action="restart"]', restart);
+  window.minigamesChamber = { solveFromStart: function () { return solve(fresh()); } };
+  restart();
+})();
+</script>

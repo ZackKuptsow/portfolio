@@ -2,6 +2,11 @@
 
 Mockups are drawn in the site's own font file. The line and block characters come from a second
 file cut from JetBrains' own release, because the committed file holds none of them.
+
+The maze and its three searches are in `perfect_maze.py`; this module draws them, and pages 3, 4
+and 6 take its looks and stills, so importing it computes them and writes nothing. Run it as
+`python3 build_page2.py [--publish]` with MINIGAMES_OUT set; the page's styles and its player are
+`maze_style.css` and `maze_player.html` beside it.
 """
 
 import base64
@@ -10,138 +15,147 @@ import json
 import math
 import random
 import sys
-from collections import deque
+from dataclasses import dataclass
+from fractions import Fraction
 from pathlib import Path
+from typing import NamedTuple
 
-SCRATCH = Path("/Users/zack/.hermes/cache/scratch/minigames-companion")
-SCREEN_DIR = SCRATCH / ".superpowers/brainstorm/13628-1795806080/content"
-FONT_PATH = Path("/Users/zack/Projects/portfolio/projects/resume/app/fonts/jetbrains-mono/latin.woff2")
-EXTRA_FONT_PATH = SCRATCH / "jbm-lines-blocks.woff2"
+import folders
+from evidence_checks import require
+from perfect_maze import (
+    FILL_CODE,
+    HEAD_CODE,
+    MILLISECONDS_A_SECOND,
+    MOCK_CELLS,
+    MOCK_SEED,
+    PATH_CODE,
+    PLAYER_CODE,
+    SEEN_CODE,
+    Maze,
+    SearchRun,
+    Tile,
+    dead_end_steps,
+    flood_steps,
+    walker_seed,
+    walker_steps,
+)
+
 PAGE_ID = "minigames-page-2"
+STYLE_FILE = Path(__file__).with_name("maze_style.css")
+PLAYER_FILE = Path(__file__).with_name("maze_player.html")
 
-# Measured on the live site (screen-measurements.json in the research folder).
+# Measured on the live site (screen-measurements.json in this folder).
 SCREEN_COLUMNS = 95
 SCREEN_ROWS = 35
 NARROWEST_COLUMNS = 38
+DOUBLE_TEXT_COLUMNS = 72
+DOUBLE_TEXT_ROWS = 15
 CHARACTER_PIXELS = 8.41
 ROW_PIXELS = 18.89
 WIDE_MARGIN_PIXELS = 66
 CHROME_PIXELS = 129
 TITLE_ROWS = 2
+# The window sizes the page quotes are rounded up to the next ten pixels.
+WINDOW_ROUNDING_PIXELS = 10
 
 LEVELS = {"easy": (9, 5), "medium": (16, 8), "hard": (22, 13)}
-MOCK_CELLS = (14, 6)
-MOCK_SEED = 326
-# The walker takes a turn at random, so the mockup is not steered towards the exit.
-WALKER_SEED = 326 * 31 + 5
+WALKER_SEED = walker_seed(MOCK_SEED)
 LEVEL_SEED = 11
+# In the stills you stand a quarter of the way along the way out; the fogged level has walked a third of it.
+PLAYER_ALONG_PATH = Fraction(1, 4)
+FOG_WALKED_ALONG_PATH = Fraction(1, 3)
+# The fog shows the tiles within one step, across or diagonally, of every tile walked.
+FOG_STEPS = (-1, 0, 1)
 
-FLOOD_MILLISECONDS = 3600
-WALK_MILLISECONDS = 5200
-FILL_TICK_MILLISECONDS = 70
-PATH_CHUNK_MILLISECONDS = 16
-PATH_CHUNK_TILES = 2
+# A cell is two characters wide, so that it looks square; a line look draws the walls between cells one character wide.
+CELL_WIDTH = 2
+LINE_WIDTH = 1
+# The page's data is written without spaces, as every page's is.
+COMPACT_JSON = (",", ":")
+# Characters below this are ASCII, and go into the page's JavaScript as they are.
+ASCII_LIMIT = 128
 
 
-def esc(text: str) -> str:
+def escape_html(text: str) -> str:
+    """Text made safe to put between tags. Quotes stay as they are, since no text here goes in an attribute."""
     return html.escape(text, quote=False)
 
 
 def span(css_class: str, text: str) -> str:
-    return f'<span class="{css_class}">{esc(text)}</span>'
+    """Text in a span of one class."""
+    return f'<span class="{css_class}">{escape_html(text)}</span>'
 
 
-class Maze:
-    """A perfect maze on a tile grid: odd,odd tiles are cells, the tiles between them walls or gaps."""
+def other(question: str, text: str = "None of these.") -> str:
+    """The "Other / let's discuss" option a question ends with, which the decision-page kit gives a note."""
+    return f"""<div class="option" data-choice="{question}-other" data-other>
+      <div class="letter">?</div>
+      <div class="content"><h3>Other / let's discuss</h3><p>{text}</p></div>
+    </div>"""
 
-    def __init__(self, width: int, height: int, seed: int) -> None:
-        self.width = width
-        self.height = height
-        self.rows = 2 * height + 1
-        self.columns = 2 * width + 1
-        self.tiles = [[False] * self.columns for _ in range(self.rows)]
-        self.start = (1, 1)
-        self.exit = (2 * height - 1, 2 * width)
-        self._carve(random.Random(seed))
-        self.tiles[self.exit[0]][self.exit[1]] = True
 
-    def _carve(self, rng: random.Random) -> None:
-        seen = {(0, 0)}
-        stack = [(0, 0)]
-        self.tiles[1][1] = True
-        while stack:
-            x, y = stack[-1]
-            choices = [
-                (x + dx, y + dy)
-                for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))
-                if 0 <= x + dx < self.width and 0 <= y + dy < self.height and (x + dx, y + dy) not in seen
-            ]
-            if not choices:
-                stack.pop()
-                continue
-            nx, ny = rng.choice(choices)
-            self.tiles[2 * ny + 1][2 * nx + 1] = True
-            self.tiles[y + ny + 1][x + nx + 1] = True
-            seen.add((nx, ny))
-            stack.append((nx, ny))
+def font_data(font: Path) -> str:
+    """A font file as base64, for a data URL in a page's styles."""
+    return base64.b64encode(font.read_bytes()).decode("ascii")
 
-    def is_open(self, tile) -> bool:
-        row, column = tile
-        return 0 <= row < self.rows and 0 <= column < self.columns and self.tiles[row][column]
 
-    def neighbours(self, tile):
-        row, column = tile
-        steps = ((0, 1), (1, 0), (0, -1), (-1, 0))
-        return [(row + dr, column + dc) for dr, dc in steps if self.is_open((row + dr, column + dc))]
-
-    def index(self, tile) -> int:
-        return tile[0] * self.columns + tile[1]
-
-    def open_tiles(self):
-        return [(r, c) for r in range(self.rows) for c in range(self.columns) if self.tiles[r][c]]
-
-    def distances(self, start):
-        distance = {start: 0}
-        came_from = {start: None}
-        queue = deque([start])
-        while queue:
-            tile = queue.popleft()
-            for nxt in self.neighbours(tile):
-                if nxt not in distance:
-                    distance[nxt] = distance[tile] + 1
-                    came_from[nxt] = tile
-                    queue.append(nxt)
-        return distance, came_from
-
-    def path(self, start):
-        _, came_from = self.distances(start)
-        tiles = []
-        tile = self.exit
-        while tile is not None:
-            tiles.append(tile)
-            tile = came_from[tile]
-        return tiles[::-1]
+def style_block(css: str) -> str:
+    """Styles in the style element a page fragment opens with."""
+    return f"\n<style>\n{css}</style>\n"
 
 
 # ---------- the four looks ----------
 
-# A wall or a mark is (class, character). A lit cell is a space on a background, as a terminal draws its cursor.
-SOLID = {
-    "box": False, "lines": False, "wall": ("mz-lit-wall", " "),
-    "marks": {"fill": ("mz-seen", "×"), "path": ("mz-lit-path", " "), "seen": ("mz-seen", "·"), "trail": ("mz-seen", "·")},
-}  # fmt: skip
-HASH = {
-    "box": False, "lines": False, "wall": ("mz-wall", "#"),
-    "marks": {"path": ("mz-path", "*"), "seen": ("mz-seen", "."), "trail": ("mz-seen", ".")},
-}  # fmt: skip
-PLUS_LINES = {
-    "box": False, "lines": True,
-    "marks": {"path": ("mz-path", "*"), "seen": ("mz-seen", "."), "trail": ("mz-seen", ".")},
-}  # fmt: skip
-BOX_LINES = {
-    "box": True, "lines": True,
-    "marks": {"path": ("mz-path", "░"), "seen": ("mz-seen", "·"), "trail": ("mz-seen", "·")},
-}  # fmt: skip
+
+class Mark(NamedTuple):
+    """How a wall or a mark is drawn: its class, and its text. In a look, the text is one character that fills the tile."""
+
+    css_class: str
+    text: str
+
+
+@dataclass(frozen=True)
+class Look:
+    """A way to draw a board: the mark on an open tile, and walls as blocks of one mark or, with no wall mark, as lines.
+
+    A lit cell is a space on a background, as a terminal draws its cursor.
+    """
+
+    box: bool
+    marks: dict[str, Mark]
+    wall: Mark | None = None
+
+    @property
+    def lines(self) -> bool:
+        """Whether the walls are drawn as thin lines between cells."""
+        return self.wall is None
+
+
+SOLID = Look(
+    box=False,
+    wall=Mark("mz-lit-wall", " "),
+    marks={
+        "fill": Mark("mz-seen", "×"),
+        "head": Mark("mz-lit-head", " "),
+        "path": Mark("mz-lit-path", " "),
+        "seen": Mark("mz-seen", "·"),
+        "trail": Mark("mz-seen", "·"),
+    },
+)
+HASH = Look(
+    box=False,
+    wall=Mark("mz-wall", "#"),
+    marks={"path": Mark("mz-path", "*"), "seen": Mark("mz-seen", "."), "trail": Mark("mz-seen", ".")},
+)
+PLUS_LINES = Look(box=False, marks={"path": Mark("mz-path", "*"), "seen": Mark("mz-seen", "."), "trail": Mark("mz-seen", ".")})
+BOX_LINES = Look(box=True, marks={"path": Mark("mz-path", "░"), "seen": Mark("mz-seen", "·"), "trail": Mark("mz-seen", "·")})
+PLAYER = Mark("mz-player", "@")
+
+# The one-letter code the page's players read for each mark a search paints, and the mark it paints. Page 2's
+# player and page 3's both take their table from here, drawn as look A draws the mark (animation_mark).
+ANIMATION_MARKS = {FILL_CODE: "fill", HEAD_CODE: "head", PATH_CODE: "path", PLAYER_CODE: "player", SEEN_CODE: "seen"}
+# The rows page 2's player lays its table out in.
+KINDS_LAYOUT = ((SEEN_CODE, PATH_CODE, PLAYER_CODE), (FILL_CODE, HEAD_CODE))
 
 # up, down, left, right arms of a corner, to its piece
 BOX_CORNERS = {
@@ -152,59 +166,84 @@ BOX_CORNERS = {
 }  # fmt: skip
 
 
-def is_wall(maze: Maze, row: int, column: int) -> bool:
-    return 0 <= row < maze.rows and 0 <= column < maze.columns and not maze.tiles[row][column]
+def drawn_mark(look: Look, mark: str, width: int) -> Mark:
+    """A mark as it is drawn across a tile this many characters wide. The player is an @ and spaces."""
+    if mark == "player":
+        return Mark(PLAYER.css_class, PLAYER.text + " " * (width - 1))
+    css_class, character = look.marks[mark]
+    return Mark(css_class, character * width)
 
 
-def mark_html(look, mark, width: int) -> str:
+def animation_mark(code: str) -> Mark:
+    """What a mark code paints on a tile, drawn as look A draws that mark."""
+    return drawn_mark(SOLID, ANIMATION_MARKS[code], CELL_WIDTH)
+
+
+def mark_html(look: Look, mark: str | None, width: int) -> str:
+    """An open tile with its mark, or blank."""
     if mark is None:
         return " " * width
-    if mark == "player":
-        return span("mz-player", "@" + " " * (width - 1))
-    css_class, character = look["marks"][mark]
-    return span(css_class, character * width)
+    return span(*drawn_mark(look, mark, width))
 
 
-def board_rows(maze: Maze, look, marks, visible=None, with_ids: bool = False) -> list[str]:
+def wall_html(maze: Maze, look: Look, tile: Tile, width: int) -> str:
+    """A wall tile: a block in a block look; in a line look, a corner, a run across or a run down."""
+    if look.wall is not None:
+        return span(look.wall.css_class, look.wall.text * width)
+    row, column = tile
+    if row % 2 == 0 and column % 2 == 0:
+        arms = (
+            int(maze.is_wall(Tile(row - 1, column))), int(maze.is_wall(Tile(row + 1, column))),
+            int(maze.is_wall(Tile(row, column - 1))), int(maze.is_wall(Tile(row, column + 1))),
+        )  # fmt: skip
+        return span("mz-wall", BOX_CORNERS[arms] if look.box else "+")
+    if row % 2 == 0:
+        return span("mz-wall", ("─" if look.box else "-") * width)
+    return span("mz-wall", "│" if look.box else "|")
+
+
+def board_rows(
+    maze: Maze, look: Look, marks: dict[Tile, str], visible: set[Tile] | None = None, *, with_ids: bool = False
+) -> list[str]:
+    """The board as lines of HTML, one for each row of tiles.
+
+    Args:
+        maze: The maze to draw.
+        look: How its walls and marks are drawn.
+        marks: The mark on each open tile that has one.
+        visible: The tiles to draw, or None for all of them. The rest are left blank.
+        with_ids: Draw each open tile as a blank span holding its index, for a player to paint.
+    """
     rows = []
     for row in range(maze.rows):
         parts = []
         for column in range(maze.columns):
-            tile = (row, column)
-            is_line_slot = look["lines"] and column % 2 == 0
-            width = 1 if is_line_slot else 2
+            tile = Tile(row, column)
+            width = LINE_WIDTH if look.lines and column % 2 == 0 else CELL_WIDTH
             if visible is not None and tile not in visible:
                 parts.append(" " * width)
-            elif maze.tiles[row][column]:
-                if with_ids:
-                    parts.append(f'<span data-i="{maze.index(tile)}">{" " * width}</span>')
-                else:
-                    parts.append(mark_html(look, marks.get(tile), width))
-            elif not look["lines"]:
-                css_class, character = look["wall"]
-                parts.append(span(css_class, character * width))
-            elif row % 2 == 0 and column % 2 == 0:
-                arms = (
-                    int(is_wall(maze, row - 1, column)), int(is_wall(maze, row + 1, column)),
-                    int(is_wall(maze, row, column - 1)), int(is_wall(maze, row, column + 1)),
-                )  # fmt: skip
-                parts.append(span("mz-wall", BOX_CORNERS[arms] if look["box"] else "+"))
-            elif row % 2 == 0:
-                parts.append(span("mz-wall", ("─" if look["box"] else "-") * width))
+            elif not maze.is_open(tile):
+                parts.append(wall_html(maze, look, tile, width))
+            elif with_ids:
+                parts.append(f'<span data-i="{maze.index(tile)}">{" " * width}</span>')
             else:
-                parts.append(span("mz-wall", "│" if look["box"] else "|"))
+                parts.append(mark_html(look, marks.get(tile), width))
         rows.append("".join(parts))
     return rows
 
 
-def board_columns(maze: Maze, look) -> int:
-    return (3 * maze.width + 1) if look["lines"] else 2 * maze.columns
+def board_columns(maze: Maze, look: Look) -> int:
+    """How many characters wide a board is drawn."""
+    if look.lines:
+        return (CELL_WIDTH + LINE_WIDTH) * maze.width + LINE_WIDTH
+    return CELL_WIDTH * maze.columns
 
 
 # ---------- the terminal around a board ----------
 
 
-def key_bar(keys) -> str:
+def key_bar(keys: list[tuple[str, str]]) -> str:
+    """A key bar: each key lit, with the word for what it does beside it."""
     return "   ".join(span("t-primary", key) + " " + span("t-muted", word) for key, word in keys)
 
 
@@ -213,18 +252,28 @@ DONE_KEYS = key_bar([("n", "new maze"), ("q", "quit")])
 
 
 def title_row(level: str) -> str:
+    """The line over the board: the game's name and the level."""
     return span("t-title", "maze") + "   " + span("t-muted", level)
 
 
-def terminal(rows: list[str], keys: str, caption: str, *, light: bool = False, anim: str = "") -> str:
-    anim_attribute = f' data-anim="{anim}"' if anim else ""
+def terminal(rows: list[str], keys: str, caption: str, *, light: bool = False, animation: str = "") -> str:
+    """A board in the terminal's frame, at the mockups' size, with its key bar and a caption under it.
+
+    Args:
+        rows: The lines on the screen.
+        keys: The key bar, in the prompt row.
+        caption: What the frame shows.
+        light: Draw it in the light theme.
+        animation: The name of the search the page's player plays on this board, if any.
+    """
+    animation_attribute = f' data-anim="{animation}"' if animation else ""
     theme = " light" if light else ""
     body = "\n".join(rows)
     return f"""
 <figure class="shot">
   <div class="term{theme}">
     <div class="bar"><span class="dots">● ● ●</span> zack@kups: ~/portfolio</div>
-    <div class="screen"><pre class="out"{anim_attribute}>{body}</pre></div>
+    <div class="screen"><pre class="out"{animation_attribute}>{body}</pre></div>
     <div class="prompt"><span>{keys}</span></div>
     <div class="foot">→ LinkedIn  → GitHub  → Email</div>
   </div>
@@ -233,6 +282,7 @@ def terminal(rows: list[str], keys: str, caption: str, *, light: bool = False, a
 
 
 def to_scale(rows: list[str], keys: str, caption: str) -> str:
+    """A whole screen of the real terminal, drawn at half size."""
     body = "\n".join(rows)
     return f"""
 <figure class="shot">
@@ -250,17 +300,19 @@ def to_scale(rows: list[str], keys: str, caption: str) -> str:
 
 MOCK = Maze(*MOCK_CELLS, MOCK_SEED)
 MOCK_PATH = MOCK.path(MOCK.start)
-PLAYER_AT = MOCK_PATH[len(MOCK_PATH) // 4]
-WALKED = MOCK_PATH[: len(MOCK_PATH) // 4]
+PLAYER_AT = MOCK_PATH[int(len(MOCK_PATH) * PLAYER_ALONG_PATH)]
+WALKED = MOCK_PATH[: int(len(MOCK_PATH) * PLAYER_ALONG_PATH)]
 
 
-def playing_marks() -> dict:
+def playing_marks() -> dict[Tile, str]:
+    """The stills' game in play: your steps so far, and you."""
     marks = {tile: "trail" for tile in WALKED}
     marks[PLAYER_AT] = "player"
     return marks
 
 
-def solved_marks() -> dict:
+def solved_marks() -> dict[Tile, str]:
+    """The stills' game solved from where you stand: what the flood looked at, your steps, the way out, and you."""
     distance, _ = MOCK.distances(PLAYER_AT)
     reach = distance[MOCK.exit]
     marks = {tile: "seen" for tile, steps in distance.items() if steps <= reach}
@@ -270,7 +322,8 @@ def solved_marks() -> dict:
     return marks
 
 
-def look_frames(look, *, light: bool = False) -> str:
+def look_frames(look: Look, *, light: bool = False) -> str:
+    """One look's pair of stills: playing, and solved."""
     playing = terminal(
         [title_row("medium"), ""] + board_rows(MOCK, look, playing_marks()),
         PLAY_KEYS,
@@ -289,81 +342,27 @@ def look_frames(look, *, light: bool = False) -> str:
 # ---------- the three searches, as steps the page plays ----------
 
 
-def chunks(items: list, size: int) -> list[list]:
-    return [items[at : at + size] for at in range(0, len(items), size)]
+def seeded_walker_steps(maze: Maze) -> SearchRun:
+    """The walker as the pages draw it: each turn picked by a random source seeded with WALKER_SEED, new for each maze."""
+    return walker_steps(maze, random.Random(WALKER_SEED).choice)
 
 
-def flood_steps(maze: Maze):
-    distance, _ = maze.distances(maze.start)
-    reach = distance[maze.exit]
-    by_distance: dict[int, list] = {}
-    for tile, steps in distance.items():
-        if 0 < steps <= reach:
-            by_distance.setdefault(steps, []).append(tile)
-    tick = max(12, FLOOD_MILLISECONDS // reach)
-    steps = [[tick, [[maze.index(tile), "s"] for tile in by_distance[at]]] for at in range(1, reach + 1)]
-    way_back = maze.path(maze.start)[:0:-1]
-    steps += [[PATH_CHUNK_MILLISECONDS, [[maze.index(t), "p"] for t in part]] for part in chunks(way_back, PATH_CHUNK_TILES)]
-    return steps, {"explored": sum(len(v) for v in by_distance.values()), "path": len(way_back)}
-
-
-def walker_steps(maze: Maze):
-    rng = random.Random(WALKER_SEED)
-    stack = [maze.start]
-    visited = {maze.start}
-    moves = []
-    while stack[-1] != maze.exit:
-        current = stack[-1]
-        fresh = [tile for tile in maze.neighbours(current) if tile not in visited]
-        if fresh:
-            turn = rng.choice(fresh)
-            visited.add(turn)
-            stack.append(turn)
-            left_behind = "w" if current == maze.start else "p"
-            moves.append([[maze.index(current), left_behind], [maze.index(turn), "h"]])
-        else:
-            stack.pop()
-            moves.append([[maze.index(current), "s"], [maze.index(stack[-1]), "h"]])
-    moves.append([[maze.index(maze.exit), "p"], [maze.index(maze.start), "w"]])
-    tick = max(8, WALK_MILLISECONDS // len(moves))
-    return [[tick, changes] for changes in moves], {"explored": len(visited) - 1, "path": len(stack) - 1}
-
-
-def dead_end_steps(maze: Maze):
-    still_open = set(maze.open_tiles())
-    ends = {maze.start, maze.exit}
-    steps = []
-    filled = 0
-    while True:
-        dead = [
-            tile
-            for tile in still_open
-            if tile not in ends and sum(1 for n in maze.neighbours(tile) if n in still_open) == 1
-        ]
-        if not dead:
-            break
-        still_open -= set(dead)
-        filled += len(dead)
-        steps.append([FILL_TICK_MILLISECONDS, [[maze.index(tile), "f"] for tile in sorted(dead)]])
-    way_out = maze.path(maze.start)[1:]
-    assert set(way_out) | {maze.start} == still_open, "what is left after filling must be the path"
-    steps += [[PATH_CHUNK_MILLISECONDS, [[maze.index(t), "p"] for t in part]] for part in chunks(way_out, PATH_CHUNK_TILES)]
-    return steps, {"filled": filled, "path": len(way_out)}
-
-
-SEARCHES = {"flood": flood_steps(MOCK), "walker": walker_steps(MOCK), "fill": dead_end_steps(MOCK)}
+SEARCHES = {"flood": flood_steps(MOCK), "walker": seeded_walker_steps(MOCK), "fill": dead_end_steps(MOCK)}
 ANIMATION_DATA = {
-    name: {"initial": [[MOCK.index(MOCK.start), "w"]], "steps": steps} for name, (steps, _) in SEARCHES.items()
+    name: {"initial": [[MOCK.index(MOCK.start), PLAYER_CODE]], "steps": run.steps} for name, run in SEARCHES.items()
 }
-SECONDS = {name: round(sum(step[0] for step in steps) / 1000, 1) for name, (steps, _) in SEARCHES.items()}
+SECONDS = {
+    name: round(sum(step.milliseconds for step in run.steps) / MILLISECONDS_A_SECOND, 1) for name, run in SEARCHES.items()
+}
 
 
 def search_frame(name: str, caption: str) -> str:
+    """The stills' maze, blank, for the page's player to play one search on, with a button to play it again."""
     frame = terminal(
         [title_row("medium"), ""] + board_rows(MOCK, SOLID, {}, with_ids=True),
         DONE_KEYS,
         caption,
-        anim=name,
+        animation=name,
     )
     return f'<div class="pair">{frame}<button type="button" class="replay" data-replay="{name}">Replay</button></div>'
 
@@ -372,16 +371,22 @@ def search_frame(name: str, caption: str) -> str:
 
 
 def level_frame(level: str, *, fog: bool = False) -> str:
+    """A level's new maze on a whole screen at half size; with fog, a third of the way in, drawn only where you have been."""
     width, height = LEVELS[level]
     maze = Maze(width, height, LEVEL_SEED)
     marks = {maze.start: "player"}
     visible = None
     if fog:
         path = maze.path(maze.start)
-        walked = path[: len(path) // 3]
+        walked = path[: int(len(path) * FOG_WALKED_ALONG_PATH)]
         marks = {tile: "trail" for tile in walked}
         marks[walked[-1]] = "player"
-        visible = {(r + dr, c + dc) for r, c in walked for dr in (-1, 0, 1) for dc in (-1, 0, 1)}
+        visible = {
+            Tile(tile.row + row_step, tile.column + column_step)
+            for tile in walked
+            for row_step in FOG_STEPS
+            for column_step in FOG_STEPS
+        }
     board = board_rows(maze, SOLID, marks, visible)
     columns = board_columns(maze, SOLID)
     caption = f"{level}: {width} by {height} cells, {columns} columns by {maze.rows} rows"
@@ -391,149 +396,81 @@ def level_frame(level: str, *, fog: bool = False) -> str:
 
 
 def fits(columns: int, rows: int, screen_columns: int, screen_rows: int) -> bool:
+    """Whether a board and its title fit a screen of this many columns and rows."""
     return columns <= screen_columns and rows + TITLE_ROWS <= screen_rows
 
 
-LEVEL_SIZES = {}
-for level_name, (cells_wide, cells_high) in LEVELS.items():
-    solid_columns = 2 * (2 * cells_wide + 1)
-    board_height = 2 * cells_high + 1
-    LEVEL_SIZES[level_name] = {
-        "columns": solid_columns,
-        "rows": board_height,
-        "window_wide": math.ceil((solid_columns * CHARACTER_PIXELS + WIDE_MARGIN_PIXELS) / 10) * 10,
-        "window_tall": math.ceil(((board_height + TITLE_ROWS) * ROW_PIXELS + CHROME_PIXELS) / 10) * 10,
-    }
-    assert fits(solid_columns, board_height, SCREEN_COLUMNS, SCREEN_ROWS), level_name
+def rounded_up(pixels: float) -> int:
+    """A window size rounded up to the next ten pixels, as the page quotes it."""
+    return math.ceil(pixels / WINDOW_ROUNDING_PIXELS) * WINDOW_ROUNDING_PIXELS
 
-assert LEVEL_SIZES["easy"]["columns"] <= NARROWEST_COLUMNS
-assert fits(LEVEL_SIZES["easy"]["columns"], LEVEL_SIZES["easy"]["rows"], 72, 15), "easy at 200% text on 1280 by 800"
-assert not fits(LEVEL_SIZES["medium"]["columns"], LEVEL_SIZES["medium"]["rows"], 72, 15)
+
+def level_size(cells_wide: int, cells_high: int) -> dict[str, int]:
+    """A level's board in look A, in columns and rows, and the window it needs."""
+    columns = CELL_WIDTH * (2 * cells_wide + 1)
+    rows = 2 * cells_high + 1
+    return {
+        "columns": columns,
+        "rows": rows,
+        "window_wide": rounded_up(columns * CHARACTER_PIXELS + WIDE_MARGIN_PIXELS),
+        "window_tall": rounded_up((rows + TITLE_ROWS) * ROW_PIXELS + CHROME_PIXELS),
+    }
+
+
+LEVEL_SIZES = {name: level_size(*cells) for name, cells in LEVELS.items()}
+LEVELS_TOO_BIG = [
+    name for name, size in LEVEL_SIZES.items() if not fits(size["columns"], size["rows"], SCREEN_COLUMNS, SCREEN_ROWS)
+]
+require(not LEVELS_TOO_BIG, f"these levels do not fit a 1280 by 800 window: {LEVELS_TOO_BIG}")
+require(LEVEL_SIZES["easy"]["columns"] <= NARROWEST_COLUMNS, "easy does not fit the terminal's narrowest window")
+require(
+    fits(LEVEL_SIZES["easy"]["columns"], LEVEL_SIZES["easy"]["rows"], DOUBLE_TEXT_COLUMNS, DOUBLE_TEXT_ROWS),
+    "easy does not fit 1280 by 800 with text at 200%, which the page says it does",
+)
+require(
+    not fits(LEVEL_SIZES["medium"]["columns"], LEVEL_SIZES["medium"]["rows"], DOUBLE_TEXT_COLUMNS, DOUBLE_TEXT_ROWS),
+    "medium fits 1280 by 800 with text at 200%, where the page says only easy does",
+)
 
 HARD_COLUMNS = LEVEL_SIZES["hard"]["columns"]
-CELLS_ACROSS_IN_LINES = (HARD_COLUMNS - 1) // 3
+CELLS_ACROSS_IN_LINES = (HARD_COLUMNS - LINE_WIDTH) // (CELL_WIDTH + LINE_WIDTH)
 HARD_CELLS_ACROSS = LEVELS["hard"][0]
 
-main_font = base64.b64encode(FONT_PATH.read_bytes()).decode("ascii")
-extra_font = base64.b64encode(EXTRA_FONT_PATH.read_bytes()).decode("ascii")
 
-STYLE = """
-<style>
-@font-face { font-family: 'JBM Mock'; src: url(data:font/woff2;base64,MAINFONT) format('woff2'); font-weight: 100 800; }
-@font-face { font-family: 'JBM Mock'; src: url(data:font/woff2;base64,EXTRAFONT) format('woff2'); font-weight: 100 800; unicode-range: U+2500-259F; }
-a { color: var(--accent); }
-.context-box { border: 1px solid var(--border); border-radius: 8px; padding: 1rem 1.25rem; margin: 1rem 0 2rem; background: var(--bg-secondary); }
-.context-box h3 { margin-top: 0.25rem; }
-.context-box li { margin: 0.35rem 0; }
-.storyboard { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 0.75rem; }
-.triple { display: flex; flex-wrap: wrap; gap: 14px; margin-top: 0.75rem; }
-.pair { display: grid; grid-template-columns: 1fr; gap: 8px; margin-top: 0.75rem; max-width: 470px; }
-.shot { margin: 0; }
-.shot figcaption { font-size: 0.82rem; margin-top: 6px; color: var(--text-secondary); line-height: 1.35; }
-.term { font-family: 'JBM Mock', ui-monospace, SFMono-Regular, monospace; font-size: 10px; background: #121212;
-        border: 1px solid #00ff00; border-radius: 4px; display: flex; flex-direction: column; overflow: hidden; color: #93d093; }
-.term .bar { flex: none; height: 20px; background: #0a0a0a; border-bottom: 1px solid #004d00; color: #a3c2a3; font-size: 8.5px;
-             padding: 0 8px; display: flex; align-items: center; gap: 8px; }
-.term .dots { color: #a3c2a3; letter-spacing: 1px; font-size: 7px; }
-.term .screen { height: 232px; display: flex; align-items: center; justify-content: center; }
-.term .out { margin: 0; padding: 0; white-space: pre; text-align: center; line-height: 13px; font-family: inherit; font-size: 10px; color: #93d093; background: none; border: 0; overflow: visible; }
-.term .prompt { flex: none; height: 22px; background: #0a0a0a; border-top: 1px solid #004d00; padding: 0 8px; display: flex; align-items: center; white-space: pre; }
-.term .foot { flex: none; height: 16px; background: #0a0a0a; border-top: 1px solid #004d00; color: #a3c2a3; font-size: 7.5px; padding: 0 8px; display: flex; align-items: center; white-space: pre; }
-.t-title { color: #00ff00; font-weight: 600; }
-.t-muted { color: #a3c2a3; }
-.t-primary { color: #00ff00; }
-.mz-wall { color: #07a007; }
-.mz-seen { color: #07a007; }
-.mz-fill { color: #07a007; }
-.mz-path { color: #00ff00; }
-.mz-lit-wall { background: #07a007; }
-.mz-lit-path { background: #00ff00; }
-.mz-lit-head { background: #b3ffb3; }
-.mz-player { background: #b3ffb3; color: #121212; font-weight: 700; }
-.term.light { background: #ffffff; border-color: #333333; color: #262626; }
-.term.light .bar, .term.light .prompt, .term.light .foot { background: #fafafa; border-color: #cccccc; color: #666666; }
-.term.light .out { color: #262626; }
-.term.light .t-title, .term.light .t-primary { color: #333333; }
-.term.light .t-muted, .term.light .dots { color: #666666; }
-.term.light .mz-wall, .term.light .mz-seen, .term.light .mz-fill { color: #858585; }
-.term.light .mz-path { color: #333333; }
-.term.light .mz-lit-wall { background: #858585; }
-.term.light .mz-lit-path { background: #333333; }
-.term.light .mz-lit-head { background: #262626; }
-.term.light .mz-player { background: #262626; color: #ffffff; }
-.scale-box { width: 287px; height: 276px; overflow: hidden; }
-.term.scale { width: 572px; transform: scale(0.5); transform-origin: top left; }
-.term.scale .screen { height: 490px; }
-.term.scale .out { line-height: 14px; }
-.term.scale .out span { display: inline-block; height: 14px; vertical-align: top; }
-.replay { justify-self: start; font: inherit; font-size: 0.8rem; padding: 0.25rem 0.75rem; border: 1px solid var(--border); border-radius: 6px; background: var(--bg-secondary); color: var(--text-primary); cursor: pointer; }
-.light-sample { max-width: 470px; margin-top: 0.5rem; }
-</style>
-""".replace("MAINFONT", main_font).replace("EXTRAFONT", extra_font)
+# ---------- the page ----------
 
-PLAYER_SCRIPT = """
-<script type="application/json" id="maze-anim-data">ANIMATIONDATA</script>
-<script>
-(function () {
-  var KINDS = {
-    s: ['\\u00b7\\u00b7', 'mz-seen'], p: ['  ', 'mz-lit-path'], w: ['@ ', 'mz-player'],
-    f: ['\\u00d7\\u00d7', 'mz-seen'], h: ['  ', 'mz-lit-head']
-  };
-  var HOLD_AT_END = 3200;
-  var WAIT_AT_START = 700;
-  var data = JSON.parse(document.getElementById('maze-anim-data').textContent);
-  Object.keys(data).forEach(function (name) {
-    var root = document.querySelector('[data-anim="' + name + '"]');
-    if (!root) { return; }
-    var cells = {};
-    root.querySelectorAll('span[data-i]').forEach(function (cell) { cells[cell.getAttribute('data-i')] = cell; });
-    var steps = data[name].steps;
-    var run = 0;
-    function paint(change) {
-      var kind = KINDS[change[1]];
-      cells[change[0]].textContent = kind[0];
-      cells[change[0]].className = kind[1];
-    }
-    function reset() {
-      Object.keys(cells).forEach(function (key) { cells[key].textContent = '  '; cells[key].className = ''; });
-      data[name].initial.forEach(paint);
-    }
-    function play() {
-      run += 1;
-      var mine = run;
-      var index = 0;
-      var due = 0;
-      var began = null;
-      reset();
-      function frame(now) {
-        if (mine !== run) { return; }
-        if (began === null) { began = now + WAIT_AT_START; }
-        while (index < steps.length && due <= now - began) {
-          steps[index][1].forEach(paint);
-          due += steps[index][0];
-          index += 1;
-        }
-        if (index >= steps.length) {
-          setTimeout(function () { if (mine === run) { play(); } }, HOLD_AT_END);
-          return;
-        }
-        requestAnimationFrame(frame);
-      }
-      requestAnimationFrame(frame);
-    }
-    var button = document.querySelector('[data-replay="' + name + '"]');
-    if (button) {
-      button.addEventListener('click', function (event) { event.stopPropagation(); event.preventDefault(); play(); });
-    }
-    play();
-  });
-})();
-</script>
-""".replace("ANIMATIONDATA", json.dumps(ANIMATION_DATA, separators=(",", ":")))
 
-easy, medium, hard = (LEVEL_SIZES[name] for name in ("easy", "medium", "hard"))
+def style() -> str:
+    """The page's styles, with the site's font and the cut of JetBrains' line and block characters inlined."""
+    main_font = font_data(folders.site_file(folders.SITE_FONT))
+    extra_font = font_data(folders.font_cut())
+    css = STYLE_FILE.read_text(encoding="utf-8").replace("MAINFONT", main_font).replace("EXTRAFONT", extra_font)
+    return style_block(css)
 
-page = f"""
+
+def javascript_string(text: str) -> str:
+    """Text as a single-quoted JavaScript string, each character past ASCII written as a backslash-u escape."""
+    escaped = "".join(character if ord(character) < ASCII_LIMIT else f"\\u{ord(character):04x}" for character in text)
+    return f"'{escaped}'"
+
+
+def kinds_entry(code: str) -> str:
+    """One entry of the player's table of marks: the code, the text it paints and its class."""
+    paint = animation_mark(code)
+    return f"{code}: [{javascript_string(paint.text)}, '{paint.css_class}']"
+
+
+def player_script() -> str:
+    """The script that plays the three searches, with its table of marks and the searches' steps filled in."""
+    kinds = ",\n    ".join(", ".join(kinds_entry(code) for code in row) for row in KINDS_LAYOUT)
+    script = PLAYER_FILE.read_text(encoding="utf-8").replace("KINDSTABLE", kinds)
+    return script.replace("ANIMATIONDATA", json.dumps(ANIMATION_DATA, separators=COMPACT_JSON))
+
+
+def page_body() -> str:
+    """The page's questions and mockups, after its styles."""
+    medium, hard = (LEVEL_SIZES[name] for name in ("medium", "hard"))
+    return f"""
 <h2>The maze</h2>
 <p class="subtitle">How it is drawn, which search you watch when it solves itself, and what easy, medium and hard change. Every mockup is in the site's own font and colours, and the three searches play.</p>
 
@@ -599,10 +536,7 @@ page = f"""
         {look_frames(PLUS_LINES)}
       </div>
     </div>
-    <div class="option" data-choice="q1-other" data-other>
-      <div class="letter">?</div>
-      <div class="content"><h3>Other / let's discuss</h3><p>None of these.</p></div>
-    </div>
+    {other("q1")}
   </div>
 </section>
 
@@ -634,10 +568,7 @@ page = f"""
         {search_frame("fill", f"Plays in {SECONDS['fill']} seconds here, then rests and starts again.")}
       </div>
     </div>
-    <div class="option" data-choice="q2-other" data-other>
-      <div class="letter">?</div>
-      <div class="content"><h3>Other / let's discuss</h3><p>None of these.</p></div>
-    </div>
+    {other("q2")}
   </div>
 </section>
 
@@ -661,32 +592,53 @@ page = f"""
         <div class="triple">{level_frame("hard", fog=True)}</div>
       </div>
     </div>
-    <div class="option" data-choice="q3-other" data-other>
-      <div class="letter">?</div>
-      <div class="content"><h3>Other / let's discuss</h3><p>None of these.</p></div>
-    </div>
+    {other("q3")}
   </div>
 </section>
-{PLAYER_SCRIPT}
+{player_script()}
 <link rel="stylesheet" href="/files/decision-page-kit.css">
 <script src="/files/decision-page-kit.js" data-page-id="{PAGE_ID}"></script>
 """
 
-fragment = STYLE + page
-assert "$" not in fragment, "a dollar sign in the fragment is rewritten by the server"
-(SCRATCH / f"{PAGE_ID}.html").write_text(fragment, encoding="utf-8")
-if "--publish" in sys.argv:
-    (SCREEN_DIR / f"{PAGE_ID}.html").write_text(fragment, encoding="utf-8")
-    print("published to", SCREEN_DIR / f"{PAGE_ID}.html")
+
+def fragment() -> str:
+    """The page as the companion serves it: its styles, then its body.
+
+    Raises:
+        CheckFailed: The page holds a dollar sign, which the companion's server would rewrite.
+    """
+    text = style() + page_body()
+    require("$" not in text, "a dollar sign in the fragment is rewritten by the server")
+    return text
+
+
 PREVIEW_HEAD = (
     "<!doctype html><meta charset='utf-8'><style>:root{--bg-secondary:#1c1c1e;--border:#3a3a3c;--text-primary:#f2f2f2;"
     "--text-secondary:#a0a0a5;--accent:#4ea1ff}body{background:#111113;color:var(--text-primary);font:15px/1.5 -apple-system,"
     "sans-serif;max-width:1000px;margin:2rem auto}.option{display:flex;gap:1rem;border:1px solid var(--border);border-radius:8px;"
     "padding:1rem;margin:0.75rem 0}.option .content{flex:1;min-width:0}.letter{font-weight:700}</style>"
 )
-(SCRATCH / f"{PAGE_ID}-preview.html").write_text(PREVIEW_HEAD + fragment, encoding="utf-8")
-print("bytes", len(fragment))
-print("seconds", SECONDS)
-print("searches", {name: counts for name, (_, counts) in SEARCHES.items()})
-print("levels", LEVEL_SIZES)
-print("cells across in lines", CELLS_ACROSS_IN_LINES, "of", HARD_COLUMNS, "columns; solid", HARD_CELLS_ACROSS)
+"""What a preview opens with: a stand-in for the companion's styles, so the fragment can be opened on its own."""
+
+
+def main(arguments: list[str]) -> None:
+    """Write page 2 and its preview into the output folder, publish it when asked, and print what it measured.
+
+    Args:
+        arguments: The command line after the script's name: nothing, or the publish flag.
+    """
+    publish = folders.publish_requested(arguments)
+    page = fragment()
+    folders.write_page(PAGE_ID, page, preview_head=PREVIEW_HEAD)
+    if publish:
+        print(f"published to {folders.publish_page(PAGE_ID, page)}")
+    counts = {name: run.counts for name, run in SEARCHES.items()}
+    print(f"bytes {len(page)}")
+    print(f"seconds {SECONDS}")
+    print(f"searches {counts}")
+    print(f"levels {LEVEL_SIZES}")
+    print(f"cells across in lines {CELLS_ACROSS_IN_LINES} of {HARD_COLUMNS} columns; solid {HARD_CELLS_ACROSS}")
+
+
+if __name__ == "__main__":
+    main(sys.argv[1:])
