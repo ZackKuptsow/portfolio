@@ -1123,3 +1123,71 @@ of it is Claude's, written after his ruling on the earlier wording, and he has n
 
 Not asked that evening: whether three of the builders are split further (658, 633 and 546 lines),
 which the pull request's body listed and the spec does not.
+
+## 2026-12-01, what shows beside the well during a solve, and four lines of the spec put right
+
+The pull request that wrote his answers into the spec (59) merged on the morning of 2026-12-01, on
+his word, and the bodies of issues #43 to #57 were then brought into line with it, also on his word.
+The ticket for the `stack` game (#52) had no open question left, and its needs-clarification label
+came off.
+
+### The question
+
+Writing the answers into the tickets had found one thing the spec did not say: whether `next` is
+drawn while `stack` solves itself. He was told of it the night before, with the tickets. Claude's
+words:
+
+> The spec does not say whether next is drawn during a stack solve. Page 6's stills of the solve
+> draw nothing beside the well; the still of your own play draws next. I left the spec and #52 alone
+> on this and will put it to you after the pull request.
+
+It went to him the next morning as one question on a form in chat, with nothing more written out
+beside it. Asked: "While stack solves itself, and on the solved board, what is drawn beside the
+well?" The rows: "Nothing, as page 6's stills of the solve drew it; the well stays where it is"
+(recommended), "next stays, showing the piece the solver will drop next" and "The word next stays,
+with nothing under it". He picked the first. Option text. The form as it came back is
+`closing-form-3-answers.json`.
+
+What was loose in it:
+
+- The stills are three separate pictures on page 6: S1, his own play, draws `next`, and S2 and S3,
+  the solve under way and its end, draw the well with nothing beside it. They do not show whether a
+  well moves. "The well stays where it is" was Claude's addition to the row he picked.
+- The second row offered something the design does not have. In a solve the solver chooses each
+  piece, and the game deals none.
+- Nothing was written out for him between the note of the night before and the form.
+
+One thing his pick leaves to Claude, and he has not ruled on it: `next` is back when `2` starts a
+new game (call 28 in the spec).
+
+### Four lines put right
+
+After the form, Claude listed what was still open, among it: "Four small inconsistencies in the
+spec's list of checks (decision 9), found during the second review round and never fixed." Asked
+"Shall I prepare one small docs pull request for the solve answer and the four check-list fixes,
+plus the matching edit to #52?", his word: "sure". Two things in that were loose. Three of the four
+are in decision 9, and the fourth is between decisions 2 and 3. And they were found on 2026-11-30 by
+the pass that corrected the drafted tickets after the second review round, not by a reviewer. The
+four, as the spec's decision 15 lists them:
+
+- Decision 9 listed `maze easy`, `3`, `maze easy` among the game's own checks, where a typed line is
+  the shell's and the frame's. It now says the game checks it as start, stop and start.
+- Decision 9 listed a cube's chain stopping after twelve passes twice. The second now says so, and
+  that it is checked once.
+- Decision 9 listed "a solve's whole time at each level falls within one band" under the frame
+  alone, which has no solve of its own to time. It is listed with `maze` now, where the tickets
+  already check it (#48). `stack`'s solve is the same at every level. `portal`'s plays at a set time
+  a move (decision 5), so its length follows the chamber, and no check holds it to a band. That was
+  so before this change, and it is not decided here.
+- Decision 2 makes a walker's head a kind of lit square of its own, and decision 3 did not say that
+  the search reports it apart from its trail. It does now.
+
+The tickets already held each, so none changes for these.
+
+### What was written, and what he has not read
+
+The spec gained decision 15, call 28 and one check in decision 9, and lines changed in its Status
+line and opening, in decisions 3, 4, 6 and 9, in "Claude's calls" and in "The pages".
+`stage_commit.py` now stages the third form and requires the diff from the approved text to show
+decision 15. No page, no figure and no result file changed. The wording of all of it is Claude's,
+and he has not read it.

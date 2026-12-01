@@ -2,16 +2,16 @@
 
 Date: 2026-11-29 · Issue #32 · Read against `origin/main` @ 554ba02
 
-**Status: approved by Zack on 2026-11-29, on page 6 (`minigames-page-6`), as that page showed it (`spec-as-shown-on-page-6.md`). Every line written between that approval and the merge on 2026-11-30, decisions 12 and 13 among them, he let stand on the evening of 2026-11-30: "They stand as written, and I overrule any I dislike when I play each build" (option text, decision 14). His picks of 2026-11-30, on pickers, on a seventh page (`minigames-page-7`) and on two forms that evening, quoted in decisions 13 and 14, are his. The lines that carry out decision 14, calls 25 to 27 among them, were written after that ruling, and he has not read them.**
+**Status: approved by Zack on 2026-11-29, on page 6 (`minigames-page-6`), as that page showed it (`spec-as-shown-on-page-6.md`). Every line written between that approval and the merge on 2026-11-30, decisions 12 and 13 among them, he let stand on the evening of 2026-11-30: "They stand as written, and I overrule any I dislike when I play each build" (option text, decision 14). His picks of 2026-11-30, on pickers, on a seventh page (`minigames-page-7`) and on two forms that evening, quoted in decisions 13 and 14, are his. The lines that carry out decision 14, calls 25 to 27 among them, were written after that ruling, and he has not read them. His pick of 2026-12-01, on a third form, is quoted in decision 15. He has not read the lines that carry it out, call 28 among them, or the four lines that decision put right.**
 
-Decided with Zack between 2026-11-27 and 2026-11-30, in chat, on five decision pages and on pickers,
+Decided with Zack between 2026-11-27 and 2026-12-01, in chat, on five decision pages and on pickers,
 and approved by him on a sixth on 2026-11-29. A seventh page, on 2026-11-30, put to him three things
 about lit squares that the review had left as Claude's calls (decision 13). That evening, after the
-pull request merged, he answered what decision 13 had left to him (decision 14). His words are
-quoted. Where he ticked a row and typed nothing, the row is quoted and called "option text". The
-calls that are Claude's are marked "Claude's call" and listed again near the end. The pages, his
-answers and the measurements are in `docs/superpowers/brainstorm/2026-11-29-minigames/` (see "The
-pages").
+pull request merged, he answered what decision 13 had left to him (decision 14). The next morning he
+answered one question more (decision 15). His words are quoted. Where he ticked a row and typed
+nothing, the row is quoted and called "option text". The calls that are Claude's are marked
+"Claude's call" and listed again near the end. The pages, his answers and the measurements are in
+`docs/superpowers/brainstorm/2026-11-29-minigames/` (see "The pages").
 
 What he approved is the text page 6 showed, kept as `spec-as-shown-on-page-6.md` in that folder.
 Three things changed it afterwards. He had ruled on none of the lines they wrote until the evening
@@ -26,8 +26,10 @@ His answers on page 7, the same day, are written into decisions 2, 5, 9 and 13. 
 what each round changed and quotes his picks of that day, which are his. A fourth thing, his answers
 of that evening, added decision 14 and changed lines in the Status line, this opening, decisions 1,
 4 to 7, 9, 12 and 13, "Claude's calls" (its opening and calls 25 to 27), "The pages" and "Related
-issues". He has not read the wording of those lines. `spec-after-approval.diff` in the folder shows
-every line that differs from the text he approved.
+issues". He has not read the wording of those lines. A fifth, on 2026-12-01, added decision 15 and
+changed lines in the Status line, this opening, decisions 3, 4, 6 and 9, "Claude's calls" (its
+opening and call 28) and "The pages", and he has not read those either. `spec-after-approval.diff`
+in the folder shows every line that differs from the text he approved.
 
 ## Intent
 
@@ -313,9 +315,10 @@ search runs from where you stand (Claude's call, shown in page 2's box). The thr
 - **flood** (breadth-first search). Each tick marks every square one step further from you with
   `··`. It stops on the tick that reaches the exit, then the way out lights from the exit back to
   you.
-- **walker** (depth-first search). One lit square walks, taking a turn at random, with its trail
-  lit behind it. At a dead end it backs up and the squares it leaves turn to `··`. At the exit,
-  what is still lit is the way out.
+- **walker** (depth-first search). One lit square walks, taking a turn at random, with its trail lit
+  behind it. That square, the walker's head, is a kind of its own (decision 2), so the search
+  reports it apart from its trail. At a dead end it backs up and the squares it leaves turn to `··`.
+  At the exit, what is still lit is the way out.
 - **dead ends** (dead-end filling). Each tick, every open square with one open neighbour, other
   than yours and the exit, is marked `××`. When none is left, the way out lights from you to the
   exit.
@@ -351,7 +354,11 @@ in a room at least 34 columns wide the board is the well with `next`, and in a r
 wide it is the well alone, 24 columns by 12 rows, played with no preview. The terminal's narrowest
 window at normal text has 38 columns, so the well alone shows only where text is enlarged in a
 narrow window. A game that is running when the room narrows under 34 columns drops `next` and plays
-on, and shows it again when the room is back (Claude's call, call 27).
+on, and shows it again when the room is back (Claude's call, call 27). While `stack` solves itself,
+and on the solved board, nothing is drawn beside the well, neither the word nor a piece. The columns
+`next` had stay part of the board and stay empty, so the well stays where it is. His pick on
+2026-12-01, option text: "Nothing, as page 6's stills of the solve drew it; the well stays where it
+is" (decision 15). `next` is back when `2` starts a new game (Claude's call, call 28).
 
 **The pieces.** Page 3, option text: "The seven four-square shapes". They are every way to join
 four squares edge to edge, a mirror image counting as its own shape.
@@ -551,7 +558,7 @@ arrows already on the site are.
 | `maze`, after `1`, key bar | `↑↓ choose   enter watch   esc back` |
 | `maze`, walking out or a solve ending | nothing |
 | `stack`, key bar | `←→ move   ↑ turn   ↓ drop   1 solve   2 new game   3 quit` |
-| `stack`, beside the well, where the room has 34 columns | `next` |
+| `stack`, beside the well in your own play, where the room has 34 columns | `next` |
 | `stack`, the well filling to the top or a solve ending | nothing |
 | `portal`, key bar | `←→ walk   ↑↓ look   z x portals   1 solve   2 restart   3 quit` |
 | `portal`, reaching the exit or a solve ending | nothing |
@@ -570,6 +577,7 @@ Four rows were not on page 5. `which maze` is from decision 12, which he let sta
 left it, are his picks of 2026-11-30 (decision 13): their words were already in the table.
 `stack: window too short` is his pick of that evening (decision 14). With it the row above it, which
 read "Window too small for any level", says too narrow, and the row for `next` says where it shows.
+Since 2026-12-01 the row for `next` also says that it shows in your own play (decision 15).
 
 ### 7. Tetris and Portal: what Zack decided, with what in front of him
 
@@ -702,9 +710,11 @@ find in page and the easy boards were sharpened then too:
 
 - `maze` (Vitest): two seeds give two different mazes at each level; with the game's own random
   source, `maze easy` then `2` then `2` gives three different mazes, and `maze easy`, `3`,
-  `maze easy` gives two different mazes; a second search clears the first one's marks; after a solve
-  or walking out, an arrow changes nothing; `2` gives a new maze of the same size; after walking
-  out, a search starts from the start square.
+  `maze easy` gives two different mazes, which the game checks as start, stop and start, since a
+  typed line is the shell's and the frame's; a second search clears the first one's marks; after a
+  solve or walking out, an arrow changes nothing; `2` gives a new maze of the same size; after
+  walking out, a search starts from the start square. A solve's whole time at each level falls
+  within one band.
 - `stack` (Vitest): finishing a board, your pieces keep their shade numbers, and where no match is
   forced no piece of the solver's shares a shade with one of yours that it touches; the search gives
   up in two ways, each with a case: on a board with no gap that it runs out of choices on, it gives
@@ -728,11 +738,10 @@ find in page and the easy boards were sharpened then too:
   the side it was last pushed; with a wall on that side, you or the cube drop back into the floor
   portal, and the chain stops after twelve passes.
 - The frame alone (jsdom): `help` names no game; the typed line joins the history; `maze easy && ls`
-  starts the game, and quitting prints nothing from `ls`; a solve's whole time at each level falls
-  within one band; the dash check gathers every string the games print from one export, asserts how
-  many there are, and then that none holds an em dash or an en dash; the references check takes its
-  names from the eggs and the games together, with `stack` and `portal` in the references and `maze`
-  the one named exception.
+  starts the game, and quitting prints nothing from `ls`; the dash check gathers every string the
+  games print from one export, asserts how many there are, and then that none holds an em dash or an
+  en dash; the references check takes its names from the eggs and the games together, with `stack`
+  and `portal` in the references and `maze` the one named exception.
 - The lines of decisions 12 and 13. The frame alone (jsdom): the opening menu opens on `medium`, and
   on `easy` when medium does not fit; `3` quits from the opening menu and from the list of searches;
   Up on the first row and Down on the last change nothing; the list opens on `flood`; a bar that
@@ -743,14 +752,15 @@ find in page and the easy boards were sharpened then too:
   command that worked. The games (Vitest): in `stack` Up turns clockwise, a piece of odd width
   appears one square left of the middle, and a solve's landing spot shows for three ticks of that
   piece's tick; in `portal` a key during a move other than `2`, `3` and Escape changes nothing, `1`
-  after the exit plays from the start, and a cube's chain stops after twelve passes. Browser: a
-  section chosen from the terminal's menu while the typed name is still being echoed wins and no
-  game starts; with a game up, Space and Page Down do not move the scroll, Home and End leave the
-  screen as it was, and `q` then `3` brings back a prompt with nothing typed on it; Tab away, then
-  Shift+Tab back on to the terminal: the paused game goes on with no click; with the terminal's menu
-  open, an arrow moves nothing in the game, and Escape closes the menu and leaves the game paused;
-  holding `1` (keydown with `repeat`) during a maze search does not end it, a fresh `1` does, and
-  holding it on does not open the list again.
+  after the exit plays from the start, and a cube's chain stops after twelve passes, which the
+  `portal` line above also lists and which is checked once. Browser: a section chosen from the
+  terminal's menu while the typed name is still being echoed wins and no game starts; with a game
+  up, Space and Page Down do not move the scroll, Home and End leave the screen as it was, and `q`
+  then `3` brings back a prompt with nothing typed on it; Tab away, then Shift+Tab back on to the
+  terminal: the paused game goes on with no click; with the terminal's menu open, an arrow moves
+  nothing in the game, and Escape closes the menu and leaves the game paused; holding `1` (keydown
+  with `repeat`) during a maze search does not end it, a fresh `1` does, and holding it on does not
+  open the list again.
 - Browser (Playwright): in the opening menu, in play, in the list of searches, while the bar reads
   `paused` and while it reads `paused   3 quit`, the key bar has no `aria-hidden` ancestor and is in
   the page's accessibility tree; the board, the opening menu and the title over the board are not;
@@ -793,6 +803,12 @@ after his ruling on the lists above, and he has not read it:
 - Browser (Playwright): at 1280 by 720 with text at 200%, `stack` prints `stack: window too short`;
   in a window whose room measures 24 to 33 columns and at least 14 rows, which the check finds by
   measuring since none was measured for this document, `stack` starts with the well alone.
+
+Added on 2026-12-01, for his pick of decision 15. The wording is Claude's, and he has not read it:
+
+- `stack` (Vitest): from the press of `1` until `2` starts a new game, neither the word `next` nor a
+  piece is drawn beside the well; on the board of 34 columns the columns `next` had are empty and
+  every square of the well is where it was; `2` brings `next` back there.
 
 Zack's hands, as with the terminal and the shell: no game's pull request merges until he has
 played it, and for `portal` until he has approved each chamber.
@@ -1107,6 +1123,49 @@ list was added; a sentence of decision 12 and four of decision 13; "Claude's cal
 Not asked that evening, because it is no part of the design: whether three of the scripts that drew
 the pages are split further, which the pull request's body listed.
 
+### 15. After the answers: `next` during a solve, and four lines put right
+
+On the morning of 2026-12-01, with his answers of decision 14 on `main` and in the tickets, one
+question more went to him on a form in chat, and the form as it came back is
+`closing-form-3-answers.json`. Writing his answers into the tickets had found that this document did
+not say whether `next` is drawn while `stack` solves itself. What he had been told of it, the night
+before, in Claude's words: "The spec does not say whether next is drawn during a stack solve. Page
+6's stills of the solve draw nothing beside the well; the still of your own play draws next."
+Nothing more was written out beside the form.
+
+Asked: "While stack solves itself, and on the solved board, what is drawn beside the well?" His
+pick, the first row and the one marked recommended, option text: "Nothing, as page 6's stills of the
+solve drew it; the well stays where it is". The rows he passed over: "next stays, showing the piece
+the solver will drop next" and "The word next stays, with nothing under it".
+
+The stills are S2 and S3 of page 6, the solve under way and its end, which draw the well with
+nothing beside it, where S1, his own play, draws `next`. "The well stays where it is" was Claude's
+addition to the row: three separate stills do not show whether a well moves. He picked the row with
+those words in it. Decisions 4, 6 and 9 carry the pick, in Claude's wording, which he has not read.
+That `next` is back when `2` starts a new game is Claude's call (call 28), and he has not ruled on
+it.
+
+The same change puts right four lines that the pass correcting the drafted tickets had found wrong
+on 2026-11-30, after the second review round, and that were left as they stood. He was told of them
+on 2026-12-01 in these words: "Four small inconsistencies in the spec's list of checks (decision 9),
+found during the second review round and never fixed." Asked whether to prepare the change, his
+word: "sure". Three of the four are in decision 9, and the fourth is between decisions 2 and 3,
+which those words did not say. He has not read them:
+
+- Decision 9 listed `maze easy`, `3`, `maze easy` among the game's own checks, where a typed line is
+  the shell's and the frame's. It now says the game checks it as start, stop and start.
+- Decision 9 listed a cube's chain stopping after twelve passes twice. The second now says so, and
+  that it is checked once.
+- Decision 9 listed "a solve's whole time at each level falls within one band" under the frame
+  alone, which has no solve of its own to time. It is listed with `maze` now, where the tickets
+  already check it (#48). `stack`'s solve is the same at every level. `portal`'s plays at a set time
+  a move (decision 5), so its length follows the chamber, and no check holds it to a band. That was
+  so before this change, and it is not decided here.
+- Decision 2 makes a walker's head a kind of lit square of its own, and decision 3 did not say that
+  the search reports it apart from its trail. It does now.
+
+No ticket changes for these four. The tickets already held each.
+
 ## Order of work
 
 Page 5, option text: "maze, then stack, then portal". Whichever goes first carries the frame, so the
@@ -1159,7 +1218,8 @@ The calls made after his approval are in decisions 12 and 13. He had ruled on no
 the evening of 2026-11-30, when he let them stand: "They stand as written, and I overrule any I
 dislike when I play each build" (option text, decision 14). Calls 22 and 23 below are two of
 decision 13's, made from calls 8 and 20, call 24 came of writing in his answers on page 7, and calls
-25 to 27 of writing in his answers of that evening.
+25 to 27 of writing in his answers of that evening. Call 28 came of writing in his pick of
+2026-12-01 (decision 15), and he has not ruled on it.
 
 Shown on a page and not corrected:
 
@@ -1235,6 +1295,11 @@ was told of them in chat and has ruled on none:
 27. `stack`: a game running when the room narrows under 34 columns drops `next` and plays on, and
     shows it again when the room is back (decisions 4 and 14).
 
+Made on 2026-12-01, while writing his pick of decision 15 into this document. He has not ruled on
+it:
+
+28. `stack`: after a solve, `next` is back when `2` starts a new game (decisions 4 and 15).
+
 ## Measurements
 
 Each is in the pages folder with the script that made it, unless its line says it has none.
@@ -1277,15 +1342,15 @@ browser on a slow machine, and anything in a browser other than Chrome on one Ma
 
 `docs/superpowers/brainstorm/2026-11-29-minigames/` holds the seven pages as he saw them, his
 answers to each, his answers on the two forms of the evening of 2026-11-30
-(`closing-form-1-answers.json` and `closing-form-2-answers.json`), the decisions log in the order
-things were said, the scripts that drew the mockups and made the measurements, and a README saying
-how to open a page again and how to check that the scripts still draw it. Some of the mockups move:
-the three searches on page 2 and the solves of `stack` on page 3 replay, the three-key maze on page
-3 and the maze's key bar and list on page 4 work by buttons, the real-time run on page 4 loops, and
-the `portal` chamber on page 4 is played with the keys. Pages 1 to 4 start moving when they load and
-have no pause. The playable chamber has no name for a screen reader, and the line under it that
-answers your moves is not announced. Page 7 does not move. They are kept as he saw them, and the
-README says so.
+(`closing-form-1-answers.json` and `closing-form-2-answers.json`) and on a third the next morning
+(`closing-form-3-answers.json`), the decisions log in the order things were said, the scripts that
+drew the mockups and made the measurements, and a README saying how to open a page again and how to
+check that the scripts still draw it. Some of the mockups move: the three searches on page 2 and the
+solves of `stack` on page 3 replay, the three-key maze on page 3 and the maze's key bar and list on
+page 4 work by buttons, the real-time run on page 4 loops, and the `portal` chamber on page 4 is
+played with the keys. Pages 1 to 4 start moving when they load and have no pause. The playable
+chamber has no name for a screen reader, and the line under it that answers your moves is not
+announced. Page 7 does not move. They are kept as he saw them, and the README says so.
 
 A reviewer read this document cold on 2026-11-29, as someone about to plan the build. Its five
 questions were about a solve losing focus, `solve` with no level, what the terminal's menu does to a
