@@ -1,0 +1,45 @@
+{
+  "asked": "2026-11-30, in the evening, in chat: the rest of what the spec's decision 13 lists as still his",
+  "responses": [
+    {
+      "question": "You wrote \"Yes should have it when it fits on screen\". In a room where the well fits and next beside it does not, what happens?",
+      "choices_offered": [
+        "stack plays without next there, and shows it wherever the 34 columns fit",
+        "stack prints the too-narrow line there, as designed: next is always part of the board"
+      ],
+      "status": "answered",
+      "user_response": "stack plays without next there, and shows it wherever the 34 columns fit"
+    },
+    {
+      "question": "Which way does a cube step out of a floor portal when nothing has pushed it yet?",
+      "choices_offered": [
+        "Right, the way you start facing, as #55 has it",
+        "The way you are facing when it comes out",
+        "Each chamber's data says which way its cube steps until it is pushed"
+      ],
+      "status": "answered",
+      "user_response": "Right, the way you start facing, as #55 has it"
+    },
+    {
+      "question": "Do you want light-theme stills of portal, the opening menu and a dimmed level before they are built?",
+      "choices_offered": [
+        "No page: I judge the light theme when I play each build, with the theme switch",
+        "Yes, one page now: a portal chamber, the opening menu and a dimmed level in the light theme",
+        "Only portal, and only when its tickets come up (#54 to #57), since it is built last"
+      ],
+      "status": "answered",
+      "user_response": "No page: I judge the light theme when I play each build, with the theme switch"
+    },
+    {
+      "question": "Decision 12 and the lines written after your approval: how do you rule?",
+      "choices_offered": [
+        "They stand as written, and I overrule any I dislike when I play each build",
+        "Put them on a page, a row each, and I rule line by line",
+        "Leave them awaiting my ruling for now"
+      ],
+      "status": "answered",
+      "user_response": "They stand as written, and I overrule any I dislike when I play each build"
+    }
+  ],
+  "outcome": "submitted"
+}

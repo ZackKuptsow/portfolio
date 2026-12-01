@@ -1,0 +1,33 @@
+{
+  "asked": "2026-11-30, in the evening, in chat: the three open questions on the ticket for the stack game (#52)",
+  "responses": [
+    {
+      "question": "stack in a window that is wide enough but one row too short: what does it do?",
+      "choices_offered": [
+        "Add a line for height: stack: window too short, when it is wide enough but not tall enough",
+        "One word for both, for the games only: stack: window too small",
+        "Keep stack: window too narrow for both",
+        "Make it fit: in a 13-row room the title loses its empty row"
+      ],
+      "status": "answered",
+      "user_response": "Add a line for height: stack: window too short, when it is wide enough but not tall enough"
+    },
+    {
+      "question": "Does stack keep next, the preview of the piece to fall? No recommendation from me.",
+      "choices_offered": null,
+      "status": "answered",
+      "user_response": "Yes should have it when it fits on screen"
+    },
+    {
+      "question": "Does the landing mark get a floor late in a solve?",
+      "choices_offered": [
+        "No floor now: build it as page 3 played it, and I set it by feel when I play the build (#53)",
+        "A floor of 33 ms, two frames: adds 0.27 s to the solve",
+        "A floor of 50 ms, three frames: adds 0.64 s to the solve"
+      ],
+      "status": "answered",
+      "user_response": "No floor now: build it as page 3 played it, and I set it by feel when I play the build (#53)"
+    }
+  ],
+  "outcome": "submitted"
+}

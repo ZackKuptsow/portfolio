@@ -23,8 +23,13 @@ through its Submit button and are saved beside it.
 typed any, with what was measured between pages and the questions a reviewer raised before page 6.
 Where he ticked a row and typed nothing, the log quotes the row and calls it option text. Its last
 sections are the two review rounds of 2026-11-30, with what each found, his answers, what was
-measured again, and every line of the log that was corrected in place, and then page 7, which asked
-him what the second round could not settle without him.
+measured again, and every line of the log that was corrected in place, then page 7, which asked him
+what the second round could not settle without him, then the shared modules, and last the evening of
+2026-11-30, when the design's ticket was closed and he answered what the spec had still left to him.
+
+Those last answers came on two forms in chat and not on a page. `closing-form-1-answers.json` and
+`closing-form-2-answers.json` hold each question, the rows offered and his answer, and
+`decisions.md` holds what was written out for him before each form.
 
 ## What each file is
 
@@ -37,6 +42,9 @@ him what the second round could not settle without him.
   recommended row. It is false when the tick was another row, and also when the question had no
   recommended row: page 3's fifth and sixth questions, page 4's sixth, page 5's second, and page 6's
   one.
+- `closing-form-1-answers.json` and `closing-form-2-answers.json`: the two forms of the evening of
+  2026-11-30, each question as the form gave it back: the question, the rows offered and his answer.
+  A question with no rows had a box for his own words.
 - `build_page<n>.py`: the script that drew page n. Pages 3, 4, 6 and 7 import `build_page2.py`,
   pages 4, 6 and 7 `build_page3.py`, and pages 6 and 7 `build_page4.py`, for the maze, the boards,
   the stills and the styles those pages made, so the same maze, well and chamber are drawn on every
@@ -61,7 +69,8 @@ him what the second round could not settle without him.
   approval on 2026-11-29 changed some (the Status line, the opening paragraph, the light-theme call
   in decision 4, decision 11, and the openings of "Claude's calls" and "The pages"). Drafting the
   build tickets the same day added decision 12. The two review rounds of 2026-11-30 added decision
-  13 and corrected lines throughout, which the spec's opening names by decision.
+  13 and corrected lines throughout, which the spec's opening names by decision. His answers of the
+  evening of 2026-11-30 added decision 14.
 - `check_pages.py`: draws the seven pages again from their scripts and compares each with the
   saved page.
 - `font_coverage.py` and `font-coverage.json`: which characters the site's font has.
@@ -101,8 +110,8 @@ him what the second round could not settle without him.
   the site's font, and page 2 that cut, inside their own markup, so the mockups draw as he saw
   them. The font's licence is `projects/resume/app/fonts/jetbrains-mono/OFL.txt`.
 - The two files of the decision-page kit that every page loads from `/files/`.
-- The drafts of the build tickets and the reports of the two review rounds, which are in folders git
-  ignores.
+- The build tickets, which are issues #44 to #58 under #43, and the reports of the two review
+  rounds, which are in a folder git ignores.
 
 ## The pages move
 
