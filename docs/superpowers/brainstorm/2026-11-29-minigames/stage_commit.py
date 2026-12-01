@@ -29,10 +29,15 @@ SPEC_AS_SHOWN = folders.SPEC_AS_SHOWN
 AFTER_APPROVAL_DIFF = "spec-after-approval.diff"
 README_NAME = "README.md"
 DECISIONS_NAME = "decisions.md"
-DECISIONS_ADDED_AFTER_APPROVAL = ("### 12. After approval", "### 13. After approval", "### 14. After the merge")
+DECISIONS_ADDED_AFTER_APPROVAL = (
+    "### 12. After approval",
+    "### 13. After approval",
+    "### 14. After the merge",
+    "### 15. After the answers",
+)
 
-# His answers on the two forms of the evening of 2026-11-30, which were put to him in chat and not on a page.
-FORM_ANSWERS = ["closing-form-1-answers.json", "closing-form-2-answers.json"]
+# His answers on the forms put to him in chat and not on a page: two on the evening of 2026-11-30, one the next morning.
+FORM_ANSWERS = ["closing-form-1-answers.json", "closing-form-2-answers.json", "closing-form-3-answers.json"]
 RECORDS = [DECISIONS_NAME, README_NAME, SPEC_AS_SHOWN] + [f"page-{number}-answers.json" for number in folders.PAGE_NUMBERS]
 RECORDS += FORM_ANSWERS
 PAGE_FILES = [f"pages/{folders.page_name(number)}" for number in folders.PAGE_NUMBERS]

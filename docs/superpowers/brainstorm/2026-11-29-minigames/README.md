@@ -24,12 +24,14 @@ typed any, with what was measured between pages and the questions a reviewer rai
 Where he ticked a row and typed nothing, the log quotes the row and calls it option text. Its last
 sections are the two review rounds of 2026-11-30, with what each found, his answers, what was
 measured again, and every line of the log that was corrected in place, then page 7, which asked him
-what the second round could not settle without him, then the shared modules, and last the evening of
-2026-11-30, when the design's ticket was closed and he answered what the spec had still left to him.
+what the second round could not settle without him, then the shared modules, then the evening of
+2026-11-30, when the design's ticket was closed and he answered what the spec had still left to him,
+and last the morning of 2026-12-01, with one question more and four lines of the spec put right.
 
-Those last answers came on two forms in chat and not on a page. `closing-form-1-answers.json` and
-`closing-form-2-answers.json` hold each question, the rows offered and his answer, and
-`decisions.md` holds what was written out for him before each form.
+The answers of that evening and of the next morning came on three forms in chat and not on a page.
+`closing-form-1-answers.json`, `closing-form-2-answers.json` and `closing-form-3-answers.json` hold
+each question, the rows offered and his answer, and `decisions.md` holds what was written out for
+him before each form.
 
 ## What each file is
 
@@ -44,7 +46,8 @@ Those last answers came on two forms in chat and not on a page. `closing-form-1-
   one.
 - `closing-form-1-answers.json` and `closing-form-2-answers.json`: the two forms of the evening of
   2026-11-30, each question as the form gave it back: the question, the rows offered and his answer.
-  A question with no rows had a box for his own words.
+  A question with no rows had a box for his own words. `closing-form-3-answers.json` is the one
+  question of the morning of 2026-12-01, in the same shape.
 - `build_page<n>.py`: the script that drew page n. Pages 3, 4, 6 and 7 import `build_page2.py`,
   pages 4, 6 and 7 `build_page3.py`, and pages 6 and 7 `build_page4.py`, for the maze, the boards,
   the stills and the styles those pages made, so the same maze, well and chamber are drawn on every
@@ -70,7 +73,7 @@ Those last answers came on two forms in chat and not on a page. `closing-form-1-
   in decision 4, decision 11, and the openings of "Claude's calls" and "The pages"). Drafting the
   build tickets the same day added decision 12. The two review rounds of 2026-11-30 added decision
   13 and corrected lines throughout, which the spec's opening names by decision. His answers of the
-  evening of 2026-11-30 added decision 14.
+  evening of 2026-11-30 added decision 14. His pick of 2026-12-01 added decision 15.
 - `check_pages.py`: draws the seven pages again from their scripts and compares each with the
   saved page.
 - `font_coverage.py` and `font-coverage.json`: which characters the site's font has.

@@ -1,0 +1,16 @@
+{
+  "asked": "2026-12-01, in the morning, in chat: what is drawn beside the well while stack solves itself",
+  "responses": [
+    {
+      "question": "While stack solves itself, and on the solved board, what is drawn beside the well?",
+      "choices_offered": [
+        "Nothing, as page 6's stills of the solve drew it; the well stays where it is",
+        "next stays, showing the piece the solver will drop next",
+        "The word next stays, with nothing under it"
+      ],
+      "status": "answered",
+      "user_response": "Nothing, as page 6's stills of the solve drew it; the well stays where it is"
+    }
+  ],
+  "outcome": "submitted"
+}
