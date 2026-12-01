@@ -947,3 +947,179 @@ reviewer's own estimate had page 3 at about 590 to 645. It is 658, and pages 4 a
 546: under his 800, over the 500 at which he says to consider a split. What is left in them is each
 page's own boards and its prose, which the reviewer advised against moving. Whether to split them
 further is his.
+
+## 2026-11-30, after the merge: the design's ticket closed, and his answers to what was left
+
+Pull request 42 merged by squash on 2026-11-30, on his word, and `main` has held the spec and this
+folder since. Claude had told him twice that the merge would start the deploy workflow. It did not,
+and he was told so in the next message: that workflow starts only when a push to `main` changes the
+site, the infrastructure or the pipeline's own files, and this one changed documents alone. The
+fifteen build tickets were then filed on his word, as issues #44 to #58 under a new parent, #43.
+
+That evening, his words: "Let's close 32 and move the tickets into the correct spots. If that means
+putting 43 under 28 then do it" and "Ask me questions for the "still his to decide" and ask me the
+questions for 52". #43 went under #28, beside #32. The fifteen tickets were already under #43.
+
+The questions were the six that the spec's decision 13 lists as still his, three of which are the
+open questions on the ticket for the `stack` game (#52). They went to him as two forms in chat.
+Before each form Claude wrote out what each choice rests on, and that text is below as he saw it.
+Six questions had rows to pick from, the recommended row first. The one on `next` had a box for his
+own words and no recommendation, because the form marks its first row as recommended and Claude
+gives none on a lawyer's question. The forms as they came back are `closing-form-1-answers.json` and
+`closing-form-2-answers.json`.
+
+### The first form: the three open questions on #52
+
+Written out before it, Claude's words to him:
+
+> 1. The short window
+>    - At 1280 by 720 with text at 200%, the terminal has 72 columns by 13 rows.
+>    - stack needs 14 rows: 12 for the well and 2 for its title. So it prints "stack: window too
+>      narrow" in a window that is wide enough.
+>    - That line is the one a drawing already prints, and you approved it for the games on page 5.
+>    - maze's easy board needs 13 rows, so only stack is caught at that size.
+>    - The first row in the form, a second line for height, is my addition to the three options the
+>      spec listed.
+> 2. next
+>    - The court's own list of protected elements names "the display of the next piece to fall". The
+>      summary you read on page 3 left that out.
+>    - The court also wrote that "standing alone, these discrete elements might not amount to a
+>      finding of infringement", and that its concern was "the wholesale copying of the Tetris
+>      look".
+>    - It also said Xio was free to use "pieces of different shapes instead of using the same seven
+>      pieces used in Tetris", and it decided a trade-dress claim as well.
+>    - stack shares the seven shapes, each square marked off, the falling, moving and turning, and
+>      next.
+>    - stack does not share the colours, the well's size, any change as a piece lands, rows pushed
+>      up, the fill at the end of a game, or the name.
+>    - Dropping next costs the player the preview. The solve does not use it.
+>    - I am not a lawyer and give no recommendation here, so this one is a free-text box: keep,
+>      drop, or hold stack's release (#53) until a lawyer has looked.
+> 3. The landing mark late in a solve
+>    - The mark shows for three ticks, and the tick shrinks from 80 ms to 6 ms.
+>    - From the 21st piece of 36 the mark shows for 18 ms, about one frame.
+>    - Page 3's replay played it that way, and that is the replay you picked.
+>    - A floor of 33 ms (two frames) adds 0.27 s to a solve of about 8 s. A floor of 50 ms adds 0.64
+>      s.
+
+The rows, and his answers:
+
+- A window wide enough and one row too short. The rows: "Add a line for height: stack: window too
+  short, when it is wide enough but not tall enough" (recommended), "One word for both, for the
+  games only: stack: window too small", "Keep stack: window too narrow for both" and "Make it fit:
+  in a 13-row room the title loses its empty row". He picked the first. Option text.
+- `next`, asked as "Does stack keep next, the preview of the piece to fall? No recommendation from
+  me." His words: "Yes should have it when it fits on screen".
+- A floor for the landing mark. The rows: "No floor now: build it as page 3 played it, and I set it
+  by feel when I play the build (#53)" (recommended), "A floor of 33 ms, two frames: adds 0.27 s to
+  the solve" and "A floor of 50 ms, three frames: adds 0.64 s to the solve". He picked the first.
+  Option text.
+
+One thing in what he was shown was wrong, found afterwards and said to him in the message after the
+ticket's closing: under 2, the list of what `stack` shares with Tetris left out two things the
+spec's decision 7 counts, the mark where a piece will land during a solve and the board that fills
+when asked. Both were in the document he approved, and in the sum of his picks he was told on
+2026-11-29.
+
+### The second form: the rest of the list
+
+His words on `next` left one case open, a room where the well fits and `next` beside it does not, so
+that was the first question. Written out before the form, Claude's words to him:
+
+> 4. next where only the well fits
+>    - The well alone is 24 columns. With next beside it the board is 34.
+>    - The terminal's narrowest at normal text is 38 columns, so this only happens in a narrow
+>      window with enlarged text: a room 24 to 33 columns wide.
+>    - As designed, stack prints the too-narrow line there, because next is always part of the
+>      board.
+>    - Playing without next there means stack's board has two sizes, which changes the frame's fit
+>      check (#47) and the stack game (#52).
+> 5. A cube nothing has pushed
+>    - Your pick: out of a floor portal a cube steps "the way it was last pushed".
+>    - It says nothing of a cube that falls into a floor portal before anyone has pushed it. That
+>      takes a chamber built for it, but the rules still need a value.
+>    - #55 takes right, the way you start facing, as my call.
+> 6. Light-theme stills before the build
+>    - Only stack was drawn in the light theme before you approved (page 6).
+>    - Page 7 drew single portal squares in both themes, never a whole chamber. The opening menu and
+>      a dimmed level have not been drawn light.
+>    - The theme switch works with a game up, so each build you play before it merges shows both
+>      themes: #49 for the menu and the dimmed level, #57 for portal.
+>    - The colours are tokens in one stylesheet, so a change found while playing is small.
+> 7. Decision 12 and what was written after your approval
+>    - The spec you approved on page 6 was 637 lines. It is 1,163 now. Your own picks since are
+>      yours.
+>    - Awaiting your ruling: decision 12 (17 calls from drafting the tickets), calls 22 to 24, the
+>      checks added to decision 9, and the wording that carries out your picks.
+>    - The ones a player would notice:
+>       - The opening menu opens on medium. 3 quits from it and from the list of searches, though
+>         neither bar shows it. Up and Down stop at the ends.
+>       - maze: you are "@ " on a lit square, the list of searches opens on flood, and a walker's
+>         head is a kind of its own in the foreground colour.
+>       - stack: Up turns a piece clockwise, and a piece of odd width appears one square left of the
+>         middle.
+>       - portal: a key pressed while a move plays does nothing, except 2, 3 and Escape. A button is
+>         one square. In the light theme only the marks tell the two portals apart.
+>       - All three: a key the game has no use for does nothing, only a fresh press skips a solve,
+>         "which maze" answers /usr/games/maze, and Tab completion never offers a game.
+>    - Every ticket marks its share "Zack may overrule", and you play each game before it merges.
+>    - The full text:
+>      https://github.com/ZackKuptsow/portfolio/blob/main/docs/superpowers/specs/2026-11-29-minigames-design.md#12-after-approval-what-drafting-the-tickets-found
+
+Two things in that text are loose. Under 5, the side in question is the one a cube steps to as it
+comes out of a floor portal, as the question itself said. Under 7, "17 calls" counts decision 12's
+bullets, and several hold more than one call.
+
+The rows, and his answers, each the first row and each option text:
+
+- `next` where only the well fits, asked as "You wrote "Yes should have it when it fits on screen".
+  In a room where the well fits and next beside it does not, what happens?" The rows: "stack plays
+  without next there, and shows it wherever the 34 columns fit" (recommended) and "stack prints the
+  too-narrow line there, as designed: next is always part of the board".
+- A cube nothing has pushed. The rows: "Right, the way you start facing, as #55 has it"
+  (recommended), "The way you are facing when it comes out" and "Each chamber's data says which way
+  its cube steps until it is pushed".
+- Light-theme stills before the build. The rows: "No page: I judge the light theme when I play each
+  build, with the theme switch" (recommended), "Yes, one page now: a portal chamber, the opening
+  menu and a dimmed level in the light theme" and "Only portal, and only when its tickets come up
+  (#54 to #57), since it is built last".
+- Decision 12 and the lines written after his approval. The rows: "They stand as written, and I
+  overrule any I dislike when I play each build" (recommended), "Put them on a page, a row each, and
+  I rule line by line" and "Leave them awaiting my ruling for now".
+
+Over the two forms, six of the six questions with rows matched the recommended row, and the seventh
+is in his words.
+
+### What the answers leave to Claude
+
+Three things, said to him in chat after the second form, with the words "I will write them as my
+calls, marked for you to overrule". He has ruled on none. They are calls 25 to 27 in the spec:
+
+- `window too short` is the frame's line for any game, not only `stack`.
+- A room that is both too narrow and too short prints the too-narrow line.
+- A running `stack` that loses the room for `next` drops `next` and plays on.
+
+Writing the answers into the filed tickets the same night found two readings the second of those
+needs, and they were added to call 26 and said to him with the tickets: the smallest level is the
+one with the narrowest board, and a game that is up is judged against the level being played, the
+opening menu against every level.
+
+### The design's ticket
+
+Issue #32 was closed as completed that evening on his word, "yes", given to the command and the
+whole comment written out. The comment gives the evidence for each of the ticket's Done when lines
+and quotes his seven answers. One line is met in part, and the comment says so: the ticket asks that
+he approve the design in chat, and he approved it on page 6. Told of that, his words: "Let's close
+32". The comment says his answers were in neither the spec nor the tickets yet, which was true when
+it was posted. The spec's decision 14 holds them now.
+
+### What was written, and what he has not read
+
+The spec gained decision 14 and calls 25 to 27. Lines changed in its Status line and opening, in
+decisions 1, 4 to 7, 9, 12 and 13, in "Claude's calls", "The pages" and "Related issues", and
+decision 14 lists them. `stage_commit.py` now stages the two forms and requires the diff from the
+approved text to show decision 14. No page, no figure and no result file changed. The wording of all
+of it is Claude's, written after his ruling on the earlier wording, and he has not read it.
+
+Not asked that evening: whether three of the builders are split further (658, 633 and 546 lines),
+which the pull request's body listed and the spec does not.

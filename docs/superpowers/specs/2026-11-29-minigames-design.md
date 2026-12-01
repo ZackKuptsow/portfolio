@@ -2,27 +2,32 @@
 
 Date: 2026-11-29 · Issue #32 · Read against `origin/main` @ 554ba02
 
-**Status: approved by Zack on 2026-11-29, on page 6 (`minigames-page-6`), as that page showed it (`spec-as-shown-on-page-6.md`). Every line written after that awaits his ruling: decision 12, and decision 13 with the lines it changed in decisions 1 to 10, "Claude's calls" and "Measurements", and the other lines named below. His picks of 2026-11-30, on pickers and on a seventh page (`minigames-page-7`), quoted in decision 13, are his.**
+**Status: approved by Zack on 2026-11-29, on page 6 (`minigames-page-6`), as that page showed it (`spec-as-shown-on-page-6.md`). Every line written between that approval and the merge on 2026-11-30, decisions 12 and 13 among them, he let stand on the evening of 2026-11-30: "They stand as written, and I overrule any I dislike when I play each build" (option text, decision 14). His picks of 2026-11-30, on pickers, on a seventh page (`minigames-page-7`) and on two forms that evening, quoted in decisions 13 and 14, are his. The lines that carry out decision 14, calls 25 to 27 among them, were written after that ruling, and he has not read them.**
 
 Decided with Zack between 2026-11-27 and 2026-11-30, in chat, on five decision pages and on pickers,
 and approved by him on a sixth on 2026-11-29. A seventh page, on 2026-11-30, put to him three things
-about lit squares that the review had left as Claude's calls (decision 13). His words are quoted.
-Where he ticked a row and typed nothing, the row is quoted and called "option text". The calls that
-are Claude's are marked "Claude's call" and listed again near the end. The pages, his answers and
-the measurements are in `docs/superpowers/brainstorm/2026-11-29-minigames/` (see "The pages").
+about lit squares that the review had left as Claude's calls (decision 13). That evening, after the
+pull request merged, he answered what decision 13 had left to him (decision 14). His words are
+quoted. Where he ticked a row and typed nothing, the row is quoted and called "option text". The
+calls that are Claude's are marked "Claude's call" and listed again near the end. The pages, his
+answers and the measurements are in `docs/superpowers/brainstorm/2026-11-29-minigames/` (see "The
+pages").
 
 What he approved is the text page 6 showed, kept as `spec-as-shown-on-page-6.md` in that folder.
-Three things changed it afterwards, and he has ruled on none of the lines they wrote. Recording the
-approval, on 2026-11-29, changed the Status line, the paragraph above, the light-theme call in
-decision 4, decision 11, and the openings of "Claude's calls" and "The pages". Drafting the build
-tickets, the same day, added decision 12 and the lines of decisions 8 and 9 and of "Left to the
-builder" that cite it. Two rounds of review on 2026-11-30 added decision 13 and this paragraph, and
-changed lines in the Status line, the paragraph above, "Approaches" (the opening menu's name),
-decisions 1, 2, 4 to 10 and 12, "Claude's calls" (its opening, calls 13 and 16, and calls 21 to 24),
-"Measurements" and "The pages". His answers on page 7, the same day, are written into decisions 2,
-5, 9 and 13. Decision 13 says what each round changed and quotes his picks of that day, which are
-his. `spec-after-approval.diff` in the folder shows every line that differs from the text he
-approved.
+Three things changed it afterwards. He had ruled on none of the lines they wrote until the evening
+of 2026-11-30, when he let them stand (decision 14). Recording the approval, on 2026-11-29, changed
+the Status line, the paragraph above, the light-theme call in decision 4, decision 11, and the
+openings of "Claude's calls" and "The pages". Drafting the build tickets, the same day, added
+decision 12 and the lines of decisions 8 and 9 and of "Left to the builder" that cite it. Two rounds
+of review on 2026-11-30 added decision 13 and this paragraph, and changed lines in the Status line,
+the paragraph above, "Approaches" (the opening menu's name), decisions 1, 2, 4 to 10 and 12,
+"Claude's calls" (its opening, calls 13 and 16, and calls 21 to 24), "Measurements" and "The pages".
+His answers on page 7, the same day, are written into decisions 2, 5, 9 and 13. Decision 13 says
+what each round changed and quotes his picks of that day, which are his. A fourth thing, his answers
+of that evening, added decision 14 and changed lines in the Status line, this opening, decisions 1,
+4 to 7, 9, 12 and 13, "Claude's calls" (its opening and calls 25 to 27), "The pages" and "Related
+issues". He has not read the wording of those lines. `spec-after-approval.diff` in the folder shows
+every line that differs from the text he approved.
 
 ## Intent
 
@@ -187,14 +192,21 @@ one, so a solve that loses focus jumps to its end first, as it does for any key 
 bar then reads `paused` over the solved board (Claude's call).
 
 **Fitting.** A game never scrolls and never shows part of a board. If no level fits, the command
-prints `<name>: window too narrow`, the line a drawing already prints, and no game starts. If the
-window shrinks under a running game, the board gives way to that line and the game is paused until
-it fits again (Claude's call). The bar then reads `paused   3 quit`, so the way to quit stays on the
-screen. His pick on 2026-11-30, option text: "paused, with 3 quit beside it" (decision 13). While
-focus is away as well, it reads `paused`, because the keys do not reach the game; it reads
-`paused   3 quit` again once focus is back and the window is still too small. His pick on
-2026-11-30, option text: "paused alone while the keyboard is away, and paused 3 quit once it is back
-and the window is still too small" (decision 13).
+prints `<name>: window too narrow`, the line a drawing already prints, and no game starts. Where the
+window is wide enough for the smallest level and only too short for it, the line is
+`<name>: window too short`. His pick on 2026-11-30, option text: "Add a line for height: stack:
+window too short, when it is wide enough but not tall enough" (decision 14). He picked it for
+`stack`. That every game prints it, and that a window both too narrow and too short gets the
+too-narrow line, are Claude's calls (calls 25 and 26). The smallest level is the one with the
+narrowest board. If the window shrinks under a running game, the board gives way to whichever of the
+two lines fits, judged against the level being played, or against every level while the opening menu
+is up, and the game is paused until it fits again (Claude's calls, and how the fit is judged is part
+of call 26). The bar then reads `paused   3 quit`, so the way to quit stays on the screen. His pick
+on 2026-11-30, option text: "paused, with 3 quit beside it" (decision 13). While focus is away as
+well, it reads `paused`, because the keys do not reach the game; it reads `paused   3 quit` again
+once focus is back and the window is still too small. His pick on 2026-11-30, option text: "paused
+alone while the keyboard is away, and paused 3 quit once it is back and the window is still too
+small" (decision 13).
 
 **The solve.** It plays on the terminal's `CommandClock`, as every animation on the site does, and
 the terminal is busy while it plays, which is what already lets a key or a click jump a command to
@@ -326,9 +338,20 @@ that leaves no gap under the piece.
 field is ten wide and twenty tall. With `next` beside it that is 34 columns by 12 rows, which fits
 the narrowest window and a 1280 by 800 window with text at 200%. It does not fit a 1280 by 720
 window with text at 200%, which has 72 columns by 13 rows (`screen-measurements.json`): with its
-title the well needs 14, so there `stack` prints the too-narrow line for a window that is too short.
-Its left, right and bottom edges are a line in the arrows' colour. (Claude's calls, shown in page
-3's box.)
+title the well needs 14, so there no game starts and `stack` prints `stack: window too short`. Until
+the evening of 2026-11-30 it printed the too-narrow line there, and the line for height is his pick
+of that evening (decisions 1 and 14). Its left, right and bottom edges are a line in the arrows'
+colour. (Claude's calls, shown in page 3's box.)
+
+**`next` when it fits.** The well alone is 24 columns. Asked on the evening of 2026-11-30 whether
+`stack` keeps `next` (decision 7), his words: "Yes should have it when it fits on screen". Asked
+then what happens in a room where the well fits and `next` beside it does not, his pick, option
+text: "stack plays without next there, and shows it wherever the 34 columns fit" (decision 14). So
+in a room at least 34 columns wide the board is the well with `next`, and in a room 24 to 33 columns
+wide it is the well alone, 24 columns by 12 rows, played with no preview. The terminal's narrowest
+window at normal text has 38 columns, so the well alone shows only where text is enlarged in a
+narrow window. A game that is running when the room narrows under 34 columns drops `next` and plays
+on, and shows it again when the room is back (Claude's call, call 27).
 
 **The pieces.** Page 3, option text: "The seven four-square shapes". They are every way to join
 four squares edge to edge, a mirror image counting as its own shape.
@@ -356,9 +379,9 @@ and the other way, and he approved the design as written, decision 11).
 **Playing.** A piece appears at the top in the middle and falls a row a tick. Left and right move
 it, Up turns it a quarter turn if the turned piece fits where it is, Down drops it to where it
 lands. It lands when it cannot fall on the next tick. A full row clears and the rows above move
-down. The next piece shows beside the well under `next`, and each piece is picked at random. The
-game ends when a new piece has no room to appear: the board rests, and nothing fills the well.
-(Claude's calls; the keys and `next` were in page 3's box.)
+down. The next piece shows beside the well under `next`, where the room has the columns for it, and
+each piece is picked at random. The game ends when a new piece has no room to appear: the board
+rests, and nothing fills the well. (Claude's calls; the keys and `next` were in page 3's box.)
 
 **Levels** change how fast a piece falls and nothing else (Claude's call, shown in page 3's box):
 800, 500 and 250 milliseconds a row as first values, his to set by feel.
@@ -401,13 +424,14 @@ cannot."
   empties the well, and by this measure that gets harder with every piece. (Claude's calls on the
   details. Until 2026-11-30 this paragraph said 33 of 40 and 21 of 40, for boards on which fewer
   pieces had landed than their labels said: decision 13.)
-- *What plays.* For each piece: its landing squares show `··` for three ticks, then the piece
-  falls straight down from the top into them. The tick starts at 80 milliseconds a row and
-  shrinks by 0.88 with every piece, down to 6. No line clears. It ends on the full well. In the
-  mockup the 36 pieces of a whole well take about 8 seconds. The tick is at 6 from the 21st piece
-  on, and a mark then shows for 18 milliseconds, about one frame of a screen that draws 60 a
-  second. Page 3's replay played it that way. Whether the mark gets a floor of its own is his to
-  set by feel.
+- *What plays.* For each piece: its landing squares show `··` for three ticks, then the piece falls
+  straight down from the top into them. The tick starts at 80 milliseconds a row and shrinks by 0.88
+  with every piece, down to 6. No line clears. It ends on the full well. In the mockup the 36 pieces
+  of a whole well take about 8 seconds. The tick is at 6 from the 21st piece on, and a mark then
+  shows for 18 milliseconds, about one frame of a screen that draws 60 a second. Page 3's replay
+  played it that way. Whether the mark gets a floor of its own is his to set by feel. His pick on
+  the evening of 2026-11-30, option text: "No floor now: build it as page 3 played it, and I set it
+  by feel when I play the build (#53)" (decision 14).
 - *Shades.* The solver knows where every piece will land, so before anything falls it gives each
   piece a shade that no piece touching it has. Two pieces touch when a square of one shares a side
   with a square of the other. From an empty well four shades are always enough. Finishing your
@@ -450,7 +474,9 @@ the spec's words say" (decision 13). The rules:
   face, and a cube the way it was last pushed. With a wall on that side, you or the cube drop back
   into the floor portal, as page 4's script plays it, and the chain's limit of twelve passes ends
   it. His pick on 2026-11-30, option text: "You step the way you face, a cube the way it was last
-  pushed; with a wall on that side, back into the portal, as page 4 plays it" (decision 13).
+  pushed; with a wall on that side, back into the portal, as page 4 plays it" (decision 13). A cube
+  that nothing has pushed yet steps to the right, the way you start facing. His pick on the evening
+  of 2026-11-30, option text: "Right, the way you start facing, as #55 has it" (decision 14).
 - A chain through the two portals stops after twelve passes.
 - Standing on the exit ends the chamber.
 
@@ -517,14 +543,15 @@ arrows already on the site are.
 | When the keyboard leaves the game | `paused` |
 | When the window is too small for a game that is up | `paused   3 quit` |
 | When the window is too small and the keyboard has also left | `paused` |
-| Window too small for any level | `maze: window too narrow` |
+| Window too narrow for any level | `maze: window too narrow` |
+| Window wide enough for a level and too short for it | `stack: window too short` |
 | After quitting | nothing |
 | `maze`, key bar | `←↑↓→ move   1 solve   2 new maze   3 quit` |
 | `maze`, after `1` | `solve with`, `flood`, `walker`, `dead ends` |
 | `maze`, after `1`, key bar | `↑↓ choose   enter watch   esc back` |
 | `maze`, walking out or a solve ending | nothing |
 | `stack`, key bar | `←→ move   ↑ turn   ↓ drop   1 solve   2 new game   3 quit` |
-| `stack`, beside the well | `next` |
+| `stack`, beside the well, where the room has 34 columns | `next` |
 | `stack`, the well filling to the top or a solve ending | nothing |
 | `portal`, key bar | `←→ walk   ↑↓ look   z x portals   1 solve   2 restart   3 quit` |
 | `portal`, reaching the exit or a solve ending | nothing |
@@ -538,9 +565,11 @@ arrows already on the site are.
 The last row is his pick on page 5, where no recommendation was given. The check that every egg
 is in `references.txt` gets a named exception for `maze`.
 
-Three rows were not on page 5. `which maze` is from decision 12 and awaits his ruling with it. The
-bar of a game waiting for room, and the bar when the keyboard has also left it, are his picks of
-2026-11-30 (decision 13): their words were already in the table.
+Four rows were not on page 5. `which maze` is from decision 12, which he let stand on the evening of
+2026-11-30 (decision 14). The bar of a game waiting for room, and the bar when the keyboard has also
+left it, are his picks of 2026-11-30 (decision 13): their words were already in the table.
+`stack: window too short` is his pick of that evening (decision 14). With it the row above it, which
+read "Window too small for any level", says too narrow, and the row for `next` says where it shows.
 
 ### 7. Tetris and Portal: what Zack decided, with what in front of him
 
@@ -564,9 +593,9 @@ piece lands, no rows pushed up from below, nothing filling the well when a game 
 The command is `stack` (his pick), and `references.txt` names Tetris as where it comes from (his
 pick).
 
-**What the summary leaves out.** Found on 2026-11-30 (decision 13) and not yet put to him as a
-choice. He decided with the summary in front of him and not the opinion. The opinion itself
-(863 F. Supp. 2d 394; the slip opinion, read on 2026-11-30, is
+**What the summary leaves out.** Found on 2026-11-30 (decision 13) and put to him as a choice that
+evening (decision 14). He decided with the summary in front of him and not the opinion. The opinion
+itself (863 F. Supp. 2d 394; the slip opinion, read on 2026-11-30, is
 https://cases.justia.com/federal/district-courts/new-jersey/njdce/3:2009cv06115/235418/61/0.pdf,
 where the slip opinion's printed page N is page N+1 of the PDF) says of the pieces, at pages 27 and
 28 of the slip opinion: "Xio was also free to design a puzzle game using pieces of different shapes
@@ -599,7 +628,10 @@ opinion, also decide a trade-dress claim, which neither page 3 nor this document
 summary says the court "granted summary judgment in favor of plaintiffs on their claim that Xio
 infringed the Tetris trade dress". What any of this means for a game that shares some of these
 things and not others is a lawyer's question, and nothing here answers it. Whether `stack` keeps
-`next` is his to decide.
+`next` was his to decide. Asked that evening in a box for his own words, with no recommendation, and
+with the court's list, its sentences on "standing alone", on "the wholesale copying of the Tetris
+look" and on "the same seven pieces", and the trade-dress claim written out before the question, he
+answered: "Yes should have it when it fits on screen" (decisions 4 and 14).
 
 The third command is `portal` (his pick on page 4 of the row that said it "is also the title of
 Valve's game, and this would be a game made to play like it"). Nothing else of Valve's or of the
@@ -640,8 +672,9 @@ Unit (Vitest):
 - `portal`: each rule above has a case; the solver's answer, played through the rules, ends on the
   exit; every chamber is solved from its start within the limit, so none can ship unsolvable.
 - The frame: a level that does not fit is passed over; with none fitting the command prints the
-  too-narrow line; `solve` with no level opens the opening menu and the solve starts once a level is
-  chosen; the words are the table in decision 6, word for word, with no em dash or en dash.
+  too-narrow line, or the too-short one where only the height is short (decision 14); `solve` with
+  no level opens the opening menu and the solve starts once a level is chosen; the words are the
+  table in decision 6, word for word, with no em dash or en dash.
 
 The frame alone, in jsdom, driven through a stand-in for the engine as the shell's checks are: the
 opening menu and its dimmed levels; `solve` with and without a level; which keys the frame takes and
@@ -661,10 +694,11 @@ with `next`, and `portal`'s easy chamber) is whole at 360 by 640, and at 200% te
 solved board and a key jumps to it; plain view has no game; every existing check stays green.
 
 Added on 2026-11-30 by the review, and corrected by its second round the same day (decision 13).
-None of these was in the document he approved, and he has ruled on none of them. That the
-corrections go here was his pick on 2026-11-30, option text: "Into the spec's decision 9, still
-marked as not ruled by you, and the tickets follow it". Each is a promise made above that had no
-check, and the two lines above about find in page and the easy boards were sharpened then too:
+None of these was in the document he approved. He had ruled on none of them when they were added,
+and let them stand that evening (decision 14). That the corrections go here was his pick on
+2026-11-30, option text: "Into the spec's decision 9, still marked as not ruled by you, and the
+tickets follow it". Each is a promise made above that had no check, and the two lines above about
+find in page and the easy boards were sharpened then too:
 
 - `maze` (Vitest): two seeds give two different mazes at each level; with the game's own random
   source, `maze easy` then `2` then `2` gives three different mazes, and `maze easy`, `3`,
@@ -721,23 +755,44 @@ check, and the two lines above about find in page and the easy boards were sharp
   `paused` and while it reads `paused   3 quit`, the key bar has no `aria-hidden` ancestor and is in
   the page's accessibility tree; the board, the opening menu and the title over the board are not;
   Tab during a solve leaves the solved board at once, with the bar reading `paused`; `maze easy` in
-  a window 1366 by 768, then the window set to 1366 by 360, shows the too-narrow line and the bar
-  `paused   3 quit`, and back at 1366 by 768 the board returns as it was and the game goes on; with
-  `maze easy` up at 1366 by 768, set the window to 1366 by 360 and Tab away, and the bar reads
-  `paused`; click back, and it reads `paused   3 quit` and an arrow moves nothing; then Tab away,
-  set the window back to 1366 by 768, and the bar reads `paused` and an arrow moves nothing until a
-  click; at normal and at 200% text each row of a board is a whole number of pixels high, 19 at 14
-  pixel text and 38 at 28, and each lit square is as high as its row, so the square below starts
-  where it ends; in `maze`, the way out beside a wall and the player beside a wall, and in `portal`,
-  the cube on its floor, each portal beside a wall, a button beside the floor it sits in and the
-  player beside the second portal, have the screen's colour between them, on the shared side only;
-  two wall squares, beside each other or one above the other, have nothing between them; in `stack`,
-  every square of a piece has the line on all four sides; in both themes, the character on every lit
-  square (the player in `maze` and `portal`, the portals' `()` and `[]`, the cube's `##` and a
-  button's `__`) computes the screen's colour; after `maze easy`, a move, `1`, Enter and `3`, the
-  browser's storage and its cookies hold what they held before.
+  a window 1366 by 768, then the window set to 1366 by 360, shows `maze: window too short` (the
+  too-narrow line until decision 14) and the bar `paused   3 quit`, and back at 1366 by 768 the
+  board returns as it was and the game goes on; with `maze easy` up at 1366 by 768, set the window
+  to 1366 by 360 and Tab away, and the bar reads `paused`; click back, and it reads
+  `paused   3 quit` and an arrow moves nothing; then Tab away, set the window back to 1366 by 768,
+  and the bar reads `paused` and an arrow moves nothing until a click; at normal and at 200% text
+  each row of a board is a whole number of pixels high, 19 at 14 pixel text and 38 at 28, and each
+  lit square is as high as its row, so the square below starts where it ends; in `maze`, the way out
+  beside a wall and the player beside a wall, and in `portal`, the cube on its floor, each portal
+  beside a wall, a button beside the floor it sits in and the player beside the second portal, have
+  the screen's colour between them, on the shared side only; two wall squares, beside each other or
+  one above the other, have nothing between them; in `stack`, every square of a piece has the line
+  on all four sides; in both themes, the character on every lit square (the player in `maze` and
+  `portal`, the portals' `()` and `[]`, the cube's `##` and a button's `__`) computes the screen's
+  colour; after `maze easy`, a move, `1`, Enter and `3`, the browser's storage and its cookies hold
+  what they held before.
 - The built site (`test-built-site/`): the pages in `out/` hold none of the games' words, such as
   `solve with`, `new maze`, `dead ends`, `2 restart` and `2 new game`.
+
+Added on the evening of 2026-11-30, for his answers of decision 14. The wording is Claude's, written
+after his ruling on the lists above, and he has not read it:
+
+- The frame alone (jsdom): in a room too narrow for the smallest level the line is
+  `<name>: window too narrow`; in a room wide enough for the smallest level and too short for it,
+  `<name>: window too short`; in a room both too narrow and too short, the too-narrow line; a room
+  that shrinks under a game shows the line that fits the level being played, and under the opening
+  menu the line judged against every level; the too-short line counts as a command that worked.
+- `stack` (Vitest): in a room of 34 columns or more the board is the well with `next`, 34 columns by
+  12 rows; in a room of 24 to 33 columns it is the well alone, 24 by 12, with neither the word
+  `next` nor the next piece drawn; in a room under 24 columns the line is the too-narrow one; a room
+  that narrows under 34 columns while a piece falls drops `next` and the piece keeps falling, and
+  `next` is back when the room is; one seed and the same keys give the same pieces with `next` shown
+  and without.
+- `portal` (Vitest): a cube that nothing has pushed, coming out of a floor portal, comes to rest on
+  the right; with a wall on the right it drops back into the portal, as a pushed cube does.
+- Browser (Playwright): at 1280 by 720 with text at 200%, `stack` prints `stack: window too short`;
+  in a window whose room measures 24 to 33 columns and at least 14 rows, which the check finds by
+  measuring since none was measured for this document, `stack` starts with the well alone.
 
 Zack's hands, as with the terminal and the shell: no game's pull request merges until he has
 played it, and for `portal` until he has approved each chamber.
@@ -786,8 +841,8 @@ keeps it outside any hidden element, but that row is `aria-hidden` today
 (`components/Terminal/components/Prompt.tsx`),
 so the bar is an element of its own shown in the row's place.
 
-The rest was unsaid. Each line is Claude's call, and Zack has ruled on none of them yet. From the
-drafter:
+The rest was unsaid. Each line is Claude's call. Zack had ruled on none of them when this was
+written, and on the evening of 2026-11-30 he let them stand (decision 14). From the drafter:
 
 - The opening menu opens with `medium` chosen, as the stills drew it, or `easy` where medium does
   not fit.
@@ -843,14 +898,14 @@ From correcting the tickets, and the last read:
 
 ### 13. After approval: what the review found
 
-On 2026-11-30 nine reviewers who had not built it read this document, its pages folder and its
-pull request: three who read the scripts line by line, the security, testing, clean-code,
-documentation and web-design auditors, and one who checked every outside source against the
-source itself. They ran nothing from the repository. None found a blocker. Zack's answer to their
-report, in his words: "Please fix all issues found". Five findings needed a choice of his first,
-because each changes what a visitor gets or how far a fix goes, and he made them on a picker the
-same day. He has not read the wording that carries any of this out: the picks are his, and the
-lines are Claude's until he has.
+On 2026-11-30 nine reviewers who had not built it read this document, its pages folder and its pull
+request: three who read the scripts line by line, the security, testing, clean-code, documentation
+and web-design auditors, and one who checked every outside source against the source itself. They
+ran nothing from the repository. None found a blocker. Zack's answer to their report, in his words:
+"Please fix all issues found". Five findings needed a choice of his first, because each changes what
+a visitor gets or how far a fix goes, and he made them on a picker the same day. When this was
+written he had not read the wording that carries any of this out: the picks are his, and the lines
+were Claude's until he let them stand that evening (decision 14).
 
 His picks, each the option's own text:
 
@@ -885,8 +940,9 @@ What was wrong and is corrected:
 - Decision 6's table missed two lines a visitor reads, and decision 10 missed two document
   changes that decisions 8 and 12 need.
 
-Claude's calls made while correcting it. The first two he has since made his own, on page 7
-(below). He has ruled on none of the others yet:
+Claude's calls made while correcting it. The first two he has since made his own, on page 7 (below).
+He had ruled on none of the others when this was written, and let them stand on the evening of
+2026-11-30 (decision 14):
 
 - Which sides get the line in the screen's colour: only a side shared with a lit square of
   another kind, so walls stay solid (decision 2).
@@ -945,7 +1001,7 @@ What the second round corrected:
 - "The pages" left page 2 out of the pages that move.
 
 The wording of the lines that carry out his four picks is Claude's, as in the first round, and he
-has not read it.
+has not read it. On the evening of 2026-11-30 he let the wording of both rounds stand (decision 14).
 
 **Page 7.** The same day he was asked, on a seventh page (`minigames-page-7`), the three things
 about lit squares that the first round had written as Claude's calls or left unsaid. The page drew
@@ -971,7 +1027,8 @@ trail, which decision 2 names as Claude's calls. Building the page found that th
 page 4 drew it is under the brief's 3.0 only in the dark theme, at 2.96 to 1; in the light it is
 4.10.
 
-Still his to decide, and settled by no line here:
+Still his to decide when this was written, and settled by no line of this decision. He answered each
+on the evening of 2026-11-30 (decision 14):
 
 - Whether decision 12 stands, and whether the wording of every line written after his approval does.
 - Whether `stack` keeps `next`, now that the court's own list is in front of him, with its sentence
@@ -985,6 +1042,70 @@ Still his to decide, and settled by no line here:
 - A floor for the landing mark late in a solve (decision 4).
 - Whether to draw `portal`, the opening menu and a dimmed level in the light theme before they
   are built. Only `stack` was drawn light for approval.
+
+### 14. After the merge: his answers to what was left
+
+The pull request that carried this document merged on 2026-11-30 (#42). That evening Zack asked to
+be put the questions decision 13 lists as still his, and the three open questions on the ticket for
+the `stack` game (#52), which are three of the same six. They went to him as two forms in chat, each
+with what the choice rests on written out before it, and the forms as they came back are
+`closing-form-1-answers.json` and `closing-form-2-answers.json`. Six questions had rows to pick
+from, the recommended row first, and he picked that row each time, so each of those answers is the
+row's own text. The question on `next` had a box for his own words and no recommendation.
+
+His answers:
+
+- Decision 12 and every line written after his approval: "They stand as written, and I overrule any
+  I dislike when I play each build". The rows he passed over: "Put them on a page, a row each, and I
+  rule line by line" and "Leave them awaiting my ruling for now". He had in front of him the size of
+  the change (the document he approved was 637 lines, and it was 1,163), a list of the lines a
+  player would notice, and a link to decision 12. He was not shown every line.
+- `next`, with the court's own list in front of him (decision 7), his words: "Yes should have it
+  when it fits on screen". Then, asked what happens in a room where the well fits and `next` beside
+  it does not: "stack plays without next there, and shows it wherever the 34 columns fit". The row
+  he passed over: "stack prints the too-narrow line there, as designed: next is always part of the
+  board" (decision 4). The list he was shown of what `stack` shares with Tetris left out two things
+  decision 7 counts, the mark where a piece will land during a solve and the board that fills when
+  asked. He was told so afterwards.
+- A window wide enough for `stack` and one row too short: "Add a line for height: stack: window too
+  short, when it is wide enough but not tall enough". The rows he passed over: "One word for both,
+  for the games only: stack: window too small", "Keep stack: window too narrow for both" and "Make
+  it fit: in a 13-row room the title loses its empty row". The row he picked was Claude's addition
+  to the three ways decision 13 had listed (decisions 1, 4 and 6).
+- A floor for the landing mark late in a solve: "No floor now: build it as page 3 played it, and I
+  set it by feel when I play the build (#53)". The rows he passed over: a floor of 33 milliseconds,
+  which adds 0.27 seconds to a solve, and one of 50, which adds 0.64 (decision 4).
+- A cube nothing has pushed, coming out of a floor portal: "Right, the way you start facing, as #55
+  has it". The rows he passed over: "The way you are facing when it comes out" and "Each chamber's
+  data says which way its cube steps until it is pushed" (decision 5).
+- Light-theme stills of `portal`, the opening menu and a dimmed level before they are built: "No
+  page: I judge the light theme when I play each build, with the theme switch". The rows he passed
+  over: "Yes, one page now: a portal chamber, the opening menu and a dimmed level in the light
+  theme" and "Only portal, and only when its tickets come up (#54 to #57), since it is built last".
+
+What his answers leave unsaid, each Claude's call (calls 25 to 27). He was told of them in chat the
+same evening and has ruled on none:
+
+- `window too short` is the frame's line, so every game prints it and not `stack` alone:
+  `maze: window too short` in a window wide enough for the easy maze and too short for it. It prints
+  under the rules of the too-narrow line: no game starts, it counts as a command that worked, and a
+  running game gives way to it and is paused.
+- A window both too narrow and too short gets the too-narrow line. The smallest level is the one
+  with the narrowest board. A game that is up is judged against the level being played, and the
+  opening menu against every level.
+- A `stack` game that is running when the room narrows under 34 columns drops `next` and plays on,
+  and shows it again when the room is back. The pieces dealt are the same whether `next` shows or
+  not.
+
+What this changed in the document, in Claude's wording, which he has not read: the Status line and
+the opening; "Fitting" in decision 1; "The well", the new part "`next` when it fits", "Playing" and
+"What plays" in decision 4; the side a cube steps to in decision 5; three rows of decision 6's table
+and the lines under it; two sentences of decision 7; decision 9, where three lines changed and a
+list was added; a sentence of decision 12 and four of decision 13; "Claude's calls"; "The pages" and
+"Related issues".
+
+Not asked that evening, because it is no part of the design: whether three of the scripts that drew
+the pages are split further, which the pull request's body listed.
 
 ## Order of work
 
@@ -1034,9 +1155,11 @@ he had seen in a page's box and left alone. The second he first saw in this docu
 Call 21 below was in decision 1 of the text he approved, and was left off this list until
 2026-11-30. Calls 13 and 16 have called the two menus "the opening menu" and "the terminal's menu"
 since 2026-11-30, where the text he approved said "the menu" for both; nothing else in them changed.
-The calls made after his approval are in decisions 12 and 13, and he has ruled on none of those.
-Calls 22 and 23 below are two of decision 13's, made from calls 8 and 20, and call 24 came of
-writing in his answers on page 7.
+The calls made after his approval are in decisions 12 and 13. He had ruled on none of those until
+the evening of 2026-11-30, when he let them stand: "They stand as written, and I overrule any I
+dislike when I play each build" (option text, decision 14). Calls 22 and 23 below are two of
+decision 13's, made from calls 8 and 20, call 24 came of writing in his answers on page 7, and calls
+25 to 27 of writing in his answers of that evening.
 
 Shown on a page and not corrected:
 
@@ -1086,19 +1209,31 @@ In decision 1 of the text he approved, and left off this list until 2026-11-30:
 
 21. A key pressed with Ctrl, Meta or Alt stays the browser's while a game is up, as Tab does.
 
-Made after his approval, on 2026-11-30, from calls 8 and 20 (decision 13). He has ruled on neither:
+Made after his approval, on 2026-11-30, from calls 8 and 20 (decision 13). He let both stand that
+evening (decision 14):
 
 22. `portal`: in the light theme, where the two portals' shades are 1.20 to 1, only the marks tell
     them apart; in the dark theme the shades do as well (decision 5).
 23. Each square of a board is an inline block as high as its row, so lit cells leave no strip
     between rows (decision 2).
 
-Made on 2026-11-30, while writing his answers on page 7 into decision 2. The page did not ask it,
-and he has not ruled on it:
+Made on 2026-11-30, while writing his answers on page 7 into decision 2. The page did not ask it. He
+let it stand that evening (decision 14):
 
 24. `maze`: a walker's trail is the same kind of lit square as the way out, which it becomes, so no
     line runs between them; a walker's head is a kind of its own, lit in the foreground colour as
     page 2 drew it (decision 2).
+
+Made on the evening of 2026-11-30, while writing his answers of decision 14 into this document. He
+was told of them in chat and has ruled on none:
+
+25. The frame: `<name>: window too short` is every game's line and not `stack`'s alone, under the
+    rules of the too-narrow line (decisions 1 and 14).
+26. The frame: a window both too narrow and too short gets the too-narrow line. The smallest level
+    is the one with the narrowest board, a game that is up is judged against the level being played,
+    and the opening menu against every level (decisions 1 and 14).
+27. `stack`: a game running when the room narrows under 34 columns drops `next` and plays on, and
+    shows it again when the room is back (decisions 4 and 14).
 
 ## Measurements
 
@@ -1141,14 +1276,16 @@ browser on a slow machine, and anything in a browser other than Chrome on one Ma
 ## The pages
 
 `docs/superpowers/brainstorm/2026-11-29-minigames/` holds the seven pages as he saw them, his
-answers to each, the decisions log in the order things were said, the scripts that drew the mockups
-and made the measurements, and a README saying how to open a page again and how to check that the
-scripts still draw it. Some of the mockups move: the three searches on page 2 and the solves of
-`stack` on page 3 replay, the three-key maze on page 3 and the maze's key bar and list on page 4
-work by buttons, the real-time run on page 4 loops, and the `portal` chamber on page 4 is played
-with the keys. Pages 1 to 4 start moving when they load and have no pause. The playable chamber has
-no name for a screen reader, and the line under it that answers your moves is not announced. Page 7
-does not move. They are kept as he saw them, and the README says so.
+answers to each, his answers on the two forms of the evening of 2026-11-30
+(`closing-form-1-answers.json` and `closing-form-2-answers.json`), the decisions log in the order
+things were said, the scripts that drew the mockups and made the measurements, and a README saying
+how to open a page again and how to check that the scripts still draw it. Some of the mockups move:
+the three searches on page 2 and the solves of `stack` on page 3 replay, the three-key maze on page
+3 and the maze's key bar and list on page 4 work by buttons, the real-time run on page 4 loops, and
+the `portal` chamber on page 4 is played with the keys. Pages 1 to 4 start moving when they load and
+have no pause. The playable chamber has no name for a screen reader, and the line under it that
+answers your moves is not announced. Page 7 does not move. They are kept as he saw them, and the
+README says so.
 
 A reviewer read this document cold on 2026-11-29, as someone about to plan the build. Its five
 questions were about a solve losing focus, `solve` with no level, what the terminal's menu does to a
@@ -1158,6 +1295,7 @@ in the decisions log.
 
 ## Related issues
 
-- #32: this design.
+- #32: this design, closed on 2026-11-30.
 - #27: typed commands on phones, deferred, so the games are too.
 - #28: the eggs beyond the shell, of which #32 is a child.
+- #43: the build of the three games, in fifteen tickets, #44 to #58. It is a child of #28 too.

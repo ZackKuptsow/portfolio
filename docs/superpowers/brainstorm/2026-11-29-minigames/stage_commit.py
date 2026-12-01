@@ -29,9 +29,12 @@ SPEC_AS_SHOWN = folders.SPEC_AS_SHOWN
 AFTER_APPROVAL_DIFF = "spec-after-approval.diff"
 README_NAME = "README.md"
 DECISIONS_NAME = "decisions.md"
-DECISIONS_ADDED_AFTER_APPROVAL = ("### 12. After approval", "### 13. After approval")
+DECISIONS_ADDED_AFTER_APPROVAL = ("### 12. After approval", "### 13. After approval", "### 14. After the merge")
 
+# His answers on the two forms of the evening of 2026-11-30, which were put to him in chat and not on a page.
+FORM_ANSWERS = ["closing-form-1-answers.json", "closing-form-2-answers.json"]
 RECORDS = [DECISIONS_NAME, README_NAME, SPEC_AS_SHOWN] + [f"page-{number}-answers.json" for number in folders.PAGE_NUMBERS]
+RECORDS += FORM_ANSWERS
 PAGE_FILES = [f"pages/{folders.page_name(number)}" for number in folders.PAGE_NUMBERS]
 GENERATORS = [f"build_page{number}.py" for number in folders.PAGE_NUMBERS] + [
     "check_pages.py", "evidence_checks.py", "falling_pieces.py", "folders.py", "maze_drawing.py", "page_parts.py",
