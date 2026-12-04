@@ -19,3 +19,15 @@ export type GameEntry = {
 
 /** What a typed game line asks for. A level that does not fit the room is `null` here. */
 export type GameRequest = { level: GameLevel | null; name: string; solve: boolean }
+
+/** One pair of a key bar, read `keys word`. A pair whose `keys` is `''` reads as its word alone. */
+export type KeyBarPair = { keys: string; word: string }
+
+/** A key bar is data: its pairs in order, as the prompt row shows them (decision 1). */
+export type KeyBar = readonly KeyBarPair[]
+
+/** The characters across the prompt row and the text rows it keeps free. Not board rows. */
+export type KeyBarRoom = { columns: number; rows: number }
+
+/** One square of a board, two characters wide: what it is, and the text it shows if any. */
+export type BoardSquare = { kind: string; text?: string }

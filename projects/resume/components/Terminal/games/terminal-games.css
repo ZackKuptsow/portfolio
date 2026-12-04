@@ -1,0 +1,80 @@
+/*
+ * The games' one stylesheet: every `terminal-game-*` rule. `drawBoard` draws a board as rows of
+ * spans, each with the class of its kind. Each game's ticket adds its own kinds here.
+ */
+
+/*
+ * The text size times 1.35, rounded to a whole pixel, the number `boardRowPixels` gives the fit
+ * (decision 2). Without `pre` a square of two spaces collapses to nothing.
+ */
+.terminal-game-row {
+  height: round(1.35em, 1px);
+  line-height: round(1.35em, 1px);
+  white-space: pre;
+}
+
+/*
+ * An inline span's background covers only the font's box, which leaves a strip unlit between two
+ * rows (`shot-seams.png` in the minigames brainstorm). An inline block as high as its row leaves
+ * none.
+ */
+.terminal-game-row > span {
+  display: inline-block;
+  height: 100%;
+  vertical-align: top;
+}
+
+/*
+ * A lit cell's mark is in the screen's colour, as the player's character is (decision 2). A line in
+ * the screen's colour runs on each side a lit square shares with a lit square of another kind, as
+ * page 3 drew a brick's sides: `drawBoard` sets which sides through the edge classes.
+ */
+.terminal-game-wall,
+.terminal-game-way-out,
+.terminal-game-player {
+  color: hsl(var(--background));
+  box-shadow:
+    inset 0 var(--terminal-game-edge-top, 0px) 0 0 hsl(var(--background)),
+    inset calc(-1 * var(--terminal-game-edge-right, 0px)) 0 0 0 hsl(var(--background)),
+    inset 0 calc(-1 * var(--terminal-game-edge-bottom, 0px)) 0 0 hsl(var(--background)),
+    inset var(--terminal-game-edge-left, 0px) 0 0 0 hsl(var(--background));
+}
+
+.terminal-game-edge-top {
+  --terminal-game-edge-top: 1px;
+}
+
+.terminal-game-edge-right {
+  --terminal-game-edge-right: 1px;
+}
+
+.terminal-game-edge-bottom {
+  --terminal-game-edge-bottom: 1px;
+}
+
+.terminal-game-edge-left {
+  --terminal-game-edge-left: 1px;
+}
+
+/* Walls are in the arrows' colour, never the border's, which is under 3.0 to 1 on the screen. */
+.terminal-game-wall {
+  background-color: hsl(var(--arrow));
+}
+
+/* A search's marks, `··` or `××`, on the screen. */
+.terminal-game-mark {
+  color: hsl(var(--arrow));
+}
+
+/* The way out, and a walker's trail, which becomes it. */
+.terminal-game-way-out {
+  background-color: hsl(var(--primary));
+}
+
+.terminal-game-player {
+  background-color: hsl(var(--foreground));
+}
+
+.terminal-game-empty {
+  background-color: hsl(var(--background));
+}

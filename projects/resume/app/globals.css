@@ -2,6 +2,7 @@
 @import '../components/Terminal/terminal.css';
 @import '../components/Terminal/terminal-controls.css';
 @import '../components/Terminal/terminal-screen.css';
+@import '../components/Terminal/games/terminal-games.css';
 
 /*
  * Font tokens. The actual font files are self-hosted by next/font, which sets
