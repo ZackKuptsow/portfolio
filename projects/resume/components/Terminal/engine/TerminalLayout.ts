@@ -11,12 +11,14 @@ import {
   offsetAt,
 } from './scrollMap'
 import { clipToWholeRows, formatRowClip, measureTextRows } from './textRows'
+import { boardRowPixels } from '../games/fitting'
 import { SESSION_OUTPUT_ATTRIBUTE } from '../shell/SessionOutput'
 
-import type { SectionId, TerminalStep } from '../types'
 import type { MappedStep } from './scrollMap'
 import type { PrintRun } from './streamOutput'
 import type { TextRow } from './textRows'
+import type { BoardSize } from '../games/types'
+import type { SectionId, TerminalStep } from '../types'
 
 /** The elements the terminal draws with. React renders them, and only their styles change here. */
 export type TerminalElements = {
@@ -38,6 +40,8 @@ const PROMPT_SHORT_PATH_BELOW_PIXELS = 480
 /** A column that prints on its own carries this attribute. Skills has three. */
 const PRINT_COLUMN_SELECTOR = '[data-print-column]'
 const NOTHING_SHOWN_CLIP = 'inset(0 0 100% 0)'
+/** The output's class, which gives an element the output's width, side padding and type. */
+const OUTPUT_CLASS = 'terminal-output'
 
 /** The longest line the prompt can hold, in characters, by which path it is showing. */
 export type LongestPromptLine = {
@@ -166,6 +170,43 @@ export class TerminalLayout {
     return Math.max(0, rows * columns - prefixLength)
   }
 
+  /**
+   * The height of screen the output may use, above the prompt, read live from the elements that
+   * stay on screen whatever a game sets aside. `measure()` keeps it as `usableHeight`.
+   */
+  readUsableHeight(): number {
+    const { footer, scroller } = this.elements
+    return (
+      scroller.clientHeight -
+      footer.offsetHeight -
+      this.measurePromptReserve() -
+      PROMPT_CLEARANCE_PIXELS
+    )
+  }
+
+  /**
+   * The room a game's board has now: the output's characters across, and whole board rows of its
+   * type down the height the output may use. Read live from a hidden probe shaped like the output
+   * on the stage, never from `usableHeight` or an element inside a scene, which a game may set
+   * aside.
+   */
+  measureGameRoom(): BoardSize {
+    const probe = document.createElement('div')
+    probe.className = OUTPUT_CLASS
+    probe.style.position = 'absolute'
+    probe.style.left = '0'
+    probe.style.right = '0'
+    probe.style.visibility = 'hidden'
+    this.elements.stage.append(probe)
+    const styles = getComputedStyle(probe)
+    const contentWidth =
+      probe.clientWidth - parseFloat(styles.paddingLeft) - parseFloat(styles.paddingRight)
+    const columns = this.measureColumns(probe, contentWidth)
+    const rowPixels = boardRowPixels(parseFloat(styles.fontSize))
+    probe.remove()
+    return { columns, rows: Math.floor(this.readUsableHeight() / rowPixels) }
+  }
+
   /** Measure after fonts, after scrollbars, and on rotation. Each of these moves every line. */
   measure(): void {
     const { footer, root, scroller, stage, track } = this.elements
@@ -174,11 +215,7 @@ export class TerminalLayout {
     track.style.height = `${MEASURING_TRACK_PIXELS}px`
     root.style.setProperty(FOOTER_HEIGHT_VARIABLE, `${footer.offsetHeight}px`)
     root.style.setProperty(TITLE_HEIGHT_VARIABLE, `${scroller.offsetTop}px`)
-    this.usableHeight =
-      scroller.clientHeight -
-      footer.offsetHeight -
-      this.measurePromptReserve() -
-      PROMPT_CLEARANCE_PIXELS
+    this.usableHeight = this.readUsableHeight()
 
     const scenes = this.allScenes()
     for (const scene of scenes) {

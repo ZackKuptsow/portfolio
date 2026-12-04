@@ -11,10 +11,12 @@ const WIDE_WINDOW_COLUMNS = 95
 const NARROW_WINDOW_COLUMNS = 18
 
 const state: ShellState = { cwd: '~/portfolio', history: [], lastExitStatus: 0 }
-const root = buildFileSystem(buildSections(), terminalEasterEggs)
+const root = buildFileSystem(buildSections(), terminalEasterEggs, [])
 const context: ShellContext = {
   columns: WIDE_WINDOW_COLUMNS,
   eggs: terminalEasterEggs,
+  gameRoom: { columns: WIDE_WINDOW_COLUMNS, rows: 35 },
+  games: [],
   gitLog: [],
   isDark: () => true,
   now: () => new Date(2026, 10, 6),

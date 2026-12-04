@@ -94,21 +94,28 @@ export function eggHandler(egg: CommandEgg): CommandHandler {
   }
 }
 
-/** Names one command not tried yet. What has been tried lives in the history, gone with the page. */
+/**
+ * Names one command not tried yet: a command egg, with what it needs after it, or a game. What has
+ * been tried lives in the history, gone with the page.
+ */
 export const hint: CommandHandler = (_, state, context) => {
   const tried = new Set(
     state.history.flatMap((line) =>
       line.split(COMMAND_JOINER).map((command) => command.trim().split(' ')[0]),
     ),
   )
-  const untried = gameEggs(context.eggs).filter(({ name }) => !tried.has(name))
+  const suggestions = [
+    ...gameEggs(context.eggs).map(({ name, onlyWithArgument }) => ({
+      name,
+      typed: onlyWithArgument ? `${name} ${onlyWithArgument.argument}` : name,
+    })),
+    ...context.games.map(({ name }) => ({ name, typed: name })),
+  ]
+  const untried = suggestions.filter(({ name }) => !tried.has(name))
   if (untried.length === 0) {
     return succeed([TOOL_COPY.hintNothingLeft])
   }
-  const { name, onlyWithArgument } = pickAtRandom(untried)
-  return succeed([
-    TOOL_COPY.hintTry(onlyWithArgument ? `${name} ${onlyWithArgument.argument}` : name),
-  ])
+  return succeed([TOOL_COPY.hintTry(pickAtRandom(untried).typed)])
 }
 
 /** A random line from the ones already written, so it adds no new words. */

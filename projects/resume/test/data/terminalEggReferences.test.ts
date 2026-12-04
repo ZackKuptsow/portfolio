@@ -19,10 +19,12 @@ const state: ShellState = { cwd: '~/portfolio', history: [], lastExitStatus: 0 }
 const context: ShellContext = {
   columns: WIDE_WINDOW_COLUMNS,
   eggs: terminalEasterEggs,
+  gameRoom: { columns: WIDE_WINDOW_COLUMNS, rows: 35 },
+  games: [],
   gitLog: [],
   isDark: () => true,
   now: () => new Date(2026, 10, 6),
-  root: buildFileSystem(buildSections(), terminalEasterEggs),
+  root: buildFileSystem(buildSections(), terminalEasterEggs, []),
 }
 
 function textOf(line: OutputLine): string {

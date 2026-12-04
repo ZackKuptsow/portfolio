@@ -15,10 +15,12 @@ const state: ShellState = { cwd: '~/portfolio', history: [], lastExitStatus: 0 }
 const context: ShellContext = {
   columns: 80,
   eggs: [],
+  gameRoom: { columns: 80, rows: 24 },
+  games: [],
   gitLog: [],
   isDark: () => true,
   now: () => new Date(2026, 10, 6, 14, 42, 7),
-  root: buildFileSystem(sections, []),
+  root: buildFileSystem(sections, [], []),
 }
 
 // One column narrower than the active mark's drawing, whichever mark that is.
@@ -152,7 +154,7 @@ describe('runCommandLine', () => {
 
   it('shows dotfiles only with -a, and lists a named folder', () => {
     const egg: EasterEgg = { kind: 'file', lines: [[{ text: 'x' }]], path: '~/portfolio/.secret' }
-    const withEgg = { ...context, root: buildFileSystem(sections, [egg]) }
+    const withEgg = { ...context, root: buildFileSystem(sections, [egg], []) }
     expect(runCommandLine('ls', state, withEgg).outcomes[0].listing).not.toContain('.secret')
     expect(runCommandLine('ls -a', state, withEgg).outcomes[0].listing).toContain('.secret')
     expect(runCommandLine('ls skills/', state, context).outcomes[0].listing).toEqual([

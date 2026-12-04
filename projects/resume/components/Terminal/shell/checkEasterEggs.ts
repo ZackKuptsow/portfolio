@@ -2,6 +2,8 @@ import type { EasterEgg } from '@/data/terminalEasterEggs'
 
 import { buildCommandTable } from './commandTable'
 
+import type { GameEntry } from '../games/types'
+
 /** No em or en dash in anything a visitor reads. See "Content" in the README. */
 const EM_OR_EN_DASH = /[–—]/
 const ABSOLUTE_PREFIXES = ['/', '~'] as const
@@ -32,10 +34,14 @@ function stringsOf(egg: EasterEgg): readonly string[] {
 
 /**
  * The rules the shell relies on, as problems to list, so a bad egg is caught by the data test
- * and by the shell at start, never by a visitor. An empty list is a clean one.
+ * and by the shell at start, never by a visitor. An empty list is a clean one. A game named like a
+ * command of the table or an egg is the same fault as an egg named like a command.
  */
-export function checkEasterEggs(eggs: readonly EasterEgg[]): readonly string[] {
-  const tableNames = new Set(buildCommandTable([]).keys())
+export function checkEasterEggs(
+  eggs: readonly EasterEgg[],
+  games: readonly GameEntry[],
+): readonly string[] {
+  const tableNames = new Set(buildCommandTable([], []).keys())
   const seenNames = new Set<string>()
   const seenPaths = new Set<string>()
   const problems: string[] = []
@@ -69,12 +75,29 @@ export function checkEasterEggs(eggs: readonly EasterEgg[]): readonly string[] {
       problems.push(`The egg "${nameOf(egg)}" holds an em or en dash`)
     }
   }
+
+  const seenGames = new Set<string>()
+  for (const { name } of games) {
+    if (tableNames.has(name)) {
+      problems.push(`The game "${name}" shadows a command of the table`)
+    }
+    if (seenNames.has(name)) {
+      problems.push(`The game "${name}" shadows an egg`)
+    }
+    if (seenGames.has(name)) {
+      problems.push(`The game "${name}" is used twice`)
+    }
+    seenGames.add(name)
+  }
   return problems
 }
 
 /** The shell refuses to start on a bad list, so the fault is loud where a developer sees it. */
-export function assertEasterEggsValid(eggs: readonly EasterEgg[]): void {
-  const problems = checkEasterEggs(eggs)
+export function assertEasterEggsValid(
+  eggs: readonly EasterEgg[],
+  games: readonly GameEntry[],
+): void {
+  const problems = checkEasterEggs(eggs, games)
   if (problems.length > 0) {
     throw new Error(`The easter eggs break the shell's rules:\n${problems.join('\n')}`)
   }

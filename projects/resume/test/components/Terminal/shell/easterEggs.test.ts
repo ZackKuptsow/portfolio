@@ -12,10 +12,12 @@ const state: ShellState = { cwd: '~/portfolio', history: [], lastExitStatus: 0 }
 const context: ShellContext = {
   columns: 80,
   eggs: [],
+  gameRoom: { columns: 80, rows: 24 },
+  games: [],
   gitLog: [],
   isDark: () => true,
   now: () => new Date(2026, 10, 6),
-  root: buildFileSystem(sections, []),
+  root: buildFileSystem(sections, [], []),
 }
 
 const DRAWING = ['  /\\  ', ' /__\\ '] as const
@@ -97,7 +99,7 @@ describe('easter eggs in the shell', () => {
     }
     const run = runCommandLine('cat /etc/passwd', state, {
       ...context,
-      root: buildFileSystem(sections, [file]),
+      root: buildFileSystem(sections, [file], []),
     })
 
     expect(run.outcomes[0].lines).toEqual(file.lines)
@@ -108,61 +110,70 @@ describe('easter eggs in the shell', () => {
 describe('checkEasterEggs', () => {
   it('passes a well-formed list', () => {
     expect(
-      checkEasterEggs([
-        drawnWithLine,
-        { kind: 'command', lines: [[{ text: 'no' }]], name: 'sudo' },
-        { kind: 'file', lines: [[{ text: 'x' }]], path: '~/portfolio/.secret' },
-      ]),
+      checkEasterEggs(
+        [
+          drawnWithLine,
+          { kind: 'command', lines: [[{ text: 'no' }]], name: 'sudo' },
+          { kind: 'file', lines: [[{ text: 'x' }]], path: '~/portfolio/.secret' },
+        ],
+        [],
+      ),
     ).toEqual([])
   })
 
   it('names an egg that shadows a command of the table', () => {
-    expect(checkEasterEggs([{ kind: 'command', lines: [], name: 'ls' }])).toEqual([
+    expect(checkEasterEggs([{ kind: 'command', lines: [], name: 'ls' }], [])).toEqual([
       'The egg command "ls" shadows a command of the table',
     ])
   })
 
   it('names a duplicate name or path', () => {
     expect(
-      checkEasterEggs([
-        { kind: 'command', lines: [], name: 'sudo' },
-        { ...drawnAlone, name: 'sudo' },
-        { kind: 'file', lines: [], path: '/etc/passwd' },
-        { kind: 'file', lines: [], path: '/etc/passwd' },
-      ]),
+      checkEasterEggs(
+        [
+          { kind: 'command', lines: [], name: 'sudo' },
+          { ...drawnAlone, name: 'sudo' },
+          { kind: 'file', lines: [], path: '/etc/passwd' },
+          { kind: 'file', lines: [], path: '/etc/passwd' },
+        ],
+        [],
+      ),
     ).toEqual(['The egg name "sudo" is used twice', 'The egg path "/etc/passwd" is used twice'])
   })
 
   it('names an em or en dash in anything a visitor reads', () => {
     expect(
-      checkEasterEggs([{ kind: 'command', lines: [[{ text: 'a – b' }]], name: 'dash' }]),
+      checkEasterEggs([{ kind: 'command', lines: [[{ text: 'a – b' }]], name: 'dash' }], []),
     ).toEqual(['The egg "dash" holds an em or en dash'])
   })
 
   it('reads every word a visitor can reach for a dash, the question and the pause included', () => {
     expect(
-      checkEasterEggs([
-        { confirm: 'loud – sure?', kind: 'command', lines: [], name: 'one' },
-        {
-          kind: 'command',
-          lines: [],
-          name: 'two',
-          pausedEnding: { afterMilliseconds: 1, text: ' – dary' },
-        },
-        {
-          kind: 'file',
-          lines: [],
-          password: { doubts: ['sure – really?'], ending: 'fine', label: 'Password:' },
-          path: '/three',
-        },
-        {
-          kind: 'file',
-          lines: [],
-          password: { doubts: [], ending: 'joking – joking', label: 'Password:' },
-          path: '/four',
-        },
-        { drawing: ['– –'], kind: 'command', lines: [], name: 'five' },
-      ]),
+      checkEasterEggs(
+        [
+          { confirm: 'loud – sure?', kind: 'command', lines: [], name: 'one' },
+          {
+            kind: 'command',
+            lines: [],
+            name: 'two',
+            pausedEnding: { afterMilliseconds: 1, text: ' – dary' },
+          },
+          {
+            kind: 'file',
+            lines: [],
+            password: { doubts: ['sure – really?'], ending: 'fine', label: 'Password:' },
+            path: '/three',
+          },
+          {
+            kind: 'file',
+            lines: [],
+            password: { doubts: [], ending: 'joking – joking', label: 'Password:' },
+            path: '/four',
+          },
+          { drawing: ['– –'], kind: 'command', lines: [], name: 'five' },
+        ],
+        [],
+      ),
     ).toEqual([
       'The egg "one" holds an em or en dash',
       'The egg "two" holds an em or en dash',
@@ -174,10 +185,13 @@ describe('checkEasterEggs', () => {
 
   it('names a file path that is not absolute or under home, or has no name', () => {
     expect(
-      checkEasterEggs([
-        { kind: 'file', lines: [], path: 'relative/secret' },
-        { kind: 'file', lines: [], path: '/' },
-      ]),
+      checkEasterEggs(
+        [
+          { kind: 'file', lines: [], path: 'relative/secret' },
+          { kind: 'file', lines: [], path: '/' },
+        ],
+        [],
+      ),
     ).toEqual([
       'The egg path "relative/secret" must start with / or ~',
       'The egg path "/" has no file name',
