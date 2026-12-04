@@ -6,6 +6,7 @@ import type { EasterEgg, FilePassword, OutputLine } from '@/data/terminalEasterE
 import { INITIAL_PATH } from '../constants'
 import { FORTUNE_COMMAND, GAMES_DIRECTORY } from './constants'
 
+import type { GameEntry } from '../games/types'
 import type { TerminalSection } from '../types'
 
 /** What `cat` prints for a file. */
@@ -178,11 +179,12 @@ function linesFile(
  * The tree behind the prompt, from the same data as the tour, so a card and its file never
  * disagree: `/`, `/home`, `~`, then `~/portfolio` with the profile, the script, the logo, one folder per
  * section with one file per card, and the skill groups as folders of skills. Egg files are added
- * wherever their path says, folders and all.
+ * wherever their path says, folders and all. `/usr/games` lists the games with the command eggs.
  */
 export function buildFileSystem(
   sections: readonly TerminalSection[],
   eggs: readonly EasterEgg[],
+  games: readonly GameEntry[],
 ): FileSystemNode {
   const root = newFolder()
   const portfolio = ensureFolder(root, toAbsolutePath(INITIAL_PATH))
@@ -218,11 +220,14 @@ export function buildFileSystem(
     }
   }
 
-  // Where Unix keeps its games, listing every hidden command but the surprises.
-  const games = eggs.flatMap((egg) => (egg.kind === 'command' && !egg.isNotAGame ? [egg.name] : []))
-  if (games.length > 0) {
+  // Where Unix keeps its games, listing every game and every hidden command but the surprises.
+  const gameNames = [
+    ...eggs.flatMap((egg) => (egg.kind === 'command' && !egg.isNotAGame ? [egg.name] : [])),
+    ...games.map(({ name }) => name),
+  ]
+  if (gameNames.length > 0) {
     const gamesFolder = ensureFolder(root, GAMES_DIRECTORY)
-    for (const name of [FORTUNE_COMMAND, ...games]) {
+    for (const name of [FORTUNE_COMMAND, ...gameNames]) {
       gamesFolder.entries.set(name, linesFile([], 0))
     }
   }

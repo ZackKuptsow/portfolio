@@ -15,7 +15,7 @@ import type { FileSystemNode } from '@/components/Terminal/shell/fakeFileSystem'
 import { toTerminalFileName } from '@/components/terminalFileName'
 import { skillGroups } from '@/data/profile'
 
-const root = buildFileSystem(buildSections(), [])
+const root = buildFileSystem(buildSections(), [], [])
 
 function folderAt(node: FileSystemNode, path: string) {
   const found = findNode(node, path)
@@ -85,9 +85,11 @@ describe('the fake filesystem', () => {
   })
 
   it('shows a dotfile from the eggs only when asked', () => {
-    const withEgg = buildFileSystem(buildSections(), [
-      { kind: 'file', lines: [[{ text: 'x' }]], path: '~/portfolio/.secret' },
-    ])
+    const withEgg = buildFileSystem(
+      buildSections(),
+      [{ kind: 'file', lines: [[{ text: 'x' }]], path: '~/portfolio/.secret' }],
+      [],
+    )
     const portfolio = folderAt(withEgg, '~/portfolio')
     expect(listFolder(portfolio, { showHidden: false })).not.toContain('.secret')
     expect(listFolder(portfolio, { showHidden: true })).toEqual([
@@ -109,9 +111,11 @@ describe('the fake filesystem', () => {
   })
 
   it('puts an egg file outside the tree, folders and all, with its exit status', () => {
-    const withEgg = buildFileSystem(buildSections(), [
-      { exitStatus: 42, kind: 'file', lines: [[{ text: 'root:x:0:0' }]], path: '/etc/passwd' },
-    ])
+    const withEgg = buildFileSystem(
+      buildSections(),
+      [{ exitStatus: 42, kind: 'file', lines: [[{ text: 'root:x:0:0' }]], path: '/etc/passwd' }],
+      [],
+    )
     expect(findNode(withEgg, '/etc/passwd')).toEqual({
       content: { exitStatus: 42, kind: 'lines', lines: [[{ text: 'root:x:0:0' }]] },
       kind: 'file',

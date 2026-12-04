@@ -21,6 +21,7 @@ import {
 } from './constants'
 import { WINDOW_TOO_NARROW, eggHandler, fortune, gameEggs, hint, widestRow } from './eggCommands'
 import { findNode, listFolder, resolvePath, toAbsolutePath } from './fakeFileSystem'
+import { gameHandler } from './gameCommands'
 import { fail, succeed, text } from './outcomes'
 
 import type {
@@ -30,6 +31,7 @@ import type {
   ShellQuestion,
   ShellState,
 } from './types'
+import type { GameEntry } from '../games/types'
 
 const FLAG_PREFIX = '-'
 const SHOW_HIDDEN_FLAG = 'a'
@@ -251,8 +253,14 @@ const effectOnly =
   () =>
     succeed([], { effect })
 
-/** Every command the shell knows. Anything else is "command not found". */
-export function buildCommandTable(eggs: readonly EasterEgg[]): ReadonlyMap<string, CommandHandler> {
+/**
+ * Every command the shell knows. Anything else is "command not found". A game is an entry of its
+ * own beside the command eggs, because an egg prints once and stops.
+ */
+export function buildCommandTable(
+  eggs: readonly EasterEgg[],
+  games: readonly GameEntry[],
+): ReadonlyMap<string, CommandHandler> {
   const table = new Map<string, CommandHandler>([
     [RESUME_SCRIPT_RUNNER, effectOnly({ kind: 'open-resume' })],
     ['bash', runScript('bash')],
@@ -280,11 +288,15 @@ export function buildCommandTable(eggs: readonly EasterEgg[]): ReadonlyMap<strin
     ['wget', fetchScript],
     ['whoami', () => succeed([APPROVED_COPY.whoami])],
   ])
-  const games = new Set([FORTUNE_COMMAND, ...gameEggs(eggs).map(({ name }) => name)])
+  const inGamesDirectory = new Set([
+    FORTUNE_COMMAND,
+    ...gameEggs(eggs).map(({ name }) => name),
+    ...games.map(({ name }) => name),
+  ])
   table.set('which', ([, ...names]) => {
     const found = names
       .filter((name) => table.has(name))
-      .map((name) => `${games.has(name) ? GAMES_DIRECTORY : COMMAND_DIRECTORY}/${name}`)
+      .map((name) => `${inGamesDirectory.has(name) ? GAMES_DIRECTORY : COMMAND_DIRECTORY}/${name}`)
     return found.length === names.length
       ? succeed(found)
       : { exitStatus: EXIT_STATUS.failure, lines: found.map(text) }
@@ -293,6 +305,9 @@ export function buildCommandTable(eggs: readonly EasterEgg[]): ReadonlyMap<strin
     if (egg.kind === 'command') {
       table.set(egg.name, eggHandler(egg))
     }
+  }
+  for (const game of games) {
+    table.set(game.name, gameHandler(game))
   }
   return table
 }

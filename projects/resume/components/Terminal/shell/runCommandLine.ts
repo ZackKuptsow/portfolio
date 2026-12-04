@@ -26,11 +26,12 @@ function notFound(word: string): CommandOutcome {
 
 /**
  * Runs one typed line through the closed table: each command in turn, stopping at the first
- * failure as `&&` does, and never evaluating anything. The line joins the history first, as bash
- * records it before running it, so `history` lists itself.
+ * failure as `&&` does, and never evaluating anything. A game takes the screen, so what follows it
+ * on the line is dropped. The line joins the history first, as bash records it before running it,
+ * so `history` lists itself.
  */
 export function runCommandLine(line: string, state: ShellState, context: ShellContext): RunResult {
-  const table = buildCommandTable(context.eggs)
+  const table = buildCommandTable(context.eggs, context.games)
   const tokenized = tokenizeCommandLine(line)
   let current: ShellState = { ...state, history: [...state.history, line] }
 
@@ -57,7 +58,7 @@ export function runCommandLine(line: string, state: ShellState, context: ShellCo
       cwd: outcome.cwd ?? current.cwd,
       lastExitStatus: outcome.exitStatus,
     }
-    if (outcome.exitStatus !== EXIT_STATUS.success) {
+    if (outcome.exitStatus !== EXIT_STATUS.success || outcome.effect?.kind === 'start-game') {
       break
     }
   }

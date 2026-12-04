@@ -126,11 +126,13 @@ export class TerminalEngine {
       readMappedSteps: () => this.layout.mappedSteps,
       scroller: options.elements.scroller,
     })
+    // No game is live yet, so the shell has none to start and `/usr/games` lists only the eggs.
     this.shell = new Shell({
       context: {
         eggs: terminalEasterEggs,
+        games: [],
         gitLog: options.gitLog,
-        root: buildFileSystem(this.sections, terminalEasterEggs),
+        root: buildFileSystem(this.sections, terminalEasterEggs, []),
       },
       elements: { scroller: options.elements.scroller, typed: options.elements.typed },
       host: this.shellHost(),
@@ -147,6 +149,7 @@ export class TerminalEngine {
       currentBlock: () => this.layout.blockOf(this.currentStepIndex),
       cwd: () => this.cwd,
       followOutput: () => showAppendedOutput(this.appendedOutputView()),
+      gameRoom: () => this.layout.measureGameRoom(),
       isBusy: () => this.isBusy,
       landOnHero: (done) => {
         this.cwd = INITIAL_PATH

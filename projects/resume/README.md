@@ -155,6 +155,27 @@ repository's last commits, read at build by `app/readGitLog.ts`, which is why th
 out 20 commits, with any em or en dash in a subject printed as a hyphen.
 Phones and other touch-only devices are out: issue #27.
 
+A game is an entry of its own beside the eggs, because an egg prints once and stops (the design is
+`docs/superpowers/specs/2026-11-29-minigames-design.md`). Its entry is a `GameEntry`
+(`games/types.ts`): its name and the board it needs at each level, `easy`, `medium` and `hard`, in
+characters across and board rows down, with a `narrowBoardSize` where it offers a smaller board when
+that one does not fit, as `stack` plays without `next` beside its well. The shell reads only those,
+from the `games` its context carries beside `eggs`, and the room a board has now, `gameRoom`, which
+`TerminalLayout.measureGameRoom()` measures afresh for each line from a hidden probe on the stage,
+never from a scene a game may set aside. `fitsRoom` is the one test of a board in a room: its
+columns at most the room's, and its rows and two for the title at most the room's. A game's name,
+its `/usr/games` path, or `./` and its name from inside that folder, gives the `start-game` effect
+with a `GameRequest`: the name, the first level word, kept only where `boardSizeInRoom` finds that
+level a board in the room, and whether `solve` was typed; any other word is ignored, and what
+follows the game on the line is dropped. Where no level fits, `roomShortfall` picks the line that
+prints instead, and no game starts: `<name>: window too narrow` where no board is narrow enough,
+whatever the rows, and `<name>: window too short` (`WINDOW_TOO_SHORT` in `games/gameWords.ts`) where
+one is narrow enough and none fits for its rows. Each counts as a command that worked, as a
+drawing's line does. A game is listed in `/usr/games`, `which` finds it there and `hint` can name
+it, but `help`, `man` and Tab completion never do, and `checkEasterEggs` refuses one named like a
+command of the table or an egg. None is live yet: the engine passes `games: []`, and nothing acts on
+`start-game`.
+
 ## The projects page
 
 `/projects.html` (`app/projects/page.tsx`) is the same terminal, opened at Projects, from

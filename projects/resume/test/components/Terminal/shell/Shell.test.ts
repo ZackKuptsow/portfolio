@@ -66,6 +66,7 @@ describe('Shell', () => {
       currentBlock: () => block,
       cwd: () => cwd,
       followOutput: vi.fn(),
+      gameRoom: () => ({ columns: 80, rows: 24 }),
       isBusy: () => false,
       landOnHero: vi.fn((done: () => void) => done()),
       measureColumns: () => 80,
@@ -82,8 +83,9 @@ describe('Shell', () => {
     shell = new Shell({
       context: {
         eggs: [{ kind: 'command', lines: [[{ text: 'no' }]], name: 'sudo' }],
+        games: [],
         gitLog: ['abc1234 feat: typed commands'],
-        root: buildFileSystem(sections, []),
+        root: buildFileSystem(sections, [], []),
       },
       elements: { scroller, typed },
       host,
@@ -259,8 +261,9 @@ describe('Shell', () => {
       shell = new Shell({
         context: {
           eggs: [SECRET_FILE, CONFIRM],
+          games: [],
           gitLog: [],
-          root: buildFileSystem(sections, [SECRET_FILE]),
+          root: buildFileSystem(sections, [SECRET_FILE], []),
         },
         elements: { scroller, typed },
         host,
@@ -377,7 +380,7 @@ describe('Shell', () => {
         name: 'drawn',
       }
       shell = new Shell({
-        context: { eggs: [drawn], gitLog: [], root: buildFileSystem(sections, []) },
+        context: { eggs: [drawn], games: [], gitLog: [], root: buildFileSystem(sections, [], []) },
         elements: { scroller, typed },
         host,
       })
@@ -406,7 +409,12 @@ describe('Shell', () => {
 
     beforeEach(() => {
       shell = new Shell({
-        context: { eggs: [ANIMATED], gitLog: [], root: buildFileSystem(sections, []) },
+        context: {
+          eggs: [ANIMATED],
+          games: [],
+          gitLog: [],
+          root: buildFileSystem(sections, [], []),
+        },
         elements: { scroller, typed },
         host,
       })
@@ -456,7 +464,12 @@ describe('Shell', () => {
 
     beforeEach(() => {
       shell = new Shell({
-        context: { eggs: [SONG, OTHER_SONG], gitLog: [], root: buildFileSystem(sections, []) },
+        context: {
+          eggs: [SONG, OTHER_SONG],
+          games: [],
+          gitLog: [],
+          root: buildFileSystem(sections, [], []),
+        },
         elements: { scroller, typed },
         host,
       })
@@ -575,7 +588,12 @@ describe('Shell', () => {
       pausedEnding: { afterMilliseconds: 2000, text: ' dary!' },
     }
     shell = new Shell({
-      context: { eggs: [PAUSED], gitLog: [], root: buildFileSystem(sections, []) },
+      context: {
+        eggs: [PAUSED],
+        games: [],
+        gitLog: [],
+        root: buildFileSystem(sections, [], []),
+      },
       elements: { scroller, typed },
       host,
     })

@@ -22,6 +22,7 @@ import { playDownload } from '../engine/playDownload'
 
 import type { CommandOutcome, ShellContext, ShellQuestion, ShellState } from './types'
 import type { CommandClock } from '../engine/commandClock'
+import type { BoardSize } from '../games/types'
 
 /** What the shell asks of the engine. The engine stays the owner of the screen and the clock. */
 export type ShellHost = {
@@ -33,6 +34,8 @@ export type ShellHost = {
   cwd: () => string
   /** Re-measures and scrolls to the end, so what has just been added shows, with no streaming. */
   followOutput: () => void
+  /** The room a game's board would have now, measured live each time it is asked for. */
+  gameRoom: () => BoardSize
   isBusy: () => boolean
   /** What `exit` does: the hero reprints, as scrolling up from the first screen does today. */
   landOnHero: (done: () => void) => void
@@ -50,7 +53,7 @@ export type ShellHost = {
 }
 
 type ShellOptions = {
-  context: Omit<ShellContext, 'columns' | 'isDark' | 'now'>
+  context: Omit<ShellContext, 'columns' | 'gameRoom' | 'isDark' | 'now'>
   elements: { scroller: HTMLElement; typed: HTMLElement }
   host: ShellHost
 }
@@ -91,8 +94,8 @@ export class Shell {
     this.context = context
     this.scroller = elements.scroller
     this.typed = elements.typed
-    assertEasterEggsValid(context.eggs)
-    this.commandNames = [...buildCommandTable([]).keys()].sort()
+    assertEasterEggsValid(context.eggs, context.games)
+    this.commandNames = [...buildCommandTable([], []).keys()].sort()
     this.state = { cwd: host.cwd(), history: [], lastExitStatus: FRESH_SHELL_EXIT_STATUS }
     this.input = new TypedInput({
       complete: (prefix) => this.complete(prefix),
@@ -186,6 +189,7 @@ export class Shell {
     return {
       ...this.context,
       columns: this.host.measureColumns(output),
+      gameRoom: this.host.gameRoom(),
       isDark: readIsDark,
       now: () => new Date(),
     }

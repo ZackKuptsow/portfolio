@@ -2,6 +2,7 @@ import type { EasterEgg, OutputLine, PausedEnding } from '@/data/terminalEasterE
 import type { EggAnimation } from '@/data/terminalEggFrames'
 
 import type { FileSystemNode } from './fakeFileSystem'
+import type { BoardSize, GameEntry, GameRequest } from '../games/types'
 
 /** What a command asks the terminal to do besides print. */
 export type ShellEffect =
@@ -12,6 +13,7 @@ export type ShellEffect =
   | { href: string; kind: 'open-url' }
   | { kind: 'plain-view' }
   | { kind: 'play-video'; videoId: string }
+  | { kind: 'start-game'; request: GameRequest }
   | { isDark: boolean; kind: 'theme' }
 
 /** A question the shell waits on: the next line typed answers it, and is never run. */
@@ -56,6 +58,9 @@ export type ShellContext = {
   /** Characters across the output, for drawings that need room. */
   columns: number
   eggs: readonly EasterEgg[]
+  /** The room a game's board has, measured live: columns across and board rows down. */
+  gameRoom: BoardSize
+  games: readonly GameEntry[]
   gitLog: readonly string[]
   isDark: () => boolean
   now: () => Date
