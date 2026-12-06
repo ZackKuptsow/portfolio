@@ -302,7 +302,8 @@ template's values, which Zack kept on 2026-11-04.
 
 One row per colour token, written `#rrggbb`, one column for each scheme named above. The names are
 the project's own CSS variables, so a later build can use them as they are. `text-body`, `arrow` and
-`control-edge` have no variable of their own, and each says where it comes from.
+`control-edge` each say where their colour comes from, and each is a variable in `app/globals.css`
+too.
 
 | Token                  | light   | dark    | Use                                                                                                                                                      |
 | ---------------------- | ------- | ------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |

@@ -176,6 +176,16 @@ it, but `help`, `man` and Tab completion never do, and `checkEasterEggs` refuses
 command of the table or an egg. None is live yet: the engine passes `games: []`, and nothing acts on
 `start-game`.
 
+Every game draws with the same four pieces in `games/`. A key bar is a `KeyBar`, its pairs of keys
+and word in order, and `keyBarRows` lays it out into the rows the prompt keeps free: it wraps
+between its pairs, never inside one, and where that still does not fit it drops its words before
+its keys, and never drops a key. `drawBoard` draws a board of two-character squares as rows of
+spans, each with the class of its kind and its text through `textContent`, and `terminal-games.css`
+holds every `terminal-game-*` rule. Lit squares of different kinds have a line in the screen's
+colour between them, drawn from `LIT_KINDS`, so the walls stay one solid shape. `gameWords.ts` holds
+every word a game prints, and the dash check reads them all from `ALL_GAME_WORDS`. Each game adds
+its words, its kinds and its lit kinds to those files.
+
 ## The projects page
 
 `/projects.html` (`app/projects/page.tsx`) is the same terminal, opened at Projects, from
