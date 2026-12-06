@@ -78,3 +78,57 @@
 .terminal-game-empty {
   background-color: hsl(var(--background));
 }
+
+/*
+ * The frame's kinds. The element the engine hands the frame takes the prompt's type and centres
+ * what it holds both ways, as one block whose rows start at one left edge; its height is the
+ * engine's. A board row's height is its line, so a row of text is a board row high.
+ */
+.terminal-game-screen {
+  display: grid;
+  place-content: center;
+  font-size: 0.8125rem;
+  line-height: round(1.35em, 1px);
+  white-space: pre;
+}
+
+/*
+ * The title row is two board rows high, its line and an empty row's height, the two rows
+ * `GAME_TITLE_ROWS` counts, so the frame adds no empty row of its own (page 6's stills).
+ */
+.terminal-game-title,
+.terminal-game-title-level {
+  display: inline-block;
+  height: calc(2 * round(1.35em, 1px));
+  vertical-align: top;
+}
+
+.terminal-game-title {
+  color: hsl(var(--primary));
+  font-weight: 600;
+}
+
+.terminal-game-title-level {
+  color: hsl(var(--muted-foreground));
+}
+
+.terminal-game-menu-row {
+  height: round(1.35em, 1px);
+  color: hsl(var(--foreground));
+}
+
+/* The chosen level is lit, with the screen's colour for its word, as the stills drew it. */
+.terminal-game-chosen {
+  background-color: hsl(var(--primary));
+  color: hsl(var(--background));
+}
+
+/* A level whose board does not fit, with no words: in the border's colour, the dimmest token. */
+.terminal-game-dimmed {
+  color: hsl(var(--border));
+}
+
+/* The too-narrow line, which carries the too-short line as well, as the shell prints them. */
+.terminal-game-too-narrow {
+  color: hsl(var(--foreground));
+}

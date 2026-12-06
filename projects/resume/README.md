@@ -186,6 +186,27 @@ colour between them, drawn from `LIT_KINDS`, so the walls stay one solid shape. 
 every word a game prints, and the dash check reads them all from `ALL_GAME_WORDS`. Each game adds
 its words, its kinds and its lit kinds to those files.
 
+Every game runs in one frame, `GameFrame` (`games/GameFrame.ts`), checked in jsdom through a stand-in
+host and a stand-in game. A game is a `TerminalGame`: a `GameEntry` with its `keyBar`, `start`
+(given the level and a `GameScreen`), `handleKey` (each key the frame passes on, true when the game
+used it), `solve` (what its own `1` does, which the frame calls for a typed `solve` once the board is
+up), `stop` (drops its state, called only once `start` has run), and, for a game with a
+`narrowBoardSize`, `setBoardSize`, which says which of its two boards is in use, before `start` and
+whenever the room moves it from one to the other. The `GameScreen` it is handed has the `board` to
+draw in, under the title; the terminal's `clock`; `later`, the game's own time, which returns a
+cancel; `playOnClock`, which runs a solve with the terminal busy, every step of it on `clock.after`;
+and `setKeyBar`, which puts another bar in force or the game's own back with `null`. The engine gives
+the frame a `GameHost`: `takeScreen` sets the output aside and returns the element the frame draws
+in, which the frame hides from screen readers whole; `giveScreenBack` puts the output, its scroll
+position and the prompt back; `showKeyBar` shows the rows `keyBarRows` laid out, measured each time
+by `keyBarRoom`; `gameRoom` is the room a board has now; `runBusy` and `clock` are the shell's. The
+frame opens on the opening menu, or on a level asked for that fits, and Tab and keys with Ctrl, Meta
+or Alt stay the browser's. A game is held while it lacks the keyboard (`pause()` to `resume()`, the
+bar reading `paused`) or the room (`handleResize()`, the too-narrow or too-short line in the board's
+place and the bar reading `paused   3 quit`), and goes on when it has both, its `later` taking up
+where it stopped. A solve cannot be held, so a fresh key or a hold lands it, jumping it to its end,
+and the key is spent on that with its repeats. `3` and Escape quit, which prints nothing.
+
 ## The projects page
 
 `/projects.html` (`app/projects/page.tsx`) is the same terminal, opened at Projects, from
