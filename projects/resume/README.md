@@ -233,11 +233,13 @@ arriving hold their re-measure while a game is up, and `giveScreenBack` sets the
 stood, draws and runs it, so the reader keeps their place in the step.
 
 `maze` is the first game on the frame, `createMazeGame()` in `games/maze/mazeGame.ts`, and the first
-in `createTerminalGames()`, so typing `maze` at the prompt plays it. It carves one maze with
-`mazeLogic.ts` for the level and draws it with
-`mazeSquares.ts`: the walls lit, your steps a trail of `··`, you `@ `. `1` draws the list of searches
-(`searchList.ts`) in the board's place, and Enter plays the one chosen on the terminal's clock from
-where you stand, or from the start once you have walked out, one tick a `clock.after`. Each search
+in `createTerminalGames()`, so typing `maze` at the prompt plays it. Every opening, and every `2`,
+carves a new maze with `mazeLogic.ts` for the level, never the same as the one carved last: the game
+keeps the last maze across quitting and carves again on a repeat, up to `MOST_CARVES_PER_NEW_MAZE`
+times. `mazeSquares.ts` draws it: the walls lit, your steps lit as the way out is, you `@ `. `1`
+draws the list of searches (`searchList.ts`) in the board's place, and Enter plays the one chosen on
+the terminal's clock from where you stand, or from the start once you have walked out, one tick a
+`clock.after`, with your steps and the last search's marks cleared first. Each search
 is spread over one total time at every level, `SEARCH_MILLISECONDS` in `games/maze/searchTiming.ts`,
 which is Zack's to set by feel. Its checks pass a seeded random and a stand-in `GameScreen`.
 

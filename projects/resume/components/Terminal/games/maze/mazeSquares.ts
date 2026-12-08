@@ -2,7 +2,8 @@ import type { BoardSquare } from '../types'
 import type { Maze, SearchMark, Square } from './mazeLogic'
 
 const PLAYER_SQUARE: BoardSquare = { kind: 'player', text: '@ ' }
-const TRAIL_SQUARE: BoardSquare = { kind: 'mark', text: '··' }
+/** Your walked path, lit as a search's way out is (Zack, 2026-12-07). */
+const TRAIL_SQUARE: BoardSquare = { kind: 'way-out' }
 const WALL_SQUARE: BoardSquare = { kind: 'wall' }
 const OPEN_SQUARE: BoardSquare = { kind: 'empty' }
 
@@ -22,7 +23,7 @@ export type MazeMarks = {
   player: Square
   /** The last mark the search played made on each square, by `squareKey`. */
   searchMarks: ReadonlyMap<number, SearchMark>
-  /** Every square the player has stepped off, by `squareKey`. */
+  /** Every square the player has stepped off since the maze was carved or a search began. */
   trail: ReadonlySet<number>
 }
 
@@ -37,7 +38,8 @@ function isSameSquare(square: Square, other: Square): boolean {
 
 /**
  * The maze as board squares. On an open square the player shows over a search's mark, as page 2's
- * solved still drew you on the way out, and a search's mark shows over your trail.
+ * solved still drew you on the way out. Your trail is lit as the way out is, and a search clears
+ * it when it begins, so the two are never on the board together.
  */
 export function mazeSquares(
   maze: Maze,

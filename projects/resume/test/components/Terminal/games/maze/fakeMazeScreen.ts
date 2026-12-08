@@ -5,6 +5,7 @@ import type { Maze, Square } from '@/components/Terminal/games/maze/mazeLogic'
 import type { GameScreen } from '@/components/Terminal/games/types'
 
 const KIND_CLASS_PREFIX = 'terminal-game-'
+const EDGE_CLASS_PREFIX = 'terminal-game-edge-'
 const ROW_SELECTOR = '.terminal-game-row'
 const WALL_KIND = 'wall'
 const PLAYER_KIND = 'player'
@@ -44,9 +45,16 @@ function squareElements(board: HTMLElement): readonly (readonly HTMLElement[])[]
 /** The kind of a square element, from its `terminal-game-<kind>` class. */
 function kindOf(element: HTMLElement): string {
   const kindClass = [...element.classList].find(
-    (name) => name.startsWith(KIND_CLASS_PREFIX) && !name.startsWith(`${KIND_CLASS_PREFIX}edge-`),
+    (name) => name.startsWith(KIND_CLASS_PREFIX) && !name.startsWith(EDGE_CLASS_PREFIX),
   )
   return kindClass?.slice(KIND_CLASS_PREFIX.length) ?? ''
+}
+
+/** The sides of a square drawn with a line, from its `terminal-game-edge-<side>` classes. */
+export function edgesAt(board: HTMLElement, { column, row }: Square): readonly string[] {
+  return [...squareElements(board)[row][column].classList].flatMap((name) =>
+    name.startsWith(EDGE_CLASS_PREFIX) ? [name.slice(EDGE_CLASS_PREFIX.length)] : [],
+  )
 }
 
 /** Each drawn square's kind, read as `kinds[row][column]`. */

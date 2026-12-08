@@ -166,6 +166,45 @@ export function readBoard(page: Page): Promise<string> {
   return page.locator(GAME_SCREEN).evaluate((screen) => screen.children[1]?.innerHTML ?? '')
 }
 
+/**
+ * The maze's board as drawn: each square open or not, read as `open[row][column]`, and the square
+ * the player is on.
+ */
+export function readMazeBoard(
+  page: Page,
+): Promise<{ open: boolean[][]; player: { column: number; row: number } | null }> {
+  return page.locator(GAME_SCREEN).evaluate((screen) => {
+    const rows = [...screen.querySelectorAll('.terminal-game-row')].map((row) => [...row.children])
+    const row = rows.findIndex((squares) =>
+      squares.some((square) => square.classList.contains('terminal-game-player')),
+    )
+    const column =
+      row < 0
+        ? -1
+        : rows[row].findIndex((square) => square.classList.contains('terminal-game-player'))
+    return {
+      open: rows.map((squares) =>
+        squares.map((square) => !square.classList.contains('terminal-game-wall')),
+      ),
+      player: row < 0 ? null : { column, row },
+    }
+  })
+}
+
+/** The background colour the square at a row and column of the board computes. */
+export function readSquareBackground(
+  page: Page,
+  square: { column: number; row: number },
+): Promise<string> {
+  return page.locator(GAME_SCREEN).evaluate((screen, { column, row }) => {
+    const element = screen.querySelectorAll('.terminal-game-row')[row]?.children[column]
+    if (!element) {
+      throw new Error(`The board has no square at row ${row}, column ${column}`)
+    }
+    return getComputedStyle(element).backgroundColor
+  }, square)
+}
+
 /** A click on the output, as a visitor gives the terminal the keyboard back. */
 export async function clickTheTerminal(page: Page): Promise<void> {
   const box = await page.locator('.terminal-scroller').boundingBox()

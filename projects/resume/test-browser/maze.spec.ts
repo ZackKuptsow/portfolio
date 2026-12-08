@@ -18,6 +18,8 @@ import {
   readBoardRows,
   readGame,
   readHiddenFromSceneToRoot,
+  readMazeBoard,
+  readSquareBackground,
   readSquareEdges,
   readStoredState,
   readWallJoins,
@@ -47,7 +49,9 @@ import {
   WINDOW_TOO_SHORT,
 } from '../components/Terminal/games/gameWords'
 import { keyBarText } from '../components/Terminal/games/keyBarRows'
+import { wayOut } from '../components/Terminal/games/maze/mazeLogic'
 
+import type { Maze, Square } from '../components/Terminal/games/maze/mazeLogic'
 import type { Page } from '@playwright/test'
 
 /** The window decision 9 plays `maze hard` in. */
@@ -67,9 +71,30 @@ const MAZE_TOO_SHORT = `maze: ${WINDOW_TOO_SHORT}`
 const SHORTFALL_LINE = `${GAME_SCREEN} .terminal-game-too-narrow`
 /** Decision 3's easy board: 11 rows of squares. */
 const EASY_BOARD_ROWS = 11
+/** The top left cell, where every maze is entered. */
+const MAZE_START: Square = { column: 1, row: 1 }
 
 async function readSceneOutput(page: Page): Promise<string> {
   return (await readSessionOutput(page)) ?? ''
+}
+
+/** The maze the board shows, in at the top left and out by the gap in the right wall. */
+async function readMaze(page: Page): Promise<Maze> {
+  const { open } = await readMazeBoard(page)
+  const rows = open.length
+  const columns = open[0].length
+  return { columns, exit: { column: columns - 1, row: rows - 2 }, open, rows, start: MAZE_START }
+}
+
+/** The arrows that walk a route, square by square. */
+function arrowsAlong(route: readonly Square[]): string[] {
+  return route.slice(1).map((square, index) => {
+    const from = route[index]
+    if (square.column !== from.column) {
+      return square.column > from.column ? 'ArrowRight' : 'ArrowLeft'
+    }
+    return square.row > from.row ? 'ArrowDown' : 'ArrowUp'
+  })
 }
 
 /** Six notches of the wheel one way, close enough together to be one gesture. */
@@ -158,6 +183,24 @@ test.describe('maze, typed at the prompt', () => {
 
     expect((await readGame(page)).screens).toBe(1)
     expect(await page.locator(`${GAME_SCREEN} .terminal-game-menu-row`).count()).toBe(3)
+  })
+
+  test('maze easy walked out by hand, 3, then maze easy again opens on another maze', async ({
+    page,
+  }) => {
+    await openWork(page)
+    await startGame(page, 'maze easy')
+    const maze = await readMaze(page)
+    for (const arrow of arrowsAlong(wayOut(maze, maze.start))) {
+      await page.keyboard.press(arrow)
+    }
+    expect((await readMazeBoard(page)).player).toEqual(maze.exit)
+    await page.keyboard.press('3')
+    await expectNoGame(page)
+
+    await startGame(page, 'maze easy')
+
+    expect((await readMaze(page)).open).not.toEqual(maze.open)
   })
 
   test('a game leaves the browser storage and the cookies as they were', async ({ page }) => {
@@ -684,6 +727,35 @@ test.describe('maze, the board as drawn', () => {
       expect(edges.wallSide, edges.kind).toBe('screen')
       expect(edges.oppositeSide, edges.kind).toBe('own')
     }
+  })
+
+  test('a walked square computes the background of a way-out square on a solved board', async ({
+    page,
+  }) => {
+    await page.setViewportSize(GAME_VIEWPORT)
+    await openWork(page)
+    await startGame(page, 'maze easy')
+    const { open } = await readMazeBoard(page)
+    await page.keyboard.press(
+      open[MAZE_START.row][MAZE_START.column + 1] ? 'ArrowRight' : 'ArrowDown',
+    )
+    const walked = await readSquareBackground(page, MAZE_START)
+    const screen = await page
+      .locator(`${GAME_SCREEN} .terminal-game-empty`)
+      .first()
+      .evaluate((square) => getComputedStyle(square).backgroundColor)
+
+    await page.keyboard.press('1')
+    await page.keyboard.press('Enter')
+    await page.keyboard.press('x')
+    await expect(page.locator('.terminal-root')).not.toHaveAttribute('data-busy')
+    const wayOutSquare = await page
+      .locator(`${GAME_SCREEN} .terminal-game-way-out`)
+      .first()
+      .evaluate((square) => getComputedStyle(square).backgroundColor)
+
+    expect(walked).toBe(wayOutSquare)
+    expect(walked).not.toBe(screen)
   })
 
   test('two wall squares, side by side or one above the other, have nothing between them', async ({

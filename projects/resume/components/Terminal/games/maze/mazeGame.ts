@@ -17,6 +17,8 @@ const LIST_BACK_KEY = 'Escape'
 const LIST_WATCH_KEY = 'Enter'
 /** The list opens with its first search, `flood`, chosen (decision 12). */
 const FIRST_SEARCH = 0
+/** The most carves for one new maze, so a random that repeats every maze cannot loop forever. */
+export const MOST_CARVES_PER_NEW_MAZE = 10
 
 /** Decision 3's table: each level's squares, two characters a square. */
 const MAZE_BOARD_SIZES = {
@@ -50,9 +52,8 @@ type MazePlay = {
   trail: Set<number>
 }
 
-/** A game on a newly carved maze of a level, the player at the start, nothing walked or searched. */
-function newPlay(level: GameLevel, screen: GameScreen, random: () => number): MazePlay {
-  const maze = carveMaze(MAZE_CELLS[level], random)
+/** A game on a maze of a level, the player at the start, nothing walked or searched. */
+function newPlay(maze: Maze, level: GameLevel, screen: GameScreen): MazePlay {
   return {
     hasWalkedOut: false,
     isResting: false,
@@ -64,6 +65,27 @@ function newPlay(level: GameLevel, screen: GameScreen, random: () => number): Ma
     searchMarks: new Map(),
     trail: new Set(),
   }
+}
+
+/** A maze's open squares as one string, so two mazes compare whole. */
+function openSquaresText(maze: Maze): string {
+  return maze.open.map((line) => line.map((open) => (open ? '.' : '#')).join('')).join('\n')
+}
+
+/**
+ * A newly carved maze of a level, carved again while its open squares are the last maze's, up to
+ * the most carves, after which the repeat stands.
+ */
+function carveNewMaze(level: GameLevel, random: () => number, lastMaze: string | null): Maze {
+  let maze = carveMaze(MAZE_CELLS[level], random)
+  for (
+    let carves = 1;
+    carves < MOST_CARVES_PER_NEW_MAZE && openSquaresText(maze) === lastMaze;
+    carves += 1
+  ) {
+    maze = carveMaze(MAZE_CELLS[level], random)
+  }
+  return maze
 }
 
 function draw(play: MazePlay): void {
@@ -97,8 +119,8 @@ function applyTick(play: MazePlay, tick: SearchTick): void {
 
 /**
  * Plays a search on the terminal's clock from where the player stands, or from the start once the
- * player has walked out, with the last search's marks cleared. Each tick asks for the next from
- * inside its own callback, so a fast-forward lands the whole chain.
+ * player has walked out, with the walked path and the last search's marks cleared. Each tick asks
+ * for the next from inside its own callback, so a fast-forward lands the whole chain.
  */
 function playSearch(play: MazePlay, listChoice: number, random: () => number): void {
   const { clock, playOnClock, setKeyBar } = play.screen
@@ -106,6 +128,7 @@ function playSearch(play: MazePlay, listChoice: number, random: () => number): v
   const name = SEARCH_NAMES[listChoice]
   const ticks = searchMaze(play.maze, from, name, random)
   const tickMilliseconds = searchTickMilliseconds(name, ticks.length)
+  play.trail.clear()
   play.searchMarks.clear()
   play.listChoice = null
   // No key reaches the game while a search plays, since the frame lands it first, so the board
@@ -178,11 +201,13 @@ function handleBoardKey(play: MazePlay, key: string): boolean {
 
 /**
  * The `maze` game (decision 3): one carved maze fills the board, the arrows walk it, and `1` opens
- * the list of searches, which plays the one chosen on the terminal's clock. The checks pass a
- * seeded `random`; the game carves and walks with `Math.random`.
+ * the list of searches, which plays the one chosen on the terminal's clock. Every new maze, on
+ * `start` and on `2`, differs from the last one carved, which the game keeps across `stop`. The
+ * checks pass a seeded `random`; the game carves and walks with `Math.random`.
  */
 export function createMazeGame(random: () => number = Math.random): TerminalGame {
   let play: MazePlay | null = null
+  let lastMaze: string | null = null
   const startedPlay = (): MazePlay => {
     if (!play) {
       throw new Error(`${MAZE_NAME}: start has not run`)
@@ -190,7 +215,9 @@ export function createMazeGame(random: () => number = Math.random): TerminalGame
     return play
   }
   const startPlay = (level: GameLevel, screen: GameScreen) => {
-    play = newPlay(level, screen, random)
+    const maze = carveNewMaze(level, random, lastMaze)
+    lastMaze = openSquaresText(maze)
+    play = newPlay(maze, level, screen)
     draw(play)
   }
   return {

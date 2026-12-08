@@ -18,3 +18,23 @@ export function seededRandom(seed: number): () => number {
     return ((mixed ^ (mixed >>> THIRD_SHIFT)) >>> 0) / TWO_TO_THE_32
   }
 }
+
+/**
+ * A seeded random that can play back what it has drawn: after `replay()` it draws every number
+ * drawn so far again, in order, then goes on with new ones, so the next carve repeats the last.
+ */
+export function replayingRandom(seed: number): { random: () => number; replay: () => void } {
+  const fresh = seededRandom(seed)
+  const drawn: number[] = []
+  let toReplay: number[] = []
+  return {
+    random: () => {
+      const next = toReplay.shift() ?? fresh()
+      drawn.push(next)
+      return next
+    },
+    replay: () => {
+      toReplay = [...drawn]
+    },
+  }
+}
