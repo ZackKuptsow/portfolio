@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { buildSections } from '@/components/Terminal/buildSections'
+import { createTerminalGames } from '@/components/Terminal/games/terminalGames'
 import { buildFileSystem, findNode } from '@/components/Terminal/shell/fakeFileSystem'
 import { runCommandLine } from '@/components/Terminal/shell/runCommandLine'
 import type { ShellContext, ShellState } from '@/components/Terminal/shell/types'
@@ -8,6 +9,7 @@ import { terminalEasterEggs } from '@/data/terminalEasterEggs'
 import type { EasterEgg, OutputLine } from '@/data/terminalEasterEggs'
 import {
   EGG_REFERENCES,
+  GAMES_FROM_NO_WORK,
   REFERENCES_BEYOND_THE_EGG_LIST,
   REFERENCES_FILE_PATH,
 } from '@/data/terminalEggReferences'
@@ -16,15 +18,16 @@ const WIDE_WINDOW_COLUMNS = 95
 const REFERENCES_FILE_COMMAND = `cat ${REFERENCES_FILE_PATH}`
 
 const state: ShellState = { cwd: '~/portfolio', history: [], lastExitStatus: 0 }
+const games = createTerminalGames()
 const context: ShellContext = {
   columns: WIDE_WINDOW_COLUMNS,
   eggs: terminalEasterEggs,
   gameRoom: { columns: WIDE_WINDOW_COLUMNS, rows: 35 },
-  games: [],
+  games,
   gitLog: [],
   isDark: () => true,
   now: () => new Date(2026, 10, 6),
-  root: buildFileSystem(buildSections(), terminalEasterEggs, []),
+  root: buildFileSystem(buildSections(), terminalEasterEggs, games),
 }
 
 function textOf(line: OutputLine): string {
@@ -44,16 +47,24 @@ function referenceNameOf(egg: EasterEgg): string {
 }
 
 describe('the references file', () => {
-  it('names every egg once, so a new egg cannot be added without saying where it is from', () => {
+  it('names every egg and every game once, so neither can be added without saying where it is from', () => {
     const eggNames = terminalEasterEggs
       .filter((egg) => !(egg.kind === 'command' && egg.isNotAGame))
       .map(referenceNameOf)
       .filter((name) => name !== REFERENCES_FILE_PATH)
+    const gameNames = games
+      .map(({ name }) => name)
+      .filter((name) => !(GAMES_FROM_NO_WORK as readonly string[]).includes(name))
     const listedNames = EGG_REFERENCES.flatMap(({ references }) => references).filter(
       (name) => !(REFERENCES_BEYOND_THE_EGG_LIST as readonly string[]).includes(name),
     )
 
-    expect([...listedNames].sort()).toEqual([...eggNames].sort())
+    expect([...listedNames].sort()).toEqual([...eggNames, ...gameNames].sort())
+  })
+
+  it('leaves out the maze, the one game that comes from no work', () => {
+    expect(GAMES_FROM_NO_WORK).toEqual(['maze'])
+    expect(printed(REFERENCES_FILE_COMMAND).join('\n')).not.toContain('maze')
   })
 
   it('leaves sudo out, so it stays a surprise', () => {

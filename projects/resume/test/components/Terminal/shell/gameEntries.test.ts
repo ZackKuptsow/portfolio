@@ -387,6 +387,7 @@ describe('a game at the prompt', () => {
       requestPlainView: vi.fn(),
       runBusy: vi.fn((work: (done: () => void) => void) => work(() => undefined)),
       setCwd: vi.fn(),
+      startGame: vi.fn(),
       usableHeight: () => 640,
     }
     const shell = startShell()
@@ -415,6 +416,11 @@ describe('a game at the prompt', () => {
 
     expect(childTexts()).toEqual(['~/portfolio $ maze easy && ls'])
     expect(document.querySelector('.terminal-listing')).toBeNull()
+    expect(host.startGame).toHaveBeenCalledExactlyOnceWith({
+      level: 'easy',
+      name: 'maze',
+      solve: false,
+    })
   })
 
   it('keeps the line in the history', () => {

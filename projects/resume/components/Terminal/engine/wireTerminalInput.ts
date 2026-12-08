@@ -15,6 +15,10 @@ export type TerminalInputHandlers = {
   onOutputWrapped: () => void
   onResize: () => void
   onScroll: () => void
+  /** The scroller lost the keyboard: Tab, a click elsewhere, the menu, the window. */
+  onScrollerBlur: () => void
+  /** The scroller has the keyboard again, by any route. */
+  onScrollerFocus: () => void
   /** A touch moved by this many pixels, positive when it pulls down. */
   onTouchPull: (pulled: number) => void
   /** A wheel moved by this many pixels, positive when it scrolls up. */
@@ -59,6 +63,8 @@ export function wireTerminalInput({ elements, handlers, signal }: WireOptions): 
   scroller.addEventListener('click', handlers.onClick, { signal })
   prompt.addEventListener('click', handlers.onClick, { signal })
   scroller.addEventListener('keydown', handlers.onKeyDown, { signal })
+  scroller.addEventListener('focus', handlers.onScrollerFocus, { signal })
+  scroller.addEventListener('blur', handlers.onScrollerBlur, { signal })
   scroller.addEventListener(
     'focusin',
     (event) => {

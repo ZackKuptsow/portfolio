@@ -20,6 +20,7 @@ import {
 } from '../constants'
 import { printAppendedOutput, showAppendedOutput } from './appendedOutput'
 import { CommandClock } from './commandClock'
+import { GameStage } from './gameStage'
 import { playDownload } from './playDownload'
 import { promptHintAt } from './promptHint'
 import { ScrollDriver } from './ScrollDriver'
@@ -28,11 +29,14 @@ import { streamOutput } from './streamOutput'
 import { TerminalLayout } from './TerminalLayout'
 import { typeCommand } from './typeCommand'
 import { wireTerminalInput } from './wireTerminalInput'
+import { GameFrame } from '../games/GameFrame'
+import { createTerminalGames } from '../games/terminalGames'
 import { buildFileSystem } from '../shell/fakeFileSystem'
 import { SESSION_OUTPUT_ATTRIBUTE } from '../shell/SessionOutput'
 import { Shell } from '../shell/Shell'
 
 import type { CommandRoute, TerminalCommand } from '../buildCommand'
+import type { GameHost, GameRequest } from '../games/types'
 import type { ShellHost } from '../shell/Shell'
 import type { SectionId, TerminalSection, TerminalStep } from '../types'
 import type { AppendedOutputView } from './appendedOutput'
@@ -71,16 +75,20 @@ const REVEALED_ON_FOCUS_SELECTOR = `[data-block], [${SESSION_OUTPUT_ATTRIBUTE}]`
  * time, then the screen clears and the output prints top down in whole rows.
  *
  * It holds no text of its own: it moves, clips and hides the sections React rendered, so every
- * word stays in the HTML for search, screen readers and find in page. The one exception is the
- * typed shell's container (`shell/`), which holds copies of the page's own markup and the lines of
- * a closed table, for a visitor who types at the prompt. Checks read the engine through the DOM:
- * `data-busy`, `data-current-step`, `data-prompt-hint`, `data-step-start` and `data-step-end` on
- * the root.
+ * word stays in the HTML for search, screen readers and find in page. There are two exceptions.
+ * The typed shell's container (`shell/`) holds copies of the page's own markup and the lines of a
+ * closed table, for a visitor who types at the prompt. The other is a game's words (`games/`),
+ * which the script writes while a game is up and no HTML holds: the engine hosts the game frame,
+ * sets the output aside for it and gives the screen back as it stood. Checks read the engine
+ * through the DOM: `data-busy`, `data-current-step`, `data-game`, `data-prompt-hint`,
+ * `data-step-start` and `data-step-end` on the root.
  */
 export class TerminalEngine {
   private readonly abortController = new AbortController()
   private readonly clock = new CommandClock()
   private readonly elements: TerminalElements
+  private readonly frame: GameFrame
+  private readonly gameStage: GameStage
   private readonly layout: TerminalLayout
   private readonly options: TerminalEngineOptions
   private readonly scroll: ScrollDriver
@@ -91,9 +99,13 @@ export class TerminalEngine {
   private currentStepIndex: number
   private cwd = INITIAL_PATH
   private exitPull = 0
+  /** The name of the game being started, for the root's `data-game` once it takes the screen. */
+  private gameStarting = ''
   private hasMovedOn = false
   private isBusy = false
   private isDestroyed = false
+  /** The terminal's menu is open: the game is paused and takes no key. */
+  private isMenuOpen = false
   private isPlain = false
   private needsRemeasure = false
   private pendingLine: string | null = null
@@ -112,7 +124,7 @@ export class TerminalEngine {
     this.currentStepIndex = this.firstStepOf(options.startSectionId)
     this.cwd = initialCwd(this.sectionOf(this.currentStepIndex))
     this.scroll = new ScrollDriver({
-      isActive: () => !this.isPlain,
+      isActive: () => !this.isPlain && !this.frame.isUp,
       isBusy: () => this.isBusy,
       onDraw: () => this.draw(),
       onFastForward: () => this.clock.fastForward(),
@@ -126,17 +138,38 @@ export class TerminalEngine {
       readMappedSteps: () => this.layout.mappedSteps,
       scroller: options.elements.scroller,
     })
-    // No game is live yet, so the shell has none to start and `/usr/games` lists only the eggs.
+    // One list per engine, shared by the shell and the frame, so no two engines share a game.
+    const games = createTerminalGames()
+    this.gameStage = new GameStage({ elements: options.elements, onKeyBarClick: this.handleClick })
+    this.frame = new GameFrame({ games, host: this.gameHost() })
     this.shell = new Shell({
       context: {
         eggs: terminalEasterEggs,
-        games: [],
+        games,
         gitLog: options.gitLog,
-        root: buildFileSystem(this.sections, terminalEasterEggs, []),
+        root: buildFileSystem(this.sections, terminalEasterEggs, games),
       },
       elements: { scroller: options.elements.scroller, typed: options.elements.typed },
       host: this.shellHost(),
     })
+  }
+
+  /** What the game frame may ask of the engine: the screen, the room and the clock. */
+  private gameHost(): GameHost {
+    return {
+      clock: this.clock,
+      gameRoom: () => this.layout.measureGameRoom(),
+      giveScreenBack: () => this.giveScreenBack(),
+      keyBarRoom: () => this.layout.keyBarRoom(),
+      runBusy: this.runBusy,
+      showKeyBar: (rows) => this.gameStage.showKeyBar(rows),
+      takeScreen: () =>
+        this.gameStage.take(
+          this.gameStarting,
+          this.layout.sceneOf(this.currentStepIndex),
+          this.layout.readUsableHeight(),
+        ),
+    }
   }
 
   /** What the typed shell may ask of the engine, which stays the owner of the screen and the clock. */
@@ -162,16 +195,41 @@ export class TerminalEngine {
       promptLineCapacity: () =>
         this.layout.promptLineCapacity(this.cwd.length + PROMPT_SEPARATOR.length),
       requestPlainView: () => this.options.requestPlainView(),
-      runBusy: (work) => {
-        this.clock.reset()
-        this.markBusy()
-        work(this.finishCommand)
-      },
+      runBusy: this.runBusy,
       setCwd: (cwd) => {
         this.cwd = cwd
         this.announceLocation()
       },
+      startGame: this.startGame,
       usableHeight: () => this.layout.usableHeight,
+    }
+  }
+
+  private runBusy = (work: (done: () => void) => void): void => {
+    this.clock.reset()
+    this.markBusy()
+    work(this.finishCommand)
+  }
+
+  /**
+   * A typed game line has finished. A section chosen from the menu during its echo has started its
+   * own command by now, and wins: no game starts.
+   */
+  private startGame = (request: GameRequest): void => {
+    if (this.isBusy || this.isPlain) {
+      return
+    }
+    this.gameStarting = request.name
+    this.frame.start(request)
+  }
+
+  /** The game has quit: the output, its scroll position and the prompt come back as they stood. */
+  private giveScreenBack(): void {
+    this.scroll.setScroll(this.gameStage.giveBack())
+    this.draw()
+    if (this.needsRemeasure) {
+      this.needsRemeasure = false
+      this.remeasure()
     }
   }
 
@@ -200,7 +258,16 @@ export class TerminalEngine {
         onOutputWrapped: () => this.remeasure(),
         onResize: this.handleResize,
         onScroll: this.scroll.schedule,
+        onScrollerBlur: () => this.frame.pause(),
+        onScrollerFocus: () => {
+          if (!this.isMenuOpen) {
+            this.frame.resume()
+          }
+        },
         onTouchPull: (pulled) => {
+          if (this.frame.isUp) {
+            return
+          }
           this.scroll.noteSwipe(
             Math.abs(pulled),
             SCROLL_WHILE_RUNNING_TO_FAST_FORWARD_BY_TOUCH_PIXELS,
@@ -208,6 +275,9 @@ export class TerminalEngine {
           this.countUpwardAtTop(pulled, SCROLL_UP_AT_TOP_TO_EXIT_BY_TOUCH_PIXELS)
         },
         onWheelUp: (amount) => {
+          if (this.frame.isUp) {
+            return
+          }
           this.noteWheelTurned()
           this.scroll.noteSwipe(Math.abs(amount), SCROLL_WHILE_RUNNING_TO_FAST_FORWARD_PIXELS)
           this.countUpwardAtTop(amount, SCROLL_UP_AT_TOP_TO_EXIT_PIXELS)
@@ -226,11 +296,27 @@ export class TerminalEngine {
   }
 
   destroy(): void {
+    // A game that is up quits first, so none of its own time outlives the engine.
+    this.frame.quit()
     this.isDestroyed = true
     this.abortController.abort()
     this.clock.reset()
     this.scroll.stop()
     this.stopInput()
+  }
+
+  /**
+   * The terminal's menu opened or closed. Open, it has the keyboard, so a game is paused and takes
+   * no key, and the menu's own Escape only closes it. Closed, the game goes on only where the
+   * scroller has the keyboard back.
+   */
+  setMenuOpen(isOpen: boolean): void {
+    this.isMenuOpen = isOpen
+    if (isOpen) {
+      this.frame.pause()
+    } else if (document.activeElement === this.elements.scroller) {
+      this.frame.resume()
+    }
   }
 
   /** Types a section's command and goes there, as the menu, a footer link or End and Home do. */
@@ -241,6 +327,7 @@ export class TerminalEngine {
     if (this.isPlain) {
       return
     }
+    this.frame.quit()
     if (this.isBusy) {
       // Finish what is running at once, then go.
       this.pendingNavigation = { sectionId, stepIndex: options.stepIndex }
@@ -267,6 +354,7 @@ export class TerminalEngine {
     if (this.isPlain) {
       return
     }
+    this.frame.quit()
     if (this.isBusy) {
       // Finish what is running at once, then type it.
       this.pendingLine = line
@@ -291,6 +379,8 @@ export class TerminalEngine {
     if (isPlain === this.isPlain) {
       return
     }
+    // The output comes back as it was before the plain flow, or find in page, takes over.
+    this.frame.quit()
     this.isPlain = isPlain
     this.clock.reset()
     this.isBusy = false
@@ -397,17 +487,24 @@ export class TerminalEngine {
   }
 
   private handleResize = (): void => {
+    if (this.gameStage.isTaken) {
+      this.gameStage.fitToOutput(this.layout.readUsableHeight())
+      this.frame.handleResize()
+    }
     if (this.layout.hasSizeChanged()) {
       this.remeasure()
     }
   }
 
-  /** The reader stays on the same step, at the same point in it. */
+  /**
+   * The reader stays on the same step, at the same point in it. A running command or a game holds
+   * it until it ends, since measuring takes `hidden` off every scene.
+   */
   private remeasure(): void {
     if (this.isPlain) {
       return
     }
-    if (this.isBusy) {
+    if (this.isBusy || this.gameStage.isTaken) {
       this.needsRemeasure = true
       return
     }
@@ -479,6 +576,10 @@ export class TerminalEngine {
     this.isBusy = false
     delete this.elements.root.dataset.busy
     this.shell.onCommandFinished()
+    // A game's solve has ended: the game keeps the screen, so nothing is drawn or measured.
+    if (this.gameStage.isTaken) {
+      return
+    }
     if (this.needsRemeasure) {
       this.needsRemeasure = false
       this.remeasure()
@@ -625,10 +726,19 @@ export class TerminalEngine {
     if (this.isPlain) {
       return
     }
+    if (this.frame.isUp) {
+      this.passKeyToGame(event)
+      return
+    }
     // A held key repeats by itself, which is no more the reader asking to hurry than momentum is.
     if (this.isBusy && !event.repeat) {
       this.scroll.spendGesture()
       this.clock.fastForward()
+    }
+    // A key that lands the echo of a game's name starts the game, and is the game's like any other.
+    if (this.frame.isUp) {
+      this.passKeyToGame(event)
+      return
     }
     // The shell takes a key once a line has text, and a printable key that starts one.
     if (this.shell.handleKey(event)) {
@@ -649,6 +759,20 @@ export class TerminalEngine {
     this.navigate(jumpSection, {
       stepIndex: event.key === 'End' ? this.steps.length - 1 : undefined,
     })
+  }
+
+  /**
+   * While a game is up a key is the game's and nothing else's: no command, scroll or jump. The arrows
+   * and Space would scroll the track natively, so a key the frame took has its default prevented.
+   * Tab and a key with Ctrl, Meta or Alt, which the frame leaves, stay the browser's.
+   */
+  private passKeyToGame(event: KeyboardEvent): void {
+    if (this.isMenuOpen) {
+      return
+    }
+    if (this.frame.handleKey(event)) {
+      event.preventDefault()
+    }
   }
 
   /** A control reached by keyboard must be on screen, not behind the prompt or above the clip. */

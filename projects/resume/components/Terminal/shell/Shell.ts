@@ -22,7 +22,7 @@ import { playDownload } from '../engine/playDownload'
 
 import type { CommandOutcome, ShellContext, ShellQuestion, ShellState } from './types'
 import type { CommandClock } from '../engine/commandClock'
-import type { BoardSize } from '../games/types'
+import type { BoardSize, GameRequest } from '../games/types'
 
 /** What the shell asks of the engine. The engine stays the owner of the screen and the clock. */
 export type ShellHost = {
@@ -49,6 +49,11 @@ export type ShellHost = {
   /** Marks the terminal busy, resets the clock, and finishes as a tour command finishes. */
   runBusy: (work: (done: () => void) => void) => void
   setCwd: (cwd: string) => void
+  /**
+   * Starts a game the typed line asked for, once the line has finished. Starts nothing when the
+   * finish set off something else, such as a section chosen from the menu during the echo.
+   */
+  startGame: (request: GameRequest) => void
   usableHeight: () => number
 }
 
@@ -306,6 +311,15 @@ export class Shell {
           done()
         })
         return
+      case 'start-game': {
+        const { request } = effect
+        // Finished first, so the terminal is not busy and a game's own solve can take it.
+        this.host.printAppended(fromHeight, () => {
+          done()
+          this.host.startGame(request)
+        })
+        return
+      }
       default:
         next()
     }

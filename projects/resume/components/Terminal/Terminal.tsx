@@ -89,26 +89,37 @@ export function Terminal({ gitLog, startSectionId }: TerminalProps) {
 
   const showsEverySection = !isProjectsPage || hasMounted
 
-  const { handleResumeWindowClosed, isPlain, location, navigate, togglePlainView, typeAtPrompt } =
-    useTerminalEngine({
-      gitLog,
-      isReadyToStart: hasMounted,
-      onResumeWindowOpenRequest: resumeControls.open,
-      refs: {
-        footer: footerRef,
-        prompt: promptRef,
-        root: rootRef,
-        scroller: scrollerRef,
-        stage: stageRef,
-        track: trackRef,
-        typed: typedRef,
-      },
-      startSectionId,
-    })
+  const {
+    handleResumeWindowClosed,
+    isPlain,
+    location,
+    navigate,
+    setMenuOpen,
+    togglePlainView,
+    typeAtPrompt,
+  } = useTerminalEngine({
+    gitLog,
+    isReadyToStart: hasMounted,
+    onResumeWindowOpenRequest: resumeControls.open,
+    refs: {
+      footer: footerRef,
+      prompt: promptRef,
+      root: rootRef,
+      scroller: scrollerRef,
+      stage: stageRef,
+      track: trackRef,
+      typed: typedRef,
+    },
+    startSectionId,
+  })
 
   useEffect(() => {
     setHasMounted(true)
   }, [])
+
+  useEffect(() => {
+    setMenuOpen(isDrawerOpen)
+  }, [isDrawerOpen, setMenuOpen])
 
   // A plain flow on the projects page gets every section above Projects, so it opens at Projects.
   useEffect(() => {

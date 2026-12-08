@@ -86,14 +86,14 @@
 }
 
 /*
- * The frame's kinds. The element the engine hands the frame takes the prompt's type and centres
- * what it holds both ways, as one block whose rows start at one left edge; its height is the
- * engine's. A board row's height is its line, so a row of text is a board row high.
+ * The frame's kinds. The element the engine hands the frame takes the output's type, the size
+ * `measureGameRoom` works the room from, and centres what it holds both ways, as one block whose
+ * rows start at one left edge; its height is the engine's. A board row's height is its line, so a
+ * row of text is a board row high.
  */
 .terminal-game-screen {
   display: grid;
   place-content: center;
-  font-size: 0.8125rem;
   line-height: round(1.35em, 1px);
   white-space: pre;
 }
@@ -137,4 +137,52 @@
 /* The too-narrow line, which carries the too-short line as well, as the shell prints them. */
 .terminal-game-too-narrow {
   color: hsl(var(--foreground));
+}
+
+/*
+ * While a game is up the engine puts the game's name on the root. The wheel and touch listeners are
+ * passive and cannot cancel the browser's own scroll, so the scroller stops scrolling here, and no
+ * wheel, touch or key moves the output set aside (decision 1).
+ */
+.terminal-root[data-game] .terminal-scroller {
+  overflow-y: hidden;
+}
+
+@media screen {
+  /* The element the game draws in lies over the output's place; the engine sets its height. */
+  html.terminal-on .terminal-game-place {
+    position: absolute;
+    top: 0;
+    right: 0;
+    left: 0;
+  }
+
+  /*
+   * The key bar takes the prompt row's place in the prompt's type, as ordinary text outside the
+   * prompt's `aria-hidden` (decision 8). The prompt keeps its box, hidden and out of the flow and
+   * never `display: none`, because the key bar's room is measured inside it.
+   */
+  html.terminal-on .terminal-game-key-bar {
+    padding: 0.5rem 0.75rem;
+    border-top: 1px solid hsl(var(--border));
+    color: hsl(var(--muted-foreground));
+    font-size: 0.8125rem;
+    line-height: 1.25rem;
+    white-space: pre;
+  }
+
+  html.terminal-on .terminal-root[data-game] .terminal-prompt {
+    position: absolute;
+    right: 0;
+    left: 0;
+    visibility: hidden;
+  }
+}
+
+/* Paper gets the plain flow, whatever a game was showing. */
+@media print {
+  .terminal-game-place,
+  .terminal-game-key-bar {
+    display: none !important;
+  }
 }
