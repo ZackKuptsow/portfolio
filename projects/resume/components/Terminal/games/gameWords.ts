@@ -1,4 +1,5 @@
 import { keyBarText } from './keyBarRows'
+import { SEARCH_NAMES } from './maze/mazeLogic'
 import { GAME_LEVELS } from './types'
 import { WINDOW_TOO_NARROW } from '../shell/eggCommands'
 
@@ -33,21 +34,44 @@ export const PAUSED_FOR_ROOM_KEY_BAR: KeyBar = [
 /** What stands between the game's name and its level over the board, as `maze   medium`. */
 export const GAME_TITLE_GAP = '   '
 
+/** The maze's bar, as `←↑↓→ move   1 solve   2 new maze   3 quit` (decision 6). */
+export const MAZE_KEY_BAR: KeyBar = [
+  { keys: '←↑↓→', word: 'move' },
+  { keys: '1', word: 'solve' },
+  { keys: '2', word: 'new maze' },
+  { keys: '3', word: 'quit' },
+]
+
+/** The bar over the maze's list of searches, as `↑↓ choose   enter watch   esc back`. */
+export const MAZE_LIST_KEY_BAR: KeyBar = [
+  { keys: '↑↓', word: 'choose' },
+  { keys: 'enter', word: 'watch' },
+  { keys: 'esc', word: 'back' },
+]
+
+/** The row over the maze's list of searches, whose rows are `SEARCH_NAMES`. */
+export const MAZE_LIST_TITLE = 'solve with'
+
 /** Every bar in this file, so one check walks them all. Each game's ticket adds its own bars. */
 export const ALL_KEY_BARS: readonly KeyBar[] = [
   OPENING_MENU_KEY_BAR,
   PAUSED_KEY_BAR,
   PAUSED_FOR_ROOM_KEY_BAR,
+  MAZE_KEY_BAR,
+  MAZE_LIST_KEY_BAR,
 ]
 
 /**
  * Every string a game prints: each bar as `keyBarText` gives it, the level words, the too-narrow
- * line's words and the too-short line's words. The dash check of decision 9 reads it, so each
- * game's ticket adds its own words here and raises the count that check asserts.
+ * line's words, the too-short line's words, and the maze's list title and search names. The dash
+ * check of decision 9 reads it, so each game's ticket adds its own words here and raises the count
+ * that check asserts.
  */
 export const ALL_GAME_WORDS: readonly string[] = [
   ...ALL_KEY_BARS.map(keyBarText),
   ...GAME_LEVELS,
   WINDOW_TOO_NARROW,
   WINDOW_TOO_SHORT,
+  MAZE_LIST_TITLE,
+  ...SEARCH_NAMES,
 ]

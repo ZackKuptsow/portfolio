@@ -17,13 +17,15 @@ const SCREEN_STYLESHEET_IMPORT = "@import '../components/Terminal/terminal-scree
 const SCREEN_COLOUR = 'hsl(var(--background))'
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
 const BOARD_ROW_HEIGHT = 'round(1.35em, 1px)'
-// Decision 2's table: each kind this ticket writes, and the property and token it is drawn in.
+// Decision 2's table: each kind, and the property and token it is drawn in. The walker's head is the
+// maze's own, in the foreground colour as page 2 drew it.
 const KIND_STYLES = [
   { kind: 'wall', property: 'background-color', value: 'hsl(var(--arrow))' },
   { kind: 'mark', property: 'color', value: 'hsl(var(--arrow))' },
   { kind: 'way-out', property: 'background-color', value: 'hsl(var(--primary))' },
   { kind: 'player', property: 'background-color', value: 'hsl(var(--foreground))' },
   { kind: 'empty', property: 'background-color', value: SCREEN_COLOUR },
+  { kind: 'walker-head', property: 'background-color', value: 'hsl(var(--foreground))' },
 ] as const
 
 type CssRule = { declarations: ReadonlyMap<string, string>; selectors: readonly string[] }
@@ -141,8 +143,16 @@ describe('drawBoard', () => {
     expect(board.hasAttribute('aria-hidden')).toBe(false)
   })
 
-  it('lists the lit kinds as wall, way-out and player', () => {
-    expect(LIT_KINDS).toEqual(['wall', 'way-out', 'player'])
+  it('lists the lit kinds as wall, way-out, player and walker-head', () => {
+    expect(LIT_KINDS).toEqual(['wall', 'way-out', 'player', 'walker-head'])
+  })
+
+  it('draws the line between a walker-head and a wall, and between it and its way-out trail', () => {
+    const board = drawn([[{ kind: 'way-out' }, { kind: 'walker-head' }, { kind: 'wall' }]])
+
+    expect(edgesAt(board, 0, 0)).toEqual(['terminal-game-edge-right'])
+    expect(edgesAt(board, 0, 1)).toEqual(['terminal-game-edge-right', 'terminal-game-edge-left'])
+    expect(edgesAt(board, 0, 2)).toEqual(['terminal-game-edge-left'])
   })
 
   it('draws the line on the shared side of a player beside a wall, on both', () => {
