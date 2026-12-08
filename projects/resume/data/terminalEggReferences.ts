@@ -19,6 +19,12 @@ export const REFERENCES_BEYOND_THE_EGG_LIST = [
   SONG_THAT_FADE_PLAYS,
 ] as const
 
+/**
+ * Games that come from no work, so `references.txt` names none of them: the maze, which Zack
+ * picked on page 5 of the minigames design (decision 6). The references check leaves these out.
+ */
+export const GAMES_FROM_NO_WORK = ['maze'] as const
+
 type WorkReferences = {
   /** Left out where it is not a work, as with an old Unix tradition. */
   medium?: 'book' | 'show' | 'video game'

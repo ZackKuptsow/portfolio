@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { buildSections } from '@/components/Terminal/buildSections'
 import { CommandClock } from '@/components/Terminal/engine/commandClock'
+import { createTerminalGames } from '@/components/Terminal/games/terminalGames'
 import { buildFileSystem } from '@/components/Terminal/shell/fakeFileSystem'
 import { SESSION_OUTPUT_ATTRIBUTE } from '@/components/Terminal/shell/SessionOutput'
 import { Shell } from '@/components/Terminal/shell/Shell'
@@ -78,6 +79,7 @@ describe('Shell', () => {
       setCwd: vi.fn((next: string) => {
         cwd = next
       }),
+      startGame: vi.fn(),
       usableHeight: () => 640,
     }
     shell = new Shell({
@@ -240,6 +242,43 @@ describe('Shell', () => {
     submit('nope')
     submit('echo $?')
     expect(childTexts().at(-1)).toBe('127')
+  })
+
+  describe('a game', () => {
+    const ROOM_FOR_EVERY_LEVEL = { columns: 95, rows: 35 }
+
+    it('finishes the typed command, so the terminal is not busy, before it starts the game', () => {
+      const games = createTerminalGames()
+      const calls: string[] = []
+      let isBusy = false
+      let wasBusyAtStart: boolean | null = null
+      const done = vi.fn(() => {
+        calls.push('done')
+        isBusy = false
+      })
+      host.gameRoom = () => ROOM_FOR_EVERY_LEVEL
+      host.isBusy = () => isBusy
+      host.runBusy = vi.fn((work: (done: () => void) => void) => {
+        isBusy = true
+        work(done)
+      })
+      host.startGame = vi.fn(() => {
+        calls.push('startGame')
+        wasBusyAtStart = isBusy
+      })
+      shell = new Shell({
+        context: { eggs: [], games, gitLog: [], root: buildFileSystem(sections, [], games) },
+        elements: { scroller, typed },
+        host,
+      })
+
+      submit('maze hard')
+
+      expect(calls).toEqual(['done', 'startGame'])
+      expect(wasBusyAtStart).toBe(false)
+      expect(host.startGame).toHaveBeenCalledWith({ level: 'hard', name: 'maze', solve: false })
+      expect(childTexts()).toEqual(['~/portfolio $ maze hard'])
+    })
   })
 
   describe('a question', () => {

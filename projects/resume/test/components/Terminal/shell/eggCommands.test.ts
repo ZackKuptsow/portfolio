@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { buildSections } from '@/components/Terminal/buildSections'
+import { createTerminalGames } from '@/components/Terminal/games/terminalGames'
 import { buildFileSystem, findNode, listFolder } from '@/components/Terminal/shell/fakeFileSystem'
 import { runCommandLine } from '@/components/Terminal/shell/runCommandLine'
 import type { ShellContext, ShellState } from '@/components/Terminal/shell/types'
@@ -11,12 +12,13 @@ const WIDE_WINDOW_COLUMNS = 95
 const NARROW_WINDOW_COLUMNS = 18
 
 const state: ShellState = { cwd: '~/portfolio', history: [], lastExitStatus: 0 }
-const root = buildFileSystem(buildSections(), terminalEasterEggs, [])
+const games = createTerminalGames()
+const root = buildFileSystem(buildSections(), terminalEasterEggs, games)
 const context: ShellContext = {
   columns: WIDE_WINDOW_COLUMNS,
   eggs: terminalEasterEggs,
   gameRoom: { columns: WIDE_WINDOW_COLUMNS, rows: 35 },
-  games: [],
+  games,
   gitLog: [],
   isDark: () => true,
   now: () => new Date(2026, 10, 6),
@@ -324,17 +326,21 @@ describe('the guidance', () => {
   })
 
   it('hint names what ping needs to work', () => {
-    const everythingButPing = terminalEasterEggs.flatMap((egg) =>
-      egg.kind === 'command' && egg.name !== 'ping' ? [egg.name] : [],
-    )
+    const everythingButPing = [
+      ...terminalEasterEggs.flatMap((egg) =>
+        egg.kind === 'command' && egg.name !== 'ping' ? [egg.name] : [],
+      ),
+      'maze',
+    ]
 
     expect(printed('hint', { ...state, history: everythingButPing })).toEqual(['Try: ping ceres'])
   })
 
   it('hint says so once everything has been tried', () => {
-    const everything = terminalEasterEggs.flatMap((egg) =>
-      egg.kind === 'command' ? [egg.name] : [],
-    )
+    const everything = [
+      ...terminalEasterEggs.flatMap((egg) => (egg.kind === 'command' ? [egg.name] : [])),
+      'maze',
+    ]
 
     expect(printed('hint', { ...state, history: everything })).toEqual(['You found them all.'])
   })

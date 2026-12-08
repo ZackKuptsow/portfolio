@@ -17,7 +17,7 @@ import { SESSION_OUTPUT_ATTRIBUTE } from '../shell/SessionOutput'
 import type { MappedStep } from './scrollMap'
 import type { PrintRun } from './streamOutput'
 import type { TextRow } from './textRows'
-import type { BoardSize } from '../games/types'
+import type { BoardSize, KeyBarRoom } from '../games/types'
 import type { SectionId, TerminalStep } from '../types'
 
 /** The elements the terminal draws with. React renders them, and only their styles change here. */
@@ -42,6 +42,10 @@ const PRINT_COLUMN_SELECTOR = '[data-print-column]'
 const NOTHING_SHOWN_CLIP = 'inset(0 0 100% 0)'
 /** The output's class, which gives an element the output's width, side padding and type. */
 const OUTPUT_CLASS = 'terminal-output'
+/** One character of the monospace font, whose width every column count is in. */
+const CHARACTER_PROBE = '0'
+/** The two arrows a game's key bar shows that the site's font lacks. */
+const SIDE_ARROWS = '←→'
 
 /** The longest line the prompt can hold, in characters, by which path it is showing. */
 export type LongestPromptLine = {
@@ -126,14 +130,19 @@ export class TerminalLayout {
 
   /** Characters of the prompt's font that fit in the width of an element. */
   measureColumns(element: HTMLElement, width: number): number {
+    return Math.max(1, Math.floor(width / this.measureTextWidth(element, CHARACTER_PROBE)))
+  }
+
+  /** How wide a text is in an element's font, measured by a probe that takes no room. */
+  private measureTextWidth(element: HTMLElement, text: string): number {
     const probe = document.createElement('span')
     probe.style.position = 'absolute'
     probe.style.visibility = 'hidden'
-    probe.textContent = '0'
+    probe.textContent = text
     element.append(probe)
-    const characterWidth = probe.getBoundingClientRect().width
+    const width = probe.getBoundingClientRect().width
     probe.remove()
-    return Math.max(1, Math.floor(width / characterWidth))
+    return width
   }
 
   /**
@@ -150,8 +159,11 @@ export class TerminalLayout {
     return this.promptRows().rows * parseFloat(styles.lineHeight) + framing
   }
 
-  /** The rows the prompt keeps for the longest command, and the characters each holds. */
-  private promptRows(): { columns: number; rows: number } {
+  /**
+   * The rows the prompt keeps for the longest command, and the characters each holds. It measures
+   * inside the prompt, which keeps its box while a game is up.
+   */
+  private promptRows(): KeyBarRoom {
     const { prompt, root } = this.elements
     const styles = getComputedStyle(prompt)
     const innerWidth =
@@ -168,6 +180,21 @@ export class TerminalLayout {
   promptLineCapacity(prefixLength: number): number {
     const { columns, rows } = this.promptRows()
     return Math.max(0, rows * columns - prefixLength)
+  }
+
+  /**
+   * The room a game's key bar has: the prompt's rows, and its characters less what the side arrows
+   * take beyond one each. The font has no `←` or `→`, and the fallback draws each wider than a
+   * character, while a bar is laid out a character an arrow (`keyBarRows`).
+   */
+  keyBarRoom(): KeyBarRoom {
+    const { prompt } = this.elements
+    const { columns, rows } = this.promptRows()
+    const characterWidth = this.measureTextWidth(prompt, CHARACTER_PROBE)
+    const arrowsBeyondCharacters =
+      this.measureTextWidth(prompt, SIDE_ARROWS) - SIDE_ARROWS.length * characterWidth
+    const arrowColumns = Math.max(0, Math.ceil(arrowsBeyondCharacters / characterWidth))
+    return { columns: Math.max(1, columns - arrowColumns), rows }
   }
 
   /**

@@ -121,5 +121,18 @@ export function useTerminalEngine({
     engineRef.current?.typeAtPrompt(line)
   }, [])
 
-  return { handleResumeWindowClosed, isPlain, location, navigate, togglePlainView, typeAtPrompt }
+  /** The menu has the keyboard while it is open, so a game that is up waits under it. */
+  const setMenuOpen = useCallback((isOpen: boolean) => {
+    engineRef.current?.setMenuOpen(isOpen)
+  }, [])
+
+  return {
+    handleResumeWindowClosed,
+    isPlain,
+    location,
+    navigate,
+    setMenuOpen,
+    togglePlainView,
+    typeAtPrompt,
+  }
 }

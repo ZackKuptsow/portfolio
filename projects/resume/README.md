@@ -59,9 +59,11 @@ it.
 **The plain flow comes first.** React renders every section as plain output in one reading column,
 in the server's HTML. A visitor without a script, or with reduced motion, or printing, reads that,
 and so does a search engine. `engine/TerminalEngine.ts` is an upgrade on top: it moves, clips and
-hides what React rendered, and writes no text of its own, so every word stays in the HTML. The one
-exception is what a visitor types at the prompt (see "Typing" below), which prints into containers
-of its own and is gone at the next clear.
+hides what React rendered, and writes no text of its own, so every word stays in the HTML. There
+are two exceptions. What a visitor types at the prompt (see "Typing" below) prints into containers
+of its own and is gone at the next clear. A game's words (see the games, below) are written by the
+script while a game is up, and no HTML holds them; `test-built-site/gameWords.test.ts` checks that
+no page in `out/` does.
 `test-built-site/pageText.test.ts` reads the file with its scripts stripped and checks every job,
 degree, skill and project is there.
 
@@ -173,8 +175,12 @@ whatever the rows, and `<name>: window too short` (`WINDOW_TOO_SHORT` in `games/
 one is narrow enough and none fits for its rows. Each counts as a command that worked, as a
 drawing's line does. A game is listed in `/usr/games`, `which` finds it there and `hint` can name
 it, but `help`, `man` and Tab completion never do, and `checkEasterEggs` refuses one named like a
-command of the table or an egg. None is live yet: the engine passes `games: []`, and nothing acts on
-`start-game`.
+command of the table or an egg. `createTerminalGames()` (`games/terminalGames.ts`) is the one list
+of games, made per engine: the engine calls it once and gives the same array to the shell and to its
+frame, so no two engines share a game's state, as `yarn dev`'s hot reload makes a new engine each
+time. The shell plays `start-game` by finishing the typed command first, so the terminal is not
+busy, and then asking the engine's `startGame`, which starts nothing where that finish has set off
+a section chosen from the menu during the echo.
 
 Every game draws with the same four pieces in `games/`. A key bar is a `KeyBar`, its pairs of keys
 and word in order, and `keyBarRows` lays it out into the rows the prompt keeps free: it wraps
@@ -207,11 +213,33 @@ place and the bar reading `paused   3 quit`), and goes on when it has both, its 
 where it stopped. A solve cannot be held, so a fresh key or a hold lands it, jumping it to its end,
 and the key is spent on that with its repeats. `3` and Escape quit, which prints nothing.
 
-`maze` is the first game on the frame, `createMazeGame()` in `games/maze/mazeGame.ts`, not yet in
-any list the engine reads. It carves one maze with `mazeLogic.ts` for the level and draws it with
-`mazeSquares.ts`: the walls lit, your steps a trail of `··`, you `@ `. `1` draws the list of searches
-(`searchList.ts`) in the board's place, and Enter plays the one chosen on the terminal's clock from
-where you stand, or from the start once you have walked out, one tick a `clock.after`. Each search
+**The engine hosts the frame.** Its side of a game is checked only in the browser
+(`test-browser/maze.spec.ts`), since the engine cannot start in jsdom. `engine/gameStage.ts` takes
+the screen: it records the scroll, hides the section on screen with `hidden="until-found"`, as a
+section off screen is and never `display: none`, so find in page still reaches every card and ends
+the game; it appends the element the frame draws in to the stage, as tall as the output above the
+prompt (`readUsableHeight`) and kept so on each resize; and it puts the key bar in the dock before
+the prompt, as ordinary text, one line a row, outside the prompt's `aria-hidden`. While a game is
+up the root carries `data-game`, which stops the scroller scrolling (the wheel and touch listeners
+are passive) and hides the prompt while keeping its box, because the key bar's room is measured in
+it (`TerminalLayout.keyBarRoom()`, which also takes off what `←` and `→` are drawn wider than a
+character by the fallback font). Every key but Tab and one with Ctrl, Meta or Alt goes to the frame
+and nothing else: no command, scroll, jump or Konami watcher. The wheel, touch and `ScrollDriver`
+do nothing. Focus leaving the scroller pauses the game, and coming back by any route, a click, a
+click on the key bar or Shift+Tab, lets it go on, unless the terminal's menu is open
+(`setMenuOpen`), where the game takes no key at all. A section or `help` from the menu, plain view,
+find in page and `destroy()` each quit the game first. A resize, a wrapped `echo` line and the fonts
+arriving hold their re-measure while a game is up, and `giveScreenBack` sets the scroll back as it
+stood, draws and runs it, so the reader keeps their place in the step.
+
+`maze` is the first game on the frame, `createMazeGame()` in `games/maze/mazeGame.ts`, and the first
+in `createTerminalGames()`, so typing `maze` at the prompt plays it. Every opening, and every `2`,
+carves a new maze with `mazeLogic.ts` for the level, never the same as the one carved last: the game
+keeps the last maze across quitting and carves again on a repeat, up to `MOST_CARVES_PER_NEW_MAZE`
+times. `mazeSquares.ts` draws it: the walls lit, your steps lit as the way out is, you `@ `. `1`
+draws the list of searches (`searchList.ts`) in the board's place, and Enter plays the one chosen on
+the terminal's clock from where you stand, or from the start once you have walked out, one tick a
+`clock.after`, with your steps and the last search's marks cleared first. Each search
 is spread over one total time at every level, `SEARCH_MILLISECONDS` in `games/maze/searchTiming.ts`,
 which is Zack's to set by feel. Its checks pass a seeded random and a stand-in `GameScreen`.
 
@@ -425,7 +453,8 @@ the build first. CI runs both on every pull request and before every deploy.
 `yarn test:built-site` (in `test-built-site/`) reads the files: the tags a search engine and a
 link preview read in the built page, `robots.txt`, `sitemap.xml`, the PDF, the 404 page, whether
 every script, stylesheet and font the page asks for was written, and whether every word of the
-resume is in the home page's HTML and every project in the projects page's.
+resume is in the home page's HTML and every project in the projects page's, and no game's word in
+any page.
 
 `yarn test:browser` (in `test-browser/`) opens the site in Chrome with Playwright, for what
 jsdom cannot see:
@@ -442,6 +471,12 @@ jsdom cannot see:
   scroll or the screen changing takes it away and leaves the layout as if nothing was typed, the
   tour's commands stay true from wherever a typed `cd` left the prompt, and the menu, the resume
   window and plain view keep their keys (`typedCommands.spec.ts`).
+- `maze` takes the whole screen and gives it back as it stood, scroll and output included; while it
+  is up no key, wheel or menu choice scrolls, types or jumps; Tab, Shift+Tab, a click, the menu and a
+  window too short pause it and give it back; the key bar is read by a screen reader in every state
+  and the board is not; the board is whole on a phone and at twice the text size, its rows whole
+  pixels, and a line in the screen's colour only where a lit square meets one of another kind
+  (`maze.spec.ts`).
 - Skills prints its columns one at a time, in whole lines, and a click or plain view part way through
   leaves none half printed (`skillsColumns.spec.ts`).
 - One swipe does one thing: played as a trackpad sends it, momentum and all, the hardest flick types

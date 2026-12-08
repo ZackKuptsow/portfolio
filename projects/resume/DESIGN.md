@@ -137,7 +137,9 @@ almost an easter egg in and of itself."
   With text in it, Space is a character, Tab completes, Up and Down recall, Enter runs, Escape
   clears. Scrolling past the end of a section drops a half-typed line and types the tour's command:
   scrolling stays the main road. A key pressed while the tour's command runs hurries it and is kept,
-  as a terminal keeps typing it has not got to yet.
+  as a terminal keeps typing it has not got to yet. While a game is up these rules give way: every
+  key but Tab and a key with Ctrl, Meta or Alt is the game's, and nothing types, scrolls or jumps
+  (see "Games" below).
 - It is for show. "We are prebuilding everything." Every command is an entry in a closed table over
   the same fake filesystem the tour uses, and every output exists before the visitor arrives:
   a copy of a card on the page, or fixed lines. Nothing typed is evaluated, sent anywhere, stored,
@@ -175,6 +177,39 @@ almost an easter egg in and of itself."
 - A drawing's line height is 1.35, the least at which its rows stay apart. At 1.2 they overlap, the
   engine reads them as one row, and a short window shows none of it.
 - Phones and other touch-only devices are out: issue #27.
+
+### Games
+
+Decided with Zack from 2026-11-27 to 2026-12-01; the design is
+`docs/superpowers/specs/2026-11-29-minigames-design.md`. `maze` is the first game a visitor can
+type, and `stack` and `portal` follow it into the same frame.
+
+- A game starts by its name at the prompt, or its path in `/usr/games`, and takes the whole screen,
+  as vim, less and top do (his pick, page 1). The title bar, the prompt row and the footer stay; the
+  output between them is set aside, hidden until found, never removed, and the board sits in the
+  middle of it. It is the same terminal, not a window, so it keeps "Don't put a window inside the
+  terminal".
+- While a game is up it has every key but Tab, which moves focus off it, and a key with Ctrl, Meta
+  or Alt, which stays the browser's. A key it has no use for does nothing: it does not scroll, type,
+  jump or hurry anything. A wheel, a touch and the scroll keys do nothing until it quits (his pick,
+  page 1).
+- The key bar takes the prompt row's place, in the prompt's type, as nano and htop show theirs:
+  `1 solve   2 new maze   3 quit` with the arrows, and Escape quits without being shown (pages 3 and
+  4). It is ordinary text a screen reader reads, and nothing is announced. The board, the opening
+  menu and the title over the board are hidden from screen readers.
+- Focus leaving the game (Tab, the terminal's menu) pauses it, and the bar reads `paused`; focus
+  coming back by any route, a click or Shift+Tab, lets it go on. A window too small for the game that
+  is up shows its too-narrow or too-short line in the board's place and pauses it, the bar reading
+  `paused   3 quit`, or `paused` while focus is away too (his picks, 2026-11-30).
+- The terminal's menu pauses a game; its theme switch leaves it paused under the other theme.
+  Choosing a section, `help`, plain view, or find in page reaching the output set aside quits the
+  game first, so the output is back as it was, and then does what it does today.
+- `3` or Escape quits, and the screen comes back as it stood when the game took it: the typed line
+  echoed, the scroll where the echo left it, the prompt back, nothing printed.
+- A lit square has a line in the screen's colour on each side it shares with a lit square of
+  another kind, and the walls stay one solid shape; a mark on a lit square, as your `@`, is in the
+  screen's colour (his picks, page 7). A board's row is the text size times 1.35, to a whole pixel.
+- No game's pull request merges until he has played it.
 
 ### The resume
 
@@ -277,6 +312,24 @@ The typed shell's lines, approved by Zack on 2026-11-06 (`components/Terminal/sh
 - Approved the same way, in `TOOL_COPY` in the constants: the `help` and `man` lines, `uname -a`, and the real-tool lines for `ls` on a missing path, `man` with no entry,
   `git` alone or with another subcommand, `man` alone, `theme` with another word, `wget` of another address, `sh` or `bash`
   of a missing script, and `./x` that does not exist.
+
+The games' words, approved by Zack on page 5 of the minigames design on 2026-11-29, with the bars
+of a game waiting for room and the too-short line his picks of 2026-11-30, and `which maze` let
+stand that evening (`components/Terminal/games/gameWords.ts`):
+
+- The commands `maze`, `stack`, `portal`, and the words after one: `easy`, `medium`, `hard`, `solve`.
+- The opening menu: the game's name, `easy`, `medium`, `hard`, under the bar
+  `↑↓ choose   enter start   esc quit`. Over the board, the name and the level, as `maze   medium`.
+- The bar `paused` while the keyboard has left the game, even in a window too small, and
+  `paused   3 quit` while the window is too small for a game that is up and the keyboard is in it.
+- `maze: window too narrow` where no level is narrow enough, and `<name>: window too short`, as
+  `stack: window too short`, where a level is narrow enough and none fits for its rows.
+- `maze`: the bar `←↑↓→ move   1 solve   2 new maze   3 quit`; after `1`, `solve with` over `flood`,
+  `walker`, `dead ends`, under the bar `↑↓ choose   enter watch   esc back`.
+- `ls /usr/games` lists `maze` with the eggs, `hint` can print `Try: maze`, and `which maze` prints
+  `/usr/games/maze`.
+- Nothing prints after quitting, walking out or a solve ending, and `references.txt` has no line for
+  `maze`, which comes from no work.
 
 ## Colours
 
@@ -539,7 +592,9 @@ does not ask for one.
 - Do keep the name in the `<h1>`, with the role and city, and both name forms visible somewhere in the
   page. It is how the site is found by name. The hero's line is hidden visually, never removed.
 - Do keep every prompt symbol, arrow and `[EOF]` inside an `aria-hidden` element, because
-  `test/app/page.test.tsx` checks them. Typed commands are decoration for the same reason.
+  `test/app/page.test.tsx` checks them. Typed commands are decoration for the same reason. A game's
+  key bar is the exception: its arrows name keys, so the bar stays readable, outside every hidden
+  element (minigames design, decision 8).
 - Don't use an em dash or en dash in anything a visitor reads, because `test/data/copy.test.ts` enforces
   it.
 - Do keep sections a visitor never scrolled to in the printout: print gets the plain flow.
@@ -576,7 +631,8 @@ does not ask for one.
   download and its printing, and only a timing gave it away.
 - Do keep the text in the HTML for search, screen readers and find in page. A scene hidden with
   `display: none` is invisible to all three. A hidden section carries `hidden="until-found"`, and find
-  in page reaching one changes the page to the plain flow.
+  in page reaching one changes the page to the plain flow. There are two exceptions, written by the
+  script and in no HTML: what a visitor types at the prompt, and a game's words.
 - Do make the commands true of the fake filesystem, by any route. `buildCommand.ts` tracks the folder.
 - Do test touch and pull-to-refresh on a real phone before this ships. No prototype has been on one.
 - Do fit the email placeholder at phone width: the prototype clipped it to `you@company.c`.

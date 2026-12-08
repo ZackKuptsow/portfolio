@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { LIT_KINDS } from '@/components/Terminal/games/drawBoard'
 import { MAZE_LIST_KEY_BAR } from '@/components/Terminal/games/gameWords'
-import { createMazeGame } from '@/components/Terminal/games/maze/mazeGame'
+import { MOST_CARVES_PER_NEW_MAZE, createMazeGame } from '@/components/Terminal/games/maze/mazeGame'
 import { SEARCH_NAMES, wayOut } from '@/components/Terminal/games/maze/mazeLogic'
 import type { SearchName, Square } from '@/components/Terminal/games/maze/mazeLogic'
 import {
@@ -18,6 +18,7 @@ import {
   arrowsAlong,
   boardKinds,
   boardPicture,
+  edgesAt,
   makeFakeScreen,
   mazeOnBoard,
   playerSquare,
@@ -27,7 +28,7 @@ import {
   textAt,
   wallsText,
 } from './fakeMazeScreen'
-import { seededRandom } from './seededRandom'
+import { replayingRandom, seededRandom } from './seededRandom'
 
 import type { FakeMazeScreen } from './fakeMazeScreen'
 
@@ -46,7 +47,8 @@ const BOARD_SIZES = {
   medium: { columns: 66, rows: 17 },
 }
 const START = { column: 1, row: 1 }
-const TRAIL_TEXT = '··'
+// A lit square with no mark on it, as the way out is drawn.
+const BLANK_TEXT = '  '
 // From the top left cell, up and left are the outer wall.
 const INTO_THE_WALL = 'ArrowUp'
 // From the exit, the gap in the right wall, the way back in.
@@ -57,6 +59,8 @@ const LIST_WORDS = ['solve with', 'flood', 'walker', 'dead ends']
 const FILLED_TEXT = '××'
 // More ticks than any easy search takes, so a check that steps a search can never loop forever.
 const MOST_TICKS_STEPPED = 1000
+// Squares walked from the start along the way out, so they are behind you and off your way out.
+const SQUARES_WALKED_ALONG_THE_WAY_OUT = 4
 
 afterEach(() => {
   vi.useRealTimers()
@@ -192,14 +196,25 @@ describe('walking', () => {
     expect(boardPicture(screen.board)).toBe(before)
   })
 
-  it('leaves a quiet trail of ·· on each square stepped off', () => {
+  it('lights each square stepped off as the way out is lit, with no text', () => {
     const { game, screen } = startedGame()
     const arrow = openArrowFromStart(screen.board)
     game.handleKey(keydown(arrow))
 
-    expect(textAt(screen.board, START)).toBe(TRAIL_TEXT)
-    expect(boardKinds(screen.board)[START.row][START.column]).toBe('mark')
-    expect(squaresShowing(screen.board, TRAIL_TEXT)).toEqual([START])
+    expect(squaresOfKind(screen.board, 'way-out')).toEqual([START])
+    expect(textAt(screen.board, START)).toBe(BLANK_TEXT)
+    expect(squaresOfKind(screen.board, 'mark')).toEqual([])
+  })
+
+  it('draws the line between the player and the walked square beside it', () => {
+    const { game, screen } = startedGame()
+    const arrow = openArrowFromStart(screen.board)
+    const [startSide, playerSide] = arrow === 'ArrowRight' ? ['right', 'left'] : ['bottom', 'top']
+
+    game.handleKey(keydown(arrow))
+
+    expect(edgesAt(screen.board, START)).toContain(startSide)
+    expect(edgesAt(screen.board, playerSquare(screen.board))).toContain(playerSide)
   })
 
   it('keeps moving on the repeated keydowns of a held arrow', () => {
@@ -212,7 +227,7 @@ describe('walking', () => {
     game.handleKey(keydown(arrow, { repeat: true }))
 
     expect(playerSquare(screen.board)).toEqual(nextCell)
-    expect(squaresShowing(screen.board, TRAIL_TEXT).map(squareName).sort()).toEqual(
+    expect(squaresOfKind(screen.board, 'way-out').map(squareName).sort()).toEqual(
       [START, gap].map(squareName).sort(),
     )
   })
@@ -389,6 +404,20 @@ describe('the list of searches', () => {
     expectWayOutLitFrom(screen, START)
   })
 
+  it('clears the walked path when a search starts, so what it lights is its way out alone', () => {
+    const { game, screen } = startedGame()
+    const route = wayOut(mazeOnBoard(screen.board), START)
+    press(game, arrowsAlong(route.slice(0, SQUARES_WALKED_ALONG_THE_WAY_OUT + 1)))
+    const from = playerSquare(screen.board)
+
+    playSearch(game, 'flood')
+
+    expect(squaresOfKind(screen.board, 'mark')).toEqual([])
+    expect(squaresOfKind(screen.board, 'way-out')).toEqual([])
+    screen.clock.fastForward()
+    expectWayOutLitFrom(screen, from)
+  })
+
   it('runs a search from the start after walking out', () => {
     const { game, screen } = startedGame()
     walkOut(game, screen)
@@ -426,7 +455,7 @@ describe('a new maze', () => {
       expect(wallsText(screen.board)).not.toBe(walls)
       expectOnlyTheBoard(screen, level)
       expect(playerSquare(screen.board)).toEqual(START)
-      expect(squaresShowing(screen.board, TRAIL_TEXT)).toEqual([])
+      expect(squaresOfKind(screen.board, 'mark')).toEqual([])
       expect(squaresOfKind(screen.board, 'way-out')).toEqual([])
     },
   )
@@ -442,6 +471,52 @@ describe('a new maze', () => {
 
     expect(from).not.toEqual(START)
     expectWayOutLitFrom(screen, from)
+  })
+})
+
+describe('never the same maze twice in a row', () => {
+  it('carves again on start, after a stop, when the random repeats the last carve', () => {
+    const { random, replay } = replayingRandom(SEED)
+    const game = createMazeGame(random)
+    const firstScreen = makeFakeScreen()
+    const secondScreen = makeFakeScreen()
+    game.start('easy', firstScreen)
+    replay()
+
+    game.stop()
+    game.start('easy', secondScreen)
+
+    expect(wallsText(secondScreen.board)).not.toBe(wallsText(firstScreen.board))
+  })
+
+  it('carves again on 2 when the random repeats the last carve', () => {
+    const { random, replay } = replayingRandom(SEED)
+    const game = createMazeGame(random)
+    const screen = makeFakeScreen()
+    game.start('easy', screen)
+    const first = wallsText(screen.board)
+    replay()
+
+    press(game, ['2'])
+
+    expect(wallsText(screen.board)).not.toBe(first)
+  })
+
+  it('carves a new maze at most MOST_CARVES_PER_NEW_MAZE times when every carve repeats', () => {
+    let draws = 0
+    const game = createMazeGame(() => {
+      draws += 1
+      return 0
+    })
+    game.start('easy', makeFakeScreen())
+    const oneCarve = draws
+    const screen = makeFakeScreen()
+
+    game.stop()
+    game.start('easy', screen)
+
+    expect(draws - oneCarve).toBe(MOST_CARVES_PER_NEW_MAZE * oneCarve)
+    expectOnlyTheBoard(screen)
   })
 })
 
