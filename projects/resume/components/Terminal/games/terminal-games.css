@@ -31,7 +31,8 @@
  */
 .terminal-game-wall,
 .terminal-game-way-out,
-.terminal-game-player {
+.terminal-game-player,
+.terminal-game-walker-head {
   color: hsl(var(--background));
   box-shadow:
     inset 0 var(--terminal-game-edge-top, 0px) 0 0 hsl(var(--background)),
@@ -77,6 +78,11 @@
 
 .terminal-game-empty {
   background-color: hsl(var(--background));
+}
+
+/* The maze's walker's head, the one square a walker search walks on, lit as page 2 drew it. */
+.terminal-game-walker-head {
+  background-color: hsl(var(--foreground));
 }
 
 /*

@@ -17,9 +17,10 @@ const SIDES = [
 
 /**
  * The kinds drawn as lit cells. Each game's ticket that adds a lit kind adds it here. `stack`'s
- * shades are not lit kinds: every square of a brick draws its own four sides (decision 2).
+ * shades are not lit kinds: every square of a brick draws its own four sides (decision 2). The
+ * maze's walker's head is a kind of its own, apart from its trail, which is the way out (call 24).
  */
-export const LIT_KINDS: readonly string[] = ['wall', 'way-out', 'player']
+export const LIT_KINDS: readonly string[] = ['wall', 'way-out', 'player', 'walker-head']
 
 /** Two spaces for no text, a one-character text padded with one space, any other as it is given. */
 function squareText(text: string | undefined): string {

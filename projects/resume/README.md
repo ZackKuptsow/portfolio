@@ -207,6 +207,14 @@ place and the bar reading `paused   3 quit`), and goes on when it has both, its 
 where it stopped. A solve cannot be held, so a fresh key or a hold lands it, jumping it to its end,
 and the key is spent on that with its repeats. `3` and Escape quit, which prints nothing.
 
+`maze` is the first game on the frame, `createMazeGame()` in `games/maze/mazeGame.ts`, not yet in
+any list the engine reads. It carves one maze with `mazeLogic.ts` for the level and draws it with
+`mazeSquares.ts`: the walls lit, your steps a trail of `··`, you `@ `. `1` draws the list of searches
+(`searchList.ts`) in the board's place, and Enter plays the one chosen on the terminal's clock from
+where you stand, or from the start once you have walked out, one tick a `clock.after`. Each search
+is spread over one total time at every level, `SEARCH_MILLISECONDS` in `games/maze/searchTiming.ts`,
+which is Zack's to set by feel. Its checks pass a seeded random and a stand-in `GameScreen`.
+
 ## The projects page
 
 `/projects.html` (`app/projects/page.tsx`) is the same terminal, opened at Projects, from
