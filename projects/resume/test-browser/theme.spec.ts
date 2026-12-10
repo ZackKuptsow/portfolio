@@ -4,7 +4,13 @@ import { waitForTerminal } from './terminal'
 
 const THEME_COLOR_META = 'meta[name="theme-color"]'
 // Every page without a terminal has the corner switch instead. The bucket serves these by file.
-const PAGES_WITHOUT_A_TERMINAL = ['/sms.html', '/privacy.html', '/terms.html', '/404.html']
+const PAGES_WITHOUT_A_TERMINAL = [
+  '/sms.html',
+  '/privacy.html',
+  '/terms.html',
+  '/calendar-privacy.html',
+  '/404.html',
+]
 
 test.describe('the theme', () => {
   test.use({ colorScheme: 'light', viewport: LAPTOP_VIEWPORT })

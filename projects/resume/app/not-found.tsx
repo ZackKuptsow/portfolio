@@ -13,7 +13,8 @@ export const metadata: Metadata = {
 /**
  * The page CloudFront answers a missing path with. The words are Next's own default, which is
  * what this page has always said. It exists as a file only to carry the theme switch, which on
- * the other pages without a terminal comes from `SmsProgramPage`.
+ * the other pages without a terminal comes from `SmsProgramPage` or, on the calendar
+ * assistant's policy, from its own frame.
  */
 export default function NotFound() {
   return (

@@ -19,6 +19,7 @@ components/       # UI components (Terminal, GetResume, ThemeToggle, GlowCursor,
 data/identity.ts  # Who the site is about: name forms, role, location, email, profile links, site URL
 data/profile.ts   # Resume content: work experience, education, skills, about copy
 data/projects.ts  # The projects: side projects and open source, each with its links and any demo
+data/calendarAssistant.ts      # The calendar assistant's privacy policy: its name, address and date
 data/householdAssistantSms.ts  # The household assistant's SMS pages: brand, keyword, the three Twilio replies
 data/terminalEasterEggs.ts     # What the typed shell hides: files, commands, drawings and links, as data
 demo/             # The GIF at the top of the repository's README, and the storyboard that films it
@@ -310,6 +311,24 @@ The household assistant's Google OAuth consent screen links `/privacy.html` and 
 too. Google's API Services User Data Policy asks the privacy policy to say how the assistant
 uses and keeps Google data and to carry the Limited Use statement: that is its "Google data"
 section, which the same test file checks.
+
+## The calendar assistant's privacy policy
+
+`/calendar-privacy.html` (`app/calendar-privacy/page.tsx`) is the privacy policy of a different
+app: the calendar assistant, software Zack runs on his own computer that keeps the study
+schedule in his Google Calendar up to date. Its Google OAuth consent screen links the address,
+with `.html`, and Google asks for that link before an app leaves testing, whose sign-in lapses
+every seven days. So renaming the page breaks the consent screen, and the deploy's live check
+requests it.
+
+`data/calendarAssistant.ts` holds the app's name, which the consent screen's app name matches,
+the address and the date the policy last changed. The page copies the household assistant
+pages' frame and uses their `ProgramSection`, but none of their links or names, and
+`test/app/calendarPrivacyPage.test.tsx` checks that, along with the "Google data" section and
+its Limited Use statement. Like the other policy pages it is noindex and outside the sitemap.
+
+Change the page's text only when what the app does changes: a new Google permission, a new
+place the data goes. Then give it a new date.
 
 ## Search engines
 

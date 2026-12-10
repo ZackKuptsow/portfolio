@@ -3,7 +3,7 @@ interface ProgramSectionProps {
   title: string
 }
 
-/** One titled part of a household assistant page. */
+/** One titled part of a household assistant page, or of the calendar assistant's policy. */
 export default function ProgramSection({ children, title }: ProgramSectionProps) {
   return (
     <section className="space-y-4">
