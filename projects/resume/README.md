@@ -244,6 +244,21 @@ the terminal's clock from where you stand, or from the start once you have walke
 is spread over one total time at every level, `SEARCH_MILLISECONDS` in `games/maze/searchTiming.ts`,
 which is Zack's to set by feel. Its checks pass a seeded random and a stand-in `GameScreen`.
 
+`stack` is the second game on the frame, `createStackGame()` in `games/stack/stackGame.ts`, not yet
+in `createTerminalGames()`, so no visitor can start it. Its rules are `stackPlay.ts` and its solver
+`stackSolver.ts`. A piece falls a row every `FALL_MILLISECONDS` of the level on the game's own
+`later`, and Left, Right, Up and Down move, turn and drop it. `stackBoard.ts` draws the well: every
+square of a piece a brick in its shade by number, `shade-0` to `shade-3`, with a line round it in
+the screen's colour, and the well's left, right and bottom edges a line in the arrows' colour, laid
+as classes over the squares along them, since a square has one kind. On the full board, 34 columns,
+`next` sits beside the well over the next piece, in the shade it will fall with; on the narrow one,
+24, the well is alone. `1` takes the falling piece away and plays the solve on the terminal's clock,
+one `clock.after` for each frame `stackSolveFrames.ts` makes: each landing marked `··`, then the
+piece dropping in from the top a row a tick, with nothing beside the well until `2` starts a new
+game. The fall times, the solve's tick and how long a landing shows are in
+`games/stack/stackTiming.ts`, Zack's to set by feel. Its checks pass a seeded random and a stand-in
+`GameScreen` whose `later` the check fires by hand.
+
 ## The projects page
 
 `/projects.html` (`app/projects/page.tsx`) is the same terminal, opened at Projects, from

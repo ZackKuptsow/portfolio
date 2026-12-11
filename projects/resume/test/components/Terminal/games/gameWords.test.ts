@@ -10,6 +10,8 @@ import {
   OPENING_MENU_KEY_BAR,
   PAUSED_FOR_ROOM_KEY_BAR,
   PAUSED_KEY_BAR,
+  STACK_KEY_BAR,
+  STACK_NEXT,
   WINDOW_TOO_SHORT,
 } from '@/components/Terminal/games/gameWords'
 import { keyBarKeysText, keyBarRows, keyBarText } from '@/components/Terminal/games/keyBarRows'
@@ -21,8 +23,8 @@ import { WINDOW_TOO_NARROW } from '@/components/Terminal/shell/eggCommands'
 // The narrowest window a game is offered in, in characters (the minigames design, Constraints).
 const NARROWEST_ROOM_COLUMNS = 38
 // The frame's three bars, its three level words, the too-narrow line's and the too-short line's;
-// the maze's two bars, its list's title and its three search names.
-const GAME_WORD_COUNT = 14
+// the maze's two bars, its list's title and its three search names; the stack's bar and `next`.
+const GAME_WORD_COUNT = 16
 const EM_OR_EN_DASH = /[\u2013\u2014]/
 
 // Page 6's bar for the maze is `MAZE_KEY_BAR`; portal's, which its own ticket adds to `gameWords.ts`.
@@ -151,14 +153,28 @@ describe("the maze's words", () => {
   })
 })
 
+describe("the stack's words", () => {
+  it('reads its bar word for word, with the keys of decision 6', () => {
+    expect(keyBarText(STACK_KEY_BAR)).toBe(
+      '←→ move   ↑ turn   ↓ drop   1 solve   2 new game   3 quit',
+    )
+    expect(STACK_KEY_BAR.map(({ keys }) => keys)).toEqual(['←→', '↑', '↓', '1', '2', '3'])
+  })
+
+  it("holds 'next', the word over the next piece", () => {
+    expect(STACK_NEXT).toBe('next')
+  })
+})
+
 describe('ALL_KEY_BARS', () => {
-  it("holds the frame's three bars and the maze's two", () => {
+  it("holds the frame's three bars, the maze's two and the stack's", () => {
     expect(ALL_KEY_BARS).toEqual([
       OPENING_MENU_KEY_BAR,
       PAUSED_KEY_BAR,
       PAUSED_FOR_ROOM_KEY_BAR,
       MAZE_KEY_BAR,
       MAZE_LIST_KEY_BAR,
+      STACK_KEY_BAR,
     ])
   })
 
@@ -178,6 +194,7 @@ describe('ALL_GAME_WORDS', () => {
     expect(ALL_GAME_WORDS).toContain(WINDOW_TOO_SHORT)
     expect(ALL_GAME_WORDS).toContain(MAZE_LIST_TITLE)
     SEARCH_NAMES.forEach((name) => expect(ALL_GAME_WORDS).toContain(name))
+    expect(ALL_GAME_WORDS).toContain(STACK_NEXT)
     ALL_GAME_WORDS.forEach((words) => expect(words).not.toMatch(EM_OR_EN_DASH))
   })
 })

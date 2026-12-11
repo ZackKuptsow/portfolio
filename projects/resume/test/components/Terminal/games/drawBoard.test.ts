@@ -6,19 +6,19 @@ import { describe, expect, it } from 'vitest'
 import { LIT_KINDS, drawBoard } from '@/components/Terminal/games/drawBoard'
 import type { BoardSquare } from '@/components/Terminal/games/types'
 
+import { declarationsFor } from './gamesStylesheet'
+
 const EDGE_CLASS_PREFIX = 'terminal-game-edge-'
-const STYLESHEET_PATH = path.resolve(
-  __dirname,
-  '../../../../components/Terminal/games/terminal-games.css',
-)
 const GLOBAL_STYLESHEET_PATH = path.resolve(__dirname, '../../../../app/globals.css')
 const GAMES_STYLESHEET_IMPORT = "@import '../components/Terminal/games/terminal-games.css';"
 const SCREEN_STYLESHEET_IMPORT = "@import '../components/Terminal/terminal-screen.css';"
 const SCREEN_COLOUR = 'hsl(var(--background))'
+const ARROW_COLOUR = 'hsl(var(--arrow))'
 const SIDES = ['top', 'right', 'bottom', 'left'] as const
 const BOARD_ROW_HEIGHT = 'round(1.35em, 1px)'
 // Decision 2's table: each kind, and the property and token it is drawn in. The walker's head is the
-// maze's own, in the foreground colour as page 2 drew it.
+// maze's own, in the foreground colour as page 2 drew it. The stack's four shades are its bricks'
+// tokens by number (decision 4), and `next` is muted, as page 6 drew it.
 const KIND_STYLES = [
   { kind: 'wall', property: 'background-color', value: 'hsl(var(--arrow))' },
   { kind: 'mark', property: 'color', value: 'hsl(var(--arrow))' },
@@ -26,45 +26,21 @@ const KIND_STYLES = [
   { kind: 'player', property: 'background-color', value: 'hsl(var(--foreground))' },
   { kind: 'empty', property: 'background-color', value: SCREEN_COLOUR },
   { kind: 'walker-head', property: 'background-color', value: 'hsl(var(--foreground))' },
+  { kind: 'shade-0', property: 'background-color', value: 'hsl(var(--arrow))' },
+  { kind: 'shade-1', property: 'background-color', value: 'hsl(var(--primary))' },
+  { kind: 'shade-2', property: 'background-color', value: 'hsl(var(--foreground))' },
+  { kind: 'shade-3', property: 'background-color', value: 'hsl(var(--muted-foreground))' },
+  { kind: 'next', property: 'color', value: 'hsl(var(--muted-foreground))' },
 ] as const
-
-type CssRule = { declarations: ReadonlyMap<string, string>; selectors: readonly string[] }
-
-function cssRules(css: string): readonly CssRule[] {
-  const withoutComments = css.replace(/\/\*[\s\S]*?\*\//g, '')
-  return Array.from(
-    withoutComments.matchAll(/([^{}]+)\{([^{}]*)\}/g),
-    ([, selectorText, body]) => ({
-      declarations: new Map(
-        body
-          .split(';')
-          .map((declaration) => declaration.trim())
-          .filter((declaration) => declaration !== '')
-          .map((declaration) => {
-            const colon = declaration.indexOf(':')
-            return [
-              declaration.slice(0, colon).trim(),
-              declaration
-                .slice(colon + 1)
-                .trim()
-                .replace(/\s+/g, ' '),
-            ] as const
-          }),
-      ),
-      selectors: selectorText.split(',').map((selector) => selector.trim()),
-    }),
-  )
-}
-
-/** Every declaration of every rule whose selector list names `selector` exactly, later ones last. */
-function declarationsFor(selector: string): ReadonlyMap<string, string> {
-  const rules = cssRules(readFileSync(STYLESHEET_PATH, 'utf8'))
-  return new Map(
-    rules
-      .filter((rule) => rule.selectors.includes(selector))
-      .flatMap((rule) => Array.from(rule.declarations)),
-  )
-}
+const SHADE_KINDS = ['shade-0', 'shade-1', 'shade-2', 'shade-3'] as const
+const WELL_EDGE_SIDES = ['left', 'right', 'bottom'] as const
+// A brick's line on each side, in the order a box-shadow lists top, right, bottom and left.
+const BRICK_SIDE_INSETS = [
+  'inset 0 1px 0 0',
+  'inset -1px 0 0 0',
+  'inset 0 -1px 0 0',
+  'inset 1px 0 0 0',
+]
 
 function countOf(text: string, part: string): number {
   return text.split(part).length - 1
@@ -250,6 +226,35 @@ describe('terminal-games.css', () => {
     expect(declarationsFor(`.terminal-game-edge-${side}`).get(`--terminal-game-edge-${side}`)).toBe(
       '1px',
     )
+  })
+
+  it.each(SHADE_KINDS)(
+    'draws a %s brick with a 1px line in the screen colour on all four sides, from its own rule',
+    (kind) => {
+      const shadow = declarationsFor(`.terminal-game-${kind}`).get('box-shadow') ?? ''
+
+      expect(shadow).toBe(BRICK_SIDE_INSETS.map((inset) => `${inset} ${SCREEN_COLOUR}`).join(', '))
+      expect(LIT_KINDS).not.toContain(kind)
+    },
+  )
+
+  it("draws the well's edge in the arrows' colour on each side its classes name, over the square", () => {
+    const edge = declarationsFor('.terminal-game-well-edge::after')
+    const shadow = edge.get('box-shadow') ?? ''
+
+    expect(declarationsFor('.terminal-game-well-edge').get('position')).toBe('relative')
+    expect(edge.get('position')).toBe('absolute')
+    expect(edge.get('inset')).toBe('0')
+    expect(edge.get('content')).toBe("''")
+    expect(countOf(shadow, ARROW_COLOUR)).toBe(WELL_EDGE_SIDES.length)
+    WELL_EDGE_SIDES.forEach((side) => {
+      expect(shadow).toContain(`var(--terminal-game-well-edge-${side}, 0px)`)
+      expect(
+        declarationsFor(`.terminal-game-well-edge-${side}`).get(
+          `--terminal-game-well-edge-${side}`,
+        ),
+      ).toBe('1px')
+    })
   })
 
   it('is imported by the global stylesheet, after the terminal screen', () => {

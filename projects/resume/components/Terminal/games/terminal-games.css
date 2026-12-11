@@ -86,6 +86,78 @@
 }
 
 /*
+ * The stack's bricks (decision 4, his note on page 3): each square a lit cell in its piece's shade,
+ * by number, with a line in the screen's colour on all four sides whatever it touches. The shades
+ * are not lit kinds, so each sets every side itself rather than through the edge classes.
+ */
+.terminal-game-shade-0,
+.terminal-game-shade-1,
+.terminal-game-shade-2,
+.terminal-game-shade-3 {
+  box-shadow:
+    inset 0 1px 0 0 hsl(var(--background)),
+    inset -1px 0 0 0 hsl(var(--background)),
+    inset 0 -1px 0 0 hsl(var(--background)),
+    inset 1px 0 0 0 hsl(var(--background));
+}
+
+.terminal-game-shade-0 {
+  background-color: hsl(var(--arrow));
+}
+
+.terminal-game-shade-1 {
+  background-color: hsl(var(--primary));
+}
+
+.terminal-game-shade-2 {
+  background-color: hsl(var(--foreground));
+}
+
+.terminal-game-shade-3 {
+  background-color: hsl(var(--muted-foreground));
+}
+
+/* The word over the next piece, muted as page 6 drew it. */
+.terminal-game-next {
+  color: hsl(var(--muted-foreground));
+}
+
+/*
+ * The well's left, right and bottom edges, a line in the arrows' colour (decision 4), laid over the
+ * squares along them by the stack, so it adds nothing to the board's size. A screen-coloured line
+ * inside it keeps a brick there marked off from the edge, as page 3's border round the well did.
+ */
+.terminal-game-well-edge {
+  position: relative;
+}
+
+.terminal-game-well-edge::after {
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset var(--terminal-game-well-edge-left, 0px) 0 0 0 hsl(var(--arrow)),
+    inset calc(2 * var(--terminal-game-well-edge-left, 0px)) 0 0 0 hsl(var(--background)),
+    inset calc(-1 * var(--terminal-game-well-edge-right, 0px)) 0 0 0 hsl(var(--arrow)),
+    inset calc(-2 * var(--terminal-game-well-edge-right, 0px)) 0 0 0 hsl(var(--background)),
+    inset 0 calc(-1 * var(--terminal-game-well-edge-bottom, 0px)) 0 0 hsl(var(--arrow)),
+    inset 0 calc(-2 * var(--terminal-game-well-edge-bottom, 0px)) 0 0 hsl(var(--background));
+  content: '';
+  pointer-events: none;
+}
+
+.terminal-game-well-edge-left {
+  --terminal-game-well-edge-left: 1px;
+}
+
+.terminal-game-well-edge-right {
+  --terminal-game-well-edge-right: 1px;
+}
+
+.terminal-game-well-edge-bottom {
+  --terminal-game-well-edge-bottom: 1px;
+}
+
+/*
  * The frame's kinds. The element the engine hands the frame takes the output's type, the size
  * `measureGameRoom` works the room from, and centres what it holds both ways, as one block whose
  * rows start at one left edge; its height is the engine's. A board row's height is its line, so a

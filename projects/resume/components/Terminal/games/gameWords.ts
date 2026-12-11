@@ -52,6 +52,19 @@ export const MAZE_LIST_KEY_BAR: KeyBar = [
 /** The row over the maze's list of searches, whose rows are `SEARCH_NAMES`. */
 export const MAZE_LIST_TITLE = 'solve with'
 
+/** The stack's bar, as `←→ move   ↑ turn   ↓ drop   1 solve   2 new game   3 quit` (decision 6). */
+export const STACK_KEY_BAR: KeyBar = [
+  { keys: '←→', word: 'move' },
+  { keys: '↑', word: 'turn' },
+  { keys: '↓', word: 'drop' },
+  { keys: '1', word: 'solve' },
+  { keys: '2', word: 'new game' },
+  { keys: '3', word: 'quit' },
+]
+
+/** The word over the next piece, beside the well in your own play where the board has 34 columns. */
+export const STACK_NEXT = 'next'
+
 /** Every bar in this file, so one check walks them all. Each game's ticket adds its own bars. */
 export const ALL_KEY_BARS: readonly KeyBar[] = [
   OPENING_MENU_KEY_BAR,
@@ -59,13 +72,14 @@ export const ALL_KEY_BARS: readonly KeyBar[] = [
   PAUSED_FOR_ROOM_KEY_BAR,
   MAZE_KEY_BAR,
   MAZE_LIST_KEY_BAR,
+  STACK_KEY_BAR,
 ]
 
 /**
  * Every string a game prints: each bar as `keyBarText` gives it, the level words, the too-narrow
- * line's words, the too-short line's words, and the maze's list title and search names. The dash
- * check of decision 9 reads it, so each game's ticket adds its own words here and raises the count
- * that check asserts.
+ * line's words, the too-short line's words, the maze's list title and search names, and the
+ * stack's `next`. The dash check of decision 9 reads it, so each game's ticket adds its own words
+ * here and raises the count that check asserts.
  */
 export const ALL_GAME_WORDS: readonly string[] = [
   ...ALL_KEY_BARS.map(keyBarText),
@@ -74,4 +88,5 @@ export const ALL_GAME_WORDS: readonly string[] = [
   WINDOW_TOO_SHORT,
   MAZE_LIST_TITLE,
   ...SEARCH_NAMES,
+  STACK_NEXT,
 ]
