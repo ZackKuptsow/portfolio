@@ -95,6 +95,14 @@ export type StackState = {
 // The shades in the order new pieces take them in your own play, round and round.
 const SHADES: readonly Shade[] = [0, 1, 2, 3]
 
+/**
+ * The shade a piece of this number takes in your own play: the next of four in turn (decision 4).
+ * The game draws the piece under `next` in it, the shade that piece then falls with.
+ */
+export function shadeInTurn(piece: number): Shade {
+  return SHADES[piece % SHADES.length]
+}
+
 function emptyWell(): Well {
   return Array.from({ length: WELL_SIZE }, () => Array<WellSquare>(WELL_SIZE).fill(null))
 }
@@ -122,7 +130,7 @@ function appearing(shape: ShapeName, piece: number): FallingPiece {
   const left = Math.floor((WELL_SIZE - widthOf(SHAPES[shape])) / 2)
   return {
     piece,
-    shade: SHADES[piece % SHADES.length],
+    shade: shadeInTurn(piece),
     shape,
     squares: shifted(SHAPES[shape], left, 0),
   }
