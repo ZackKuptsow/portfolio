@@ -253,10 +253,11 @@ the screen's colour, and the well's left, right and bottom edges a line in the a
 as classes over the squares along them, since a square has one kind. On the full board, 34 columns,
 `next` sits beside the well over the next piece, in the shade it will fall with; on the narrow one,
 24, the well is alone. `1` takes the falling piece away and plays the solve on the terminal's clock,
-one `clock.after` for each frame `stackSolveFrames.ts` makes: each landing marked `··`, then the
-piece dropping in from the top a row a tick, with nothing beside the well until `2` starts a new
-game. The fall times, the solve's tick and how long a landing shows are in
-`games/stack/stackTiming.ts`, Zack's to set by feel. Its checks pass a seeded random and a stand-in
+one `clock.after` for each frame `stackSolveFrames.ts` makes: a well the solve clears shows empty
+for a beat first, then each landing marked `··`, then the piece dropping in from the top a row a
+tick, with nothing beside the well until `2` starts a new game. The fall times, the solve's tick,
+how long a landing shows and the beat are in `games/stack/stackTiming.ts`, Zack's to set by feel.
+Its checks pass a seeded random and a stand-in
 `GameScreen` whose `later` the check fires by hand.
 
 ## The projects page

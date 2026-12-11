@@ -18,7 +18,7 @@ const SIDES = ['top', 'right', 'bottom', 'left'] as const
 const BOARD_ROW_HEIGHT = 'round(1.35em, 1px)'
 // Decision 2's table: each kind, and the property and token it is drawn in. The walker's head is the
 // maze's own, in the foreground colour as page 2 drew it. The stack's four shades are its bricks'
-// tokens by number (decision 4), and `next` is muted, as page 6 drew it.
+// tokens by number (decision 4), and `next` is in the arrows' colour, Zack's pick of 2026-12-10.
 const KIND_STYLES = [
   { kind: 'wall', property: 'background-color', value: 'hsl(var(--arrow))' },
   { kind: 'mark', property: 'color', value: 'hsl(var(--arrow))' },
@@ -30,7 +30,7 @@ const KIND_STYLES = [
   { kind: 'shade-1', property: 'background-color', value: 'hsl(var(--primary))' },
   { kind: 'shade-2', property: 'background-color', value: 'hsl(var(--foreground))' },
   { kind: 'shade-3', property: 'background-color', value: 'hsl(var(--muted-foreground))' },
-  { kind: 'next', property: 'color', value: 'hsl(var(--muted-foreground))' },
+  { kind: 'next', property: 'color', value: 'hsl(var(--arrow))' },
 ] as const
 const SHADE_KINDS = ['shade-0', 'shade-1', 'shade-2', 'shade-3'] as const
 const WELL_EDGE_SIDES = ['left', 'right', 'bottom'] as const

@@ -136,18 +136,21 @@ export function createStackGame(random: () => number = Math.random): TerminalGam
   /**
    * Takes the falling piece away and plays the solve on the clock, a frame a `clock.after`, each
    * asking for the next from inside its own callback, so a fast-forward lands the whole chain.
-   * After a solve it starts from an empty well.
+   * After a solve it starts from an empty well. The well is cleared to start when your board has
+   * to go or a solved well is there, and then shows empty for a beat first.
    */
   const playSolve = (current: StackSession): void => {
     current.cancelFall()
     current.cancelFall = NOTHING_TO_CANCEL
-    const board = current.isSolving ? emptied(current.state.well) : current.state.well
+    const wasSolved = current.isSolving
+    const board = wasSolved ? emptied(current.state.well) : current.state.well
     current.isSolving = true
     const { emptiesFirst, placements } = solveWell(board, random)
     const frames = solveFrames(
       emptiesFirst ? emptied(board) : board,
       placements,
       current.state.piecesDealt,
+      emptiesFirst || wasSolved,
     )
     const { clock, playOnClock } = current.screen
     playOnClock((done) => {

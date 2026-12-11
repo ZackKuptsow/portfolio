@@ -25,6 +25,13 @@ export const SOLVE_FASTEST_TICK_MILLISECONDS = 6
  */
 export const LANDING_MARK_TICKS = 3
 
+/**
+ * How long the well shows empty, with no mark, when a solve clears it first: your board given up,
+ * or a solved well solved again. Three of the first tick, Zack's pick of 2026-12-10, and his to
+ * set by feel. A board the solve keeps and finishes has no beat, since nothing disappears there.
+ */
+export const EMPTIED_WELL_BEAT_MILLISECONDS = 240
+
 /** The tick of the solve's piece of this number, counted from 0, rounded to a millisecond. */
 export function solveTickMilliseconds(pieceNumber: number): number {
   return Math.max(

@@ -2,6 +2,7 @@ import type { StackPicture } from '@/components/Terminal/games/stack/stackBoard'
 import type { Square, Well } from '@/components/Terminal/games/stack/stackPlay'
 import type { SolverPlacement } from '@/components/Terminal/games/stack/stackSolver'
 import {
+  EMPTIED_WELL_BEAT_MILLISECONDS,
   LANDING_MARK_TICKS,
   solveTickMilliseconds,
 } from '@/components/Terminal/games/stack/stackTiming'
@@ -24,19 +25,29 @@ function withLanded(well: Well, { shade, squares }: SolverPlacement, piece: numb
 }
 
 /**
- * A solve as the frames it plays from a well, nothing beside it (decision 4, "What plays"). For each
- * piece in falling order: its landing squares marked `··` for three of its ticks, then the piece
- * from the top of the well down into them, a row a tick, its spot still marked where the piece has
- * not reached, so a piece landing low takes longer than one landing high (decision 12). No row
- * clears. The last frame is the filled well, and its time is never waited. `firstPiece` numbers the
- * solver's pieces apart from the board's.
+ * A solve as the frames it plays from a well, nothing beside it (decision 4, "What plays"). Where
+ * the well was cleared to start, it first shows empty, with no mark, for
+ * `EMPTIED_WELL_BEAT_MILLISECONDS`, so the board going and the first mark read as two steps (Zack's
+ * pick of 2026-12-10). Then for each piece in falling order: its landing squares marked `··` for
+ * three of its ticks, then the piece from the top of the well down into them, a row a tick, its
+ * spot still marked where the piece has not reached, so a piece landing low takes longer than one
+ * landing high (decision 12). No row clears. The last frame is the filled well, and its time is
+ * never waited. `firstPiece` numbers the solver's pieces apart from the board's.
  */
 export function solveFrames(
   start: Well,
   placements: readonly SolverPlacement[],
   firstPiece: number,
+  isWellCleared: boolean,
 ): SolveFrame[] {
-  const frames: SolveFrame[] = []
+  const frames: SolveFrame[] = isWellCleared
+    ? [
+        {
+          milliseconds: EMPTIED_WELL_BEAT_MILLISECONDS,
+          picture: { falling: null, marks: [], next: null, well: start },
+        },
+      ]
+    : []
   let well = start
   placements.forEach((placement, index) => {
     const tick = solveTickMilliseconds(index)
