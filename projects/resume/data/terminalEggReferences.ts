@@ -78,6 +78,7 @@ export const EGG_REFERENCES: readonly WorkReferences[] = [
     ],
     work: 'Silicon Valley',
   },
+  { medium: 'video game', references: ['stack'], work: 'Tetris' },
   {
     medium: 'show',
     references: ['amos', 'beltalowda', 'cant', 'miller', 'ping ceres'],
