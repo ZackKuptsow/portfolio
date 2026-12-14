@@ -2,13 +2,15 @@
 
 Date: 2026-11-29 · Issue #32 · Read against `origin/main` @ 554ba02
 
-**Status: approved by Zack on 2026-11-29, on page 6 (`minigames-page-6`), as that page showed it (`spec-as-shown-on-page-6.md`). Every line written between that approval and the merge on 2026-11-30, decisions 12 and 13 among them, he let stand on the evening of 2026-11-30: "They stand as written, and I overrule any I dislike when I play each build" (option text, decision 14). His picks of 2026-11-30, on pickers, on a seventh page (`minigames-page-7`) and on two forms that evening, quoted in decisions 13 and 14, are his. The lines that carry out decision 14, calls 25 to 27 among them, were written after that ruling, and he has not read them. His pick of 2026-12-01, on a third form, is quoted in decision 15. He has not read the lines that carry it out, call 28 among them, or the four lines that decision put right.**
+**Status: approved by Zack on 2026-11-29, on page 6 (`minigames-page-6`), as that page showed it (`spec-as-shown-on-page-6.md`). Every line written between that approval and the merge on 2026-11-30, decisions 12 and 13 among them, he let stand on the evening of 2026-11-30: "They stand as written, and I overrule any I dislike when I play each build" (option text, decision 14). His picks of 2026-11-30, on pickers, on a seventh page (`minigames-page-7`) and on two forms that evening, quoted in decisions 13 and 14, are his. The lines that carry out decision 14, calls 25 to 27 among them, were written after that ruling, and he has not read them. His pick of 2026-12-01, on a third form, is quoted in decision 15. He has not read the lines that carry it out, call 28 among them, or the four lines that decision put right. His notes of 2026-12-11, after playing `stack`, and his answers of that day and of 2026-12-13, in chat, on a picker and on a page (`stack-feedback-page-1`), with his "hold until built" for #76, are quoted in decision 16. He has not read the lines that carry them out, calls 29 to 31 among them.**
 
-Decided with Zack between 2026-11-27 and 2026-12-01, in chat, on five decision pages and on pickers,
+Decided with Zack between 2026-11-27 and 2026-12-13, in chat, on five decision pages and on pickers,
 and approved by him on a sixth on 2026-11-29. A seventh page, on 2026-11-30, put to him three things
 about lit squares that the review had left as Claude's calls (decision 13). That evening, after the
 pull request merged, he answered what decision 13 had left to him (decision 14). The next morning he
-answered one question more (decision 15). His words are quoted. Where he ticked a row and typed
+answered one question more (decision 15). On 2026-12-11 he played `stack` and gave his notes on it,
+and that day and on 2026-12-13 he answered what they left open, in chat, on a picker and on one more
+page, `stack-feedback-page-1` (decision 16). His words are quoted. Where he ticked a row and typed
 nothing, the row is quoted and called "option text". The calls that are Claude's are marked
 "Claude's call" and listed again near the end. The pages, his answers and the measurements are in
 `docs/superpowers/brainstorm/2026-11-29-minigames/` (see "The pages").
@@ -28,8 +30,12 @@ of that evening, added decision 14 and changed lines in the Status line, this op
 4 to 7, 9, 12 and 13, "Claude's calls" (its opening and calls 25 to 27), "The pages" and "Related
 issues". He has not read the wording of those lines. A fifth, on 2026-12-01, added decision 15 and
 changed lines in the Status line, this opening, decisions 3, 4, 6 and 9, "Claude's calls" (its
-opening and call 28) and "The pages", and he has not read those either. `spec-after-approval.diff`
-in the folder shows every line that differs from the text he approved.
+opening and call 28) and "The pages", and he has not read those either. A sixth, on 2026-12-13,
+after he had played `stack`, added decision 16 and changed lines in the Status line, this opening,
+decisions 1, 4, 6, 7, 9 and 15, "Order of work", "Claude's calls" (its opening, calls 7, 18 and 27,
+and calls 29 to 31), "Measurements" and "The pages", and he has not read those either.
+`spec-after-approval.diff` in the folder shows every line that differed from the text he approved up
+to 2026-12-01, before decision 16.
 
 ## Intent
 
@@ -151,7 +157,10 @@ opens, so no usage line is needed (Claude's call).
 solving, so "solves itself on command" is also true at the prompt (Claude's own addition, shown in
 page 2's box, not corrected). With no level word, or with one that does not fit, the opening menu
 opens first and the solve starts once a level is chosen (Claude's call). In `maze` it then opens the
-list of searches.
+list of searches. For `stack` the word is `fill`: `stack fill` and `stack hard fill` open it already
+filling, and after `stack` the word `solve` is ignored, as any word it does not know is, so
+`stack solve` opens the opening menu. His pick of 2026-12-11, on page `stack-feedback-page-1`,
+option text: "fill only" (decision 16). `maze` and `portal` keep `solve`.
 
 **The whole screen.** Page 1, option text: "It takes the whole screen, and quitting puts
 everything back. What vim, less and top do in a real terminal: the cards go while the game runs,
@@ -162,7 +171,12 @@ the board sits in the middle of that space (Claude's call).
 
 **The keys.** While a game is up it has every key except Tab, which still moves focus off it, and
 any key pressed with Ctrl, Meta or Alt, which stays the browser's (Claude's calls). The page never
-traps the keyboard.
+traps the keyboard. A game also hears a key let go: while a game is up the engine listens for a
+key's release and the frame passes it to the game in play, so `stack` stops a held Down the moment
+it is let go. His words of 2026-12-13: "Release so timing is exact" (decision 16). When the game
+pauses or stops, by Tab, the terminal's menu, a room too small or quitting, the frame releases every
+key for it, since a release that comes while it is paused or gone never reaches it (Claude's call,
+call 31).
 
 **The key bar.** Page 1, option text: "In the prompt row, as nano and htop show theirs at the
 bottom." The prompt's path, `$` and cursor give way to the game's keys and come back when it
@@ -208,7 +222,14 @@ on 2026-11-30, option text: "paused, with 3 quit beside it" (decision 13). While
 well, it reads `paused`, because the keys do not reach the game; it reads `paused   3 quit` again
 once focus is back and the window is still too small. His pick on 2026-11-30, option text: "paused
 alone while the keyboard is away, and paused 3 quit once it is back and the window is still too
-small" (decision 13).
+small" (decision 13). Since decision 16 a `stack` board too big for the room at the terminal's text
+size draws, with its title, at the largest whole-pixel text size at which it fits, down to half the
+text size, before any line prints. Only where it fits at no size down to half does it get the
+too-narrow or the too-short line, judged at half size. Each row is still the text size it is drawn
+at times 1.35, rounded to a whole pixel (decision 2), and the key bar keeps the terminal's text
+size. `maze` never draws smaller. Asked on 2026-12-13 "Shall I go with 18 rows at every level,
+shrinking to fit smaller windows down to half size?", his words: "yes that would be perfect"
+(decision 16).
 
 **The solve.** It plays on the terminal's `CommandClock`, as every animation on the site does, and
 the terminal is busy while it plays, which is what already lets a key or a click jump a command to
@@ -335,30 +356,38 @@ His words, 2026-11-28, on what the solve does: "It speeds up and each piece fall
 spot but the lines don't disappear." Two readings were put to him in page 3's box and not
 corrected: when he plays it himself a full line clears, and only the solve leaves the lines, so
 the well fills into one board with no gaps, the perfect board; and "its optimal spot" is the spot
-that leaves no gap under the piece.
+that leaves no gap under the piece. After playing the build on 2026-12-11 he asked for random pieces
+instead, each put in its best place, and for the word fill (decision 16). Full lines still clear
+only in his own play, but the fill no longer builds the perfect board: it plays random pieces where
+a strong player would put them, and can end with gaps. The parts below say so.
 
-**The well.** Twelve squares wide and twelve tall, one size everywhere: a square, where the Tetris
-field is ten wide and twenty tall. With `next` beside it that is 34 columns by 12 rows, which fits
-the narrowest window and a 1280 by 800 window with text at 200%. It does not fit a 1280 by 720
-window with text at 200%, which has 72 columns by 13 rows (`screen-measurements.json`): with its
-title the well needs 14, so there no game starts and `stack` prints `stack: window too short`. Until
-the evening of 2026-11-30 it printed the too-narrow line there, and the line for height is his pick
-of that evening (decisions 1 and 14). Its left, right and bottom edges are a line in the arrows'
-colour. (Claude's calls, shown in page 3's box.)
+**The well.** 14 squares wide on easy, 12 on medium and 10 on hard, and 18 rows deep at every level,
+where the Tetris field is ten wide and twenty tall. His pick of 2026-12-13, option text: "Easy 14,
+medium 12, hard 10. All three keep `next` beside the well on a phone." Of the depth, his words the
+same day: "yes that would be perfect" (decision 16). With `next` beside it the board is 38, 34 and
+30 columns by 18 rows, and with its title it needs 20 rows. At the terminal's text size every level
+fits the narrowest window, whose room is 38 columns by 27 rows. Where a board does not fit it draws
+smaller, down to half the text size (decision 1, "Fitting"). With text at 200% it draws at about
+three quarters of the text size in a 1280 by 800 window, whose room has 15 rows, and smaller still
+in a 1280 by 720 window, 13 rows, so `stack` starts there, where until decision 16 it printed
+`stack: window too short`. A 360 by 640 window with text at 200% fits it at no size down to half,
+and there `stack` prints `stack: window too short`. Its left, right and bottom edges are a line in
+the arrows' colour (Claude's call, shown in page 3's box).
 
-**`next` when it fits.** The well alone is 24 columns. Asked on the evening of 2026-11-30 whether
+**`next` when it fits.** It fits at every size now. Asked on the evening of 2026-11-30 whether
 `stack` keeps `next` (decision 7), his words: "Yes should have it when it fits on screen". Asked
 then what happens in a room where the well fits and `next` beside it does not, his pick, option
-text: "stack plays without next there, and shows it wherever the 34 columns fit" (decision 14). So
-in a room at least 34 columns wide the board is the well with `next`, and in a room 24 to 33 columns
-wide it is the well alone, 24 columns by 12 rows, played with no preview. The terminal's narrowest
-window at normal text has 38 columns, so the well alone shows only where text is enlarged in a
-narrow window. A game that is running when the room narrows under 34 columns drops `next` and plays
-on, and shows it again when the room is back (Claude's call, call 27). While `stack` solves itself,
-and on the solved board, nothing is drawn beside the well, neither the word nor a piece. The columns
-`next` had stay part of the board and stay empty, so the well stays where it is. His pick on
-2026-12-01, option text: "Nothing, as page 6's stills of the solve drew it; the well stays where it
-is" (decision 15). `next` is back when `2` starts a new game (Claude's call, call 28).
+text: "stack plays without next there, and shows it wherever the 34 columns fit" (decision 14).
+Until decision 16 such a room had a board of the well alone, played with no preview. Since then a
+board too big for the room draws smaller, down to half the text size, and the board with `next` fits
+wherever the well alone did, so there is no board of the well alone, and `next` shows beside the
+well in your own play at every size (Claude's call, call 29, in place of call 27). His pick of
+2026-12-13 says the same of a phone: "All three keep `next` beside the well on a phone." While
+`stack` fills itself, and on the filled board, nothing is drawn beside the well, neither the word
+nor a piece. The columns `next` had stay part of the board and stay empty, so the well stays where
+it is. His pick on 2026-12-01, option text: "Nothing, as page 6's stills of the solve drew it; the
+well stays where it is" (decision 15), which holds for the fill (decision 16). `next` is back when
+`2` starts a new game (Claude's call, call 28).
 
 **The pieces.** Page 3, option text: "The seven four-square shapes". They are every way to join
 four squares edge to edge, a mirror image counting as its own shape.
@@ -384,70 +413,75 @@ because he chose it as it is", so the light theme is left as it is (Claude's cal
 and the other way, and he approved the design as written, decision 11).
 
 **Playing.** A piece appears at the top in the middle and falls a row a tick. Left and right move
-it, Up turns it a quarter turn if the turned piece fits where it is, Down drops it to where it
-lands. It lands when it cannot fall on the next tick. A full row clears and the rows above move
-down. The next piece shows beside the well under `next`, where the room has the columns for it, and
-each piece is picked at random. The game ends when a new piece has no room to appear: the board
-rests, and nothing fills the well. (Claude's calls; the keys and `next` were in page 3's box.)
+it, Up turns it a quarter turn if the turned piece fits where it is, and Down moves it down a row,
+faster while it is held (below). It lands when it cannot fall on the next tick. A full row clears
+and the rows above move down. The next piece shows beside the well under `next`, and each piece is
+picked at random. The game ends when a new piece has no room to appear: the board rests, and nothing
+fills the well. (Claude's calls; the keys and `next` were in page 3's box.)
 
-**Levels** change how fast a piece falls and nothing else (Claude's call, shown in page 3's box):
-800, 500 and 250 milliseconds a row as first values, his to set by feel.
+Down is his, from decision 16. His words of 2026-12-11: "The down arrow should move it quicker on
+press and exponentially speed up on hold." A press moves the piece one row at once. Held, it moves
+the next rows 100, 75, 56, 42, 32, 24 and 18 milliseconds apart, each wait three quarters of the
+last, and then a row every 16 milliseconds, and letting go stops it at once, the piece falling on at
+the level's speed. His pick on page `stack-feedback-page-1`, option text: "A press moves it down one
+row at once; held, each row comes sooner than the last", with its numbers his to set by feel. No key
+drops a piece straight to where it lands. His pick on the same page, option text: "No: holding Down
+gets it there fast", so the bar keeps `↓ drop`. The game hears Down let go, so the timing is exact
+(decision 1, "The keys"). A landing ends the hold, so the next piece moves only on a fresh press,
+and Left, Right and Up still move and turn a piece while Down is held (Claude's calls, call 31).
 
-**The solve.** `1` starts it. Page 3, option text: "The same, with each spot marked before the
-piece falls", and "The solver finishes your board when it can, and empties the well when it
-cannot."
+**Levels** change the well's width and how fast a piece falls: 14, 12 and 10 squares wide (decision
+16), and 800, 500 and 250 milliseconds a row as first values, his to set by feel. Until decision 16
+they changed the speed and nothing else (Claude's call, shown in page 3's box). His words on page
+`stack-feedback-page-1`, of the well's size: "I think easy should be wider and as it gets harder it
+gets more narrow".
 
-- *Which pieces.* The solver chooses each piece. With pieces arriving in a random order a perfect
-  board is usually out of reach. Of 300 orders dealt from shuffled bags of the seven shapes, 20
-  could fill a well 6 by 6 exactly, 88 a well 8 by 6, and 84 a well 8 by 8. Of 300 orders picked a
-  piece at a time with no memory, which is how the game deals, 23, 50 and 59 could
-  (`well_filling.py`, `well-filling.json`).
-- *The search.* A piece may only land flush: every column it covers meets the stack with no gap
-  under it, since a gap under a piece can never be filled once lines stay. The search always
-  fills the lowest, leftmost open square. It tries each shape, turn and column that lands flush
-  and covers that square, the shape used least so far first, and backs up when a choice cannot be
-  finished. It has a limit of steps, and starts over with a fresh random order when it passes it.
-  With a limit of 20,000 steps, 197 of 200 tries on an empty well finished inside it, half of them
-  in 124 steps or fewer, and 3 had to start over. The search is not complete. It only ever tries a
-  piece that covers the lowest, leftmost open square, so some boards with no gap can be filled and
-  not by this search: columns standing at 2, 3, 2, 2 and 3 in a well five wide and four tall take
-  an S and then an L, and the S does not cover that square. When it has tried every choice it has
-  run out, which does not show that no filling exists. His pick on 2026-11-30, option text: "Say
-  so in the spec: a search that runs out counts as giving up, and the well empties"
-  (decision 13).
-- *Your board.* When `1` is pressed the falling piece is taken away. If no open square has a filled
-  one above it, the search runs from your board. The open squares always divide by four in a well
-  twelve wide. If your board has a gap under a piece, or the search gives up, the well empties and
-  the solve builds from the floor. The search gives up when it passes its limit on every try or runs
-  out of choices. The fuller the well, the more often that happens. Measured on boards with no gap
-  on which exactly 6, 12, 18 or 24 pieces landed, full rows clearing as they do in play, made by
-  landing random pieces flush, and given three tries of 4,000 steps: the search finished all 40
-  boards with 6 or 12 pieces down, 34 of 40 with 18 down, and 25 of 40 with 24 down, where it ran
-  out of choices on 8 and passed its limit on 7 (`solver_limits.py`, `solver-limits.json`). A board
-  with no gap is itself hard to keep. An S or a Z has no flush landing on a flat floor, and in
-  making those boards 33 of the 273 pieces drawn for 6 down had no flush landing where the board
-  stood, and 221 of the 1,181 drawn for 24 down. Every piece drawn could land flush on 22 of the 40
-  boards at 6 down and on 2 of the 40 at 24. So unless a player keeps the stack free of gaps, `1`
-  empties the well, and by this measure that gets harder with every piece. (Claude's calls on the
-  details. Until 2026-11-30 this paragraph said 33 of 40 and 21 of 40, for boards on which fewer
-  pieces had landed than their labels said: decision 13.)
-- *What plays.* For each piece: its landing squares show `··` for three ticks, then the piece falls
-  straight down from the top into them. The tick starts at 80 milliseconds a row and shrinks by 0.88
-  with every piece, down to 6. No line clears. It ends on the full well. In the mockup the 36 pieces
-  of a whole well take about 8 seconds. The tick is at 6 from the 21st piece on, and a mark then
-  shows for 18 milliseconds, about one frame of a screen that draws 60 a second. Page 3's replay
-  played it that way. Whether the mark gets a floor of its own is his to set by feel. His pick on
-  the evening of 2026-11-30, option text: "No floor now: build it as page 3 played it, and I set it
-  by feel when I play the build (#53)" (decision 14).
-- *Shades.* The solver knows where every piece will land, so before anything falls it gives each
-  piece a shade that no piece touching it has. Two pieces touch when a square of one shares a side
-  with a square of the other. From an empty well four shades are always enough. Finishing your
-  board, in page 4's words, "it does the same around your pieces as far as four shades allow": your
-  pieces keep their shades, the solver's own never match each other, and one of them matches one of
-  yours only when no shade is left for it.
+**The fill.** `1` starts it. His words of 2026-12-11, after playing the build: "On solve it should
+randomly generate just like the regular game and place in the optimal position to fill the board."
+Asked then what it should end on, his pick, option text: "Truly random pieces, each placed where a
+strong player would put it; no rows clear; it stops when the next piece has no room, so it can end
+with gaps" (decision 16). Until then this part was "The solve": a search that chose its own pieces
+to fill the well with no gap, finishing your board when it could and emptying the well when it could
+not, with each landing spot marked before its piece fell. Decision 16 dropped it. The measurements
+of that search stay under "Measurements", as the record of the search that was dropped and of why
+random pieces seldom fill a well.
 
-**After a solve** the board rests. `1` solves again from an empty well, `2` starts a new game,
-`3` quits (Claude's call).
+- *Which pieces.* Each is dealt at random, as the game deals in play, one piece after another.
+- *Where each goes.* Where a strong player would put it. Of every place the piece can reach from
+  where it appears, by turning, sliding and falling as your pieces do, the fill takes the one whose
+  landing leaves the well scoring highest, with no row cleared: its aggregate height times -0.51,
+  plus its holes times -0.36, plus its bumpiness times -0.18. A column's height runs from the floor
+  to its top filled square, and the aggregate height is the sum of them; a hole is an empty square
+  with a filled one above it in its column; bumpiness is the sum of how far each column's height is
+  from its neighbour's. The weights are Yiyuan Lee's
+  (https://codemyroad.wordpress.com/2013/04/14/tetris-ai-the-near-perfect-player/), whose exact
+  values, 0.510066, 0.35663 and 0.184483, are in
+  https://github.com/LeeYiyuan/tetrisai/blob/gh-pages/js/game_manager.js, under the MIT licence.
+  Only the numbers are used, and no code. His fourth weight, for complete lines, has no use where no
+  row clears, and his player looks at the piece after the one it places, where this one does not.
+  The page's own stand-in player used "the classic weights for height, holes and bumpiness".
+  (Claude's call, call 30; the weights are Zack's to set by feel.)
+- *From your board.* His pick on page `stack-feedback-page-1`, option text: "From your board as it
+  stands, holes and all". When `1` is pressed the falling piece is taken away, and the fill plays on
+  from your board, its holes kept: no square of yours moves or empties.
+- *What plays.* Each piece plays in as yours do, with no mark: it appears where yours do, turns a
+  quarter turn a tick, moves across a column a tick, then falls a row a tick until it lands. His
+  pick on page `stack-feedback-page-1`, option text: "As a player plays: it comes in at the top,
+  turns and slides over, then falls". That a turn takes a tick of its own, as a column and a row do,
+  is Claude's call (call 30). The tick starts at 80 milliseconds and shrinks by 0.88 with every
+  piece, down to 6, as the solve's did. No row clears. The fill stops on the first piece that has no
+  room to appear, which is left out, so the well can end with gaps.
+- *Shades.* The fill knows where every piece will land before anything falls, so it gives each piece
+  a shade that no piece touching it has. Two pieces touch when a square of one shares a side with a
+  square of the other. From an empty well four shades are always enough. From your board, in page
+  4's words, "it does the same around your pieces as far as four shades allow": your pieces keep
+  their shades, the fill's own never match each other, and one of them matches one of yours only
+  when no shade is left for it.
+
+**After a fill** the board rests. `1` fills again from an empty well, shown empty and unmarked for
+240 milliseconds first, `2` starts a new game, `3` quits (Claude's call; the 240 milliseconds are
+his pick of 2026-12-10, `EMPTIED_WELL_BEAT_MILLISECONDS` in
+`projects/resume/components/Terminal/games/stack/stackTiming.ts`).
 
 ### 5. `portal`
 
@@ -543,7 +577,7 @@ arrows already on the site are.
 | Where | What it says |
 | --- | --- |
 | The commands | `maze`, `stack`, `portal` |
-| Words after a command | `easy`, `medium`, `hard`, `solve` |
+| Words after a command | `easy`, `medium`, `hard`, `solve` (`fill` for `stack`) |
 | Opening menu | the game's name, `easy`, `medium`, `hard` |
 | Opening menu, key bar | `↑↓ choose   enter start   esc quit` |
 | Over the board | the name and the level, as `maze   medium` |
@@ -557,9 +591,9 @@ arrows already on the site are.
 | `maze`, after `1` | `solve with`, `flood`, `walker`, `dead ends` |
 | `maze`, after `1`, key bar | `↑↓ choose   enter watch   esc back` |
 | `maze`, walking out or a solve ending | nothing |
-| `stack`, key bar | `←→ move   ↑ turn   ↓ drop   1 solve   2 new game   3 quit` |
-| `stack`, beside the well in your own play, where the room has 34 columns | `next` |
-| `stack`, the well filling to the top or a solve ending | nothing |
+| `stack`, key bar | `←→ move   ↑ turn   ↓ drop   1 fill   2 new game   3 quit` |
+| `stack`, beside the well in your own play, at every size | `next` |
+| `stack`, the well filling to the top or a fill ending | nothing |
 | `portal`, key bar | `←→ walk   ↑↓ look   z x portals   1 solve   2 restart   3 quit` |
 | `portal`, reaching the exit or a solve ending | nothing |
 | `ls /usr/games` | `maze`, `portal`, `stack`, listed with the eggs |
@@ -579,6 +613,13 @@ left it, are his picks of 2026-11-30 (decision 13): their words were already in 
 read "Window too small for any level", says too narrow, and the row for `next` says where it shows.
 Since 2026-12-01 the row for `next` also says that it shows in your own play (decision 15).
 
+Four rows changed with decision 16, after he played `stack`. The words after a command give `fill`
+as `stack`'s, his pick of 2026-12-11 on page `stack-feedback-page-1`, option text: "fill only", and
+`solve` stays the word of `maze` and `portal`. The `stack` bar reads `1 fill` where it read
+`1 solve`, as the bar on that page's fifth question showed it. The row for `next` says it shows at
+every size, where it said where the room has 34 columns (call 29). The row for the well's end says a
+fill ending where it said a solve ending.
+
 ### 7. Tetris and Portal: what Zack decided, with what in front of him
 
 Page 3 quoted Loeb & Loeb's summary of Tetris Holding, LLC v. Xio Interactive, Inc. (D.N.J. 2012),
@@ -596,10 +637,16 @@ With that in front of him he chose the seven shapes, every square marked off, a 
 will land during the solve, and a board that fills when asked. He was told the sum of those picks on
 2026-11-29. That sum left one thing out: the game also shares the pieces falling from the top,
 moving sideways and turning, which the summary lists as "movement". What the game does not share:
-one colour family where Tetris's pieces are vivid, a well twelve by twelve, nothing changing as a
-piece lands, no rows pushed up from below, nothing filling the well when a game ends, and its name.
-The command is `stack` (his pick), and `references.txt` names Tetris as where it comes from (his
-pick).
+one colour family where Tetris's pieces are vivid, wells 14, 12 and 10 squares wide by level and 18
+deep, nothing changing as a piece lands, no rows pushed up from below, nothing filling the well when
+a game ends, and its name. The command is `stack` (his pick), and `references.txt` names Tetris as
+where it comes from (his pick). He chose those wells on 2026-12-13, after playing `stack` (decision
+16). Before he answered he had been told, on 2026-12-11, that the well twelve by twelve was one of
+the things this list counts and that the court named "the dimensions of the playing field" among
+protected expression (below), as his page of that day also said in its row for Tetris's own size,
+and on 2026-12-13 that Tetris's field is 10 wide by 20 tall, so hard at 10 by 18 is near it but not
+the same. Since decision 16 the game has no mark where a piece will land: the fill plays each piece
+in with none.
 
 **What the summary leaves out.** Found on 2026-11-30 (decision 13) and put to him as a choice that
 evening (decision 14). He decided with the summary in front of him and not the opinion. The opinion
@@ -672,11 +719,8 @@ Unit (Vitest):
 - `maze`: with a fixed seed the carver gives the same maze; every maze has one route between any
   two squares; each level's board is the size in the table; the three searches end on the same
   path; a search started from any square reaches the exit.
-- `stack`: a landing is refused when it would leave a gap; the search fills an empty well and every
-  piece of its answer lands flush; it starts over past its limit; it finishes a board with no gaps
-  under its pieces and empties one that has a gap; from an empty well no two touching pieces of a
-  solve share a shade, and finishing a board no two of the solver's own do; a full row clears in
-  play and not in a solve.
+- `stack`: from an empty well no two touching pieces of a fill share a shade, and filling your board
+  no two of the fill's own do; a full row clears in play and not in a fill.
 - `portal`: each rule above has a case; the solver's answer, played through the rules, ends on the
   exit; every chamber is solved from its start within the limit, so none can ship unsolvable.
 - The frame: a level that does not fit is passed over; with none fitting the command prints the
@@ -698,8 +742,9 @@ anything above it up to the terminal's root computes `display: none`, so a find 
 reaches one quits the game first; `3` and Escape bring back the prompt; after quitting, the output
 and the scroll position are what they were; each game's easy board (the maze, the `stack` well
 with `next`, and `portal`'s easy chamber) is whole at 360 by 640, and at 200% text in a 1280 by
-800 window; at 360 wide with 200% text the command prints the too-narrow line; a solve ends on the
-solved board and a key jumps to it; plain view has no game; every existing check stays green.
+800 window; at 360 wide with 200% text the command prints the too-narrow line, and `stack` the
+too-short one (decision 16); a solve ends on the solved board and a key jumps to it; plain view has
+no game; every existing check stays green.
 
 Added on 2026-11-30 by the review, and corrected by its second round the same day (decision 13).
 None of these was in the document he approved. He had ruled on none of them when they were added,
@@ -715,19 +760,12 @@ find in page and the easy boards were sharpened then too:
   solve or walking out, an arrow changes nothing; `2` gives a new maze of the same size; after
   walking out, a search starts from the start square. A solve's whole time at each level falls
   within one band.
-- `stack` (Vitest): finishing a board, your pieces keep their shade numbers, and where no match is
-  forced no piece of the solver's shares a shade with one of yours that it touches; the search gives
-  up in two ways, each with a case: on a board with no gap that it runs out of choices on, it gives
-  up after one try, with no start over, and the well empties (a full well with four lone open
-  squares on top is such a board, made up for the check, since in play full rows clear and none is
-  left standing); on a board with no gap and the limit set to one step, it passes the limit on every
-  try and the well empties; on an empty well past its limit it starts over and fills it; whichever
-  way it gives up, the solve's first frame is an empty well and its last a full one; in play no
-  landing mark is drawn at any tick, a landed piece keeps the shade number it fell with, no row
-  enters from below, and when a new piece has no room the board at rest is the board of the tick
-  before; a turn that does not fit leaves the piece as it was; the three levels differ only in tick;
-  `1` takes the falling piece away; the solve's tick runs 80, 70, 62 and so on down to 6; after a
-  solve, `1` starts from an empty well.
+- `stack` (Vitest): filling your board, your pieces keep their shade numbers, and where no match is
+  forced no piece of the fill's shares a shade with one of yours that it touches; in play no landing
+  mark is drawn at any tick, a landed piece keeps the shade number it fell with, no row enters from
+  below, and when a new piece has no room the board at rest is the board of the tick before; a turn
+  that does not fit leaves the piece as it was; `1` takes the falling piece away; the fill's tick
+  runs 80, 70, 62 and so on down to 6.
 - `portal` (Vitest): from each chamber's start the answer has the fewest moves, a count worked out
   by hand for that chamber and written in the check; from a position one move from the exit it has
   one move; from a position with no way out, `1` restarts the chamber and plays the solve from its
@@ -749,18 +787,17 @@ find in page and the easy boards were sharpened then too:
   the room is too small and the game has the keyboard the bar reads `paused   3 quit` and a key
   other than `3` and Escape changes nothing. The shell (Vitest): `which maze` prints
   `/usr/games/maze`; completing `ma` with Tab offers no game; the too-narrow line counts as a
-  command that worked. The games (Vitest): in `stack` Up turns clockwise, a piece of odd width
-  appears one square left of the middle, and a solve's landing spot shows for three ticks of that
-  piece's tick; in `portal` a key during a move other than `2`, `3` and Escape changes nothing, `1`
-  after the exit plays from the start, and a cube's chain stops after twelve passes, which the
-  `portal` line above also lists and which is checked once. Browser: a section chosen from the
-  terminal's menu while the typed name is still being echoed wins and no game starts; with a game
-  up, Space and Page Down do not move the scroll, Home and End leave the screen as it was, and `q`
-  then `3` brings back a prompt with nothing typed on it; Tab away, then Shift+Tab back on to the
-  terminal: the paused game goes on with no click; with the terminal's menu open, an arrow moves
-  nothing in the game, and Escape closes the menu and leaves the game paused; holding `1` (keydown
-  with `repeat`) during a maze search does not end it, a fresh `1` does, and holding it on does not
-  open the list again.
+  command that worked. The games (Vitest): in `stack` Up turns clockwise and a piece of odd width
+  appears one square left of the middle; in `portal` a key during a move other than `2`, `3` and
+  Escape changes nothing, `1` after the exit plays from the start, and a cube's chain stops after
+  twelve passes, which the `portal` line above also lists and which is checked once. Browser: a
+  section chosen from the terminal's menu while the typed name is still being echoed wins and no
+  game starts; with a game up, Space and Page Down do not move the scroll, Home and End leave the
+  screen as it was, and `q` then `3` brings back a prompt with nothing typed on it; Tab away, then
+  Shift+Tab back on to the terminal: the paused game goes on with no click; with the terminal's menu
+  open, an arrow moves nothing in the game, and Escape closes the menu and leaves the game paused;
+  holding `1` (keydown with `repeat`) during a maze search does not end it, a fresh `1` does, and
+  holding it on does not open the list again.
 - Browser (Playwright): in the opening menu, in play, in the list of searches, while the bar reads
   `paused` and while it reads `paused   3 quit`, the key bar has no `aria-hidden` ancestor and is in
   the page's accessibility tree; the board, the opening menu and the title over the board are not;
@@ -792,23 +829,39 @@ after his ruling on the lists above, and he has not read it:
   `<name>: window too short`; in a room both too narrow and too short, the too-narrow line; a room
   that shrinks under a game shows the line that fits the level being played, and under the opening
   menu the line judged against every level; the too-short line counts as a command that worked.
-- `stack` (Vitest): in a room of 34 columns or more the board is the well with `next`, 34 columns by
-  12 rows; in a room of 24 to 33 columns it is the well alone, 24 by 12, with neither the word
-  `next` nor the next piece drawn; in a room under 24 columns the line is the too-narrow one; a room
-  that narrows under 34 columns while a piece falls drops `next` and the piece keeps falling, and
-  `next` is back when the room is; one seed and the same keys give the same pieces with `next` shown
-  and without.
 - `portal` (Vitest): a cube that nothing has pushed, coming out of a floor portal, comes to rest on
   the right; with a wall on the right it drops back into the portal, as a pushed cube does.
-- Browser (Playwright): at 1280 by 720 with text at 200%, `stack` prints `stack: window too short`;
-  in a window whose room measures 24 to 33 columns and at least 14 rows, which the check finds by
-  measuring since none was measured for this document, `stack` starts with the well alone.
 
 Added on 2026-12-01, for his pick of decision 15. The wording is Claude's, and he has not read it:
 
 - `stack` (Vitest): from the press of `1` until `2` starts a new game, neither the word `next` nor a
-  piece is drawn beside the well; on the board of 34 columns the columns `next` had are empty and
-  every square of the well is where it was; `2` brings `next` back there.
+  piece is drawn beside the well; on every level's board the columns `next` had are empty and every
+  square of the well is where it was; `2` brings `next` back there.
+
+Added on 2026-12-13, for decision 16, in place of the lines above that checked the search that chose
+a solve's pieces, a solve's landing mark, the boards of 12 by 12, the well alone, and
+`stack: window too short` at 1280 by 720 with text at 200%. Each is carried by a build ticket of
+decision 16. The wording is Claude's, and he has not read it:
+
+- `stack` (Vitest): the fill deals its pieces as the game deals them, places each where the player's
+  weights score its landing highest, clears no row, draws no mark, plays each piece in from the top
+  a turn, a column and a row a tick, starts from your board as it stands, holes kept, and stops on
+  the first piece with no room to appear; `1` after a fill shows the empty well for the beat, then
+  fills from empty; a fresh Down moves the piece one row at once, a held Down moves a row after 100
+  milliseconds and each row after it sooner, down to one every 16, letting Down go stops it at once
+  and the piece falls on at the level's speed, a landing ends the hold, and Left, Right and Up still
+  move and turn the piece while Down is held; the wells are 14, 12 and 10 wide and 18 deep, on
+  boards of 38, 34 and 30 columns by 18 rows; the levels differ in width and fall time; `stack fill`
+  opens filling and `stack solve` opens the opening menu.
+- The frame and the shell (jsdom and Vitest): the frame passes a key's release to the game in play,
+  and releases every key when the game pauses or stops, by Tab, the terminal's menu, a room too
+  small or quitting; a `stack` board too big for the room draws at the largest whole-pixel text size
+  that fits, down to half, the key bar at the text size, and the shell starts the game wherever the
+  frame would draw it; `maze` never shrinks.
+- Browser (Playwright), with Issue #53's replanned checks: at 1280 by 800 with text at 200% the
+  board is whole at the smaller size; at 1280 by 720 with text at 200% `stack` starts; at 360 by 640
+  with text at 200% `stack` prints `stack: window too short`; holding Down moves the piece row after
+  row, and letting it go stops it.
 
 Zack's hands, as with the terminal and the shell: no game's pull request merges until he has
 played it, and for `portal` until he has approved each chamber.
@@ -1145,6 +1198,12 @@ those words in it. Decisions 4, 6 and 9 carry the pick, in Claude's wording, whi
 That `next` is back when `2` starts a new game is Claude's call (call 28), and he has not ruled on
 it.
 
+Since decision 16, `1` in `stack` fills the well rather than solving it, and this pick holds for the
+fill: from the press of `1` until `2` starts a new game, nothing is drawn beside the well. Where
+this decision says that `stack` solves itself, it now fills itself. One line below reads differently
+for the fill: `stack`'s solve was the same at every level, and the fill is not, since a wider well
+takes more pieces.
+
 The same change puts right four lines that the pass correcting the drafted tickets had found wrong
 on 2026-11-30, after the second review round, and that were left as they stood. He was told of them
 on 2026-12-01 in these words: "Four small inconsistencies in the spec's list of checks (decision 9),
@@ -1166,6 +1225,155 @@ which those words did not say. He has not read them:
 
 No ticket changes for these four. The tickets already held each.
 
+### 16. After playing it: Zack's notes on stack
+
+On 2026-12-11 Zack played `stack` from the branch of #76 (Issue #53), not yet merged, with
+`yarn dev`. His notes, in chat that day, his words: "This looks pretty good. The well is a bit
+shallow and narrow. The down arrow should move it quicker on press and exponentially speed up on
+hold. Lines should disappear when user is playing like regular tetris. On solve it should randomly
+generate just like the regular game and place in the optimal position to fill the board. I think
+"fill" is more appropriate than "solve" for this game."
+
+Before he answered anything more he was told, in chat: that full rows already clear in his own play,
+which a check holds ("clears a full row in play, and draws no landing mark at any tick" in
+`projects/resume/test/components/Terminal/games/stack/stackGame.test.ts`); that the well twelve by
+twelve is one of the things decision 7 lists as setting `stack` apart from Tetris, whose field is 10
+wide by 20 tall; and that the court named "the dimensions of the playing field" among protected
+expression (decision 7). His call. Nothing changed for his note on lines: full rows already clear in
+his own play, and none clears in the fill, by his pick below.
+
+Asked whether to merge #76 now and build these as follow-ups, or hold it, his words in chat that
+day: "hold until built" ("Order of work").
+
+Asked on a picker the same day, "When 1 fills the well with random pieces, what should it end on?
+Random shapes can't always fill a 12 by 12 well with no gaps.", he picked the second row, option
+text: "Truly random pieces, each placed where a strong player would put it; no rows clear; it stops
+when the next piece has no room, so it can end with gaps". The first row, a fill that always left a
+full well, showed as the recommendation, and he passed over it; the log of that sitting keeps no
+more of its words.
+
+Six questions went to him the same day on a page, `stack-feedback-page-1`, which drew its boards
+with the site's own classes and stylesheet and played a sketch of the fill by a stand-in player
+("the classic weights for height, holes and bumpiness") on a well 12 by 12. His answers, submitted
+by 14:38 EST, are `stack-feedback-page-1-answers.json` in the pages folder; the page itself and the
+log of that sitting are in a folder git ignores. He typed one answer, ticked five rows, four of them
+the recommended row, and wrote no note. Each question, his answer and the rows he passed over:
+
+- q1, "How big should the well be?", Other, his words: "I think easy should be wider and as it gets
+  harder it gets more narrow". He passed over every size drawn: "12 wide, 12 deep: as it is"; "14
+  wide, 13 deep: the most that fits every window measured"; "14 wide, 18 deep"; "10 wide, 20 deep:
+  Tetris's own size", whose row named the court's list and decision 7; and the recommended row, "14
+  wide, as deep as the window allows, from 13 up to 20". His answer named no size and said nothing
+  of depth, so both went to him again on 2026-12-13 (below).
+- q2, "In the fill, how does each piece get to its spot?", the recommended row, option text: "As a
+  player plays: it comes in at the top, turns and slides over, then falls", whose body began: "No
+  mark: the piece appears where yours do, turns, moves across a column a tick, then falls a row a
+  tick. It reads as someone playing." He passed over "As now: its spot is marked, then it drops
+  straight in".
+- q3, "Where does the fill start?", the recommended row, option text: "From your board as it stands,
+  holes and all", body: "The strong player takes over your game where you left it. `1` after a fill
+  starts again from an empty well." He passed over "Always from an empty well".
+- q4, "Down, pressed and held: is this the feel?", whose subtitle read "The numbers are yours to set
+  by feel when you play the build, in `stackTiming.ts`.", the recommended row, option text: "A press
+  moves it down one row at once; held, each row comes sooner than the last", body: "Held, it moves a
+  row every 100 ms, then 75, 56, 42 and so on, each wait three quarters of the last, down to a row
+  every 16 ms. Letting go stops it, and the piece falls on at the level's speed." He passed over "A
+  press moves it down one row; held, it falls at one steady fast speed".
+- q5, "Is there still a way to drop a piece straight to the bottom?", the recommended row, option
+  text: "No: holding Down gets it there fast", body: "The bar keeps its words:
+  `←→ move   ↑ turn   ↓ drop   1 fill   2 new game   3 quit`." He passed over "Space drops it
+  straight to its landing, as Tetris does".
+- q6, "Where does the word fill replace solve?", whose subtitle read "`maze` keeps `solve` either
+  way.", the second row and not the recommended one, option text: "fill only", body: "`stack solve`
+  opens the game's menu, as any word the shell does not know for a game does." He passed over the
+  recommended row, "The bar reads `1 fill`, and `stack fill` opens straight into a fill;
+  `stack solve` does too", and "Only the bar changes".
+
+On 2026-12-13, in chat, the well's size went to him again. Of the widths, he picked the first of
+three numbered rows, the recommended one, option text: "Easy 14, medium 12, hard 10. All three keep
+`next` beside the well on a phone." The log of that sitting keeps neither of the two rows he passed
+over. Of the depth, offered as deep as the room allows, 13 rows, 18, or his own, he asked: "Can we
+have a set size of something like 18 and just resize the render on smaller screens? What depth is
+the normal Tetris?" He was told that Tetris is 10 wide by 20 tall, so hard at 10 by 18 is near it
+but not the same, and shown: 18 rows at every level; a board that does not fit draws at a smaller
+text size chosen so the whole board fits, each row a whole pixel; about three quarters of the text
+size at 1280 by 800 with text doubled; no smaller than half size, below which the too-narrow or
+too-short line shows as now; the key bar keeps the text size; and the frame learns this for `stack`
+only, `maze` unchanged. Asked "Shall I go with 18 rows at every level, shrinking to fit smaller
+windows down to half size?", he answered, his words: "yes that would be perfect".
+
+The same day he was told that on key repeats alone a held Down's second row comes at the system's
+first repeat, 225 milliseconds after the press on his Mac, rather than 100, and that exact timing
+needs the key's release passed from the terminal's input handling through the game frame. Asked
+"Should Down work on key repeats alone, or should I add the release so the timing is exact?", his
+words: "Release so timing is exact". So while a game is up the engine listens for a key's release
+and the frame passes it to the game in play, and decision 1's line on who owns the keys gains the
+release. Issue #79 builds it, with an optional `handleKeyUp` and `releaseKeys` on `TerminalGame`
+(`projects/resume/components/Terminal/games/types.ts`). A press of Down moves the piece one row at
+once; held, the next rows come 100, 75, 56, 42, 32, 24 and 18 milliseconds apart, then one every 16,
+and letting go stops it at once (decision 4, "Playing").
+
+What stays as it was: the fill's tick, 80 milliseconds times 0.88 a piece down to 6 (decision 4);
+`1` after a fill starting again from an empty well, as q3's row said, shown empty and unmarked for
+240 milliseconds first, his pick of 2026-12-10 (`EMPTIED_WELL_BEAT_MILLISECONDS` in
+`projects/resume/components/Terminal/games/stack/stackTiming.ts`); nothing drawn beside the well
+from `1` until `2` (decision 15, whose "solves itself" now reads as the fill); full rows clearing in
+his own play, which was already built; and the rule of decision 4's "Shades" for the fill's own
+pieces.
+
+Two earlier picks no longer apply. With the search gone, so is its way of giving up, his pick of
+2026-11-30: "Say so in the spec: a search that runs out counts as giving up, and the well empties"
+(decision 13). With no landing mark, so is the question of its floor, his pick of that evening: "No
+floor now: build it as page 3 played it, and I set it by feel when I play the build (#53)" (decision
+14).
+
+What his answers leave unsaid, each Claude's call (calls 29 to 31). Zack may overrule any of them,
+and he has ruled on none:
+
+- The narrow board, the well alone with no `next`, is dropped (call 29). With a board drawn smaller
+  where it does not fit, the board with `next` fits wherever the well alone did: in a room of 24
+  columns at 28-pixel text, about 404 pixels across, the medium board's 34 columns fit at 19 pixels,
+  easy's 38 at 17 and hard's 30 at 22, all above half. So `next` shows beside the well at every
+  size, as his pick of the widths says of a phone, and call 27 gives way to it.
+- The fill's player (call 30), as decision 4's "The fill" sets it out: aggregate height times -0.51,
+  holes times -0.36 and bumpiness times -0.18, the weights of Yiyuan Lee
+  (https://codemyroad.wordpress.com/2013/04/14/tetris-ai-the-near-perfect-player/; the exact values
+  0.510066, 0.35663 and 0.184483 are in
+  https://github.com/LeeYiyuan/tetrisai/blob/gh-pages/js/game_manager.js, under the MIT licence).
+  His fourth weight, complete lines, has no use where no row clears. The player looks only at the
+  piece it places, and a quarter turn takes a tick of its own, as a column and a row do.
+- Down's hold (call 31): a landing ends it, so the next piece moves only on a fresh press and one
+  long hold never drops piece after piece; Left, Right and Up still move and turn a piece while Down
+  is held; and the frame releases every key for a game that pauses or stops, by Tab, the terminal's
+  menu, a room too small or quitting, since a release made then never reaches it.
+
+How long a fill lasts on the new wells was measured only on a port of these rules in Python, run
+over 200 seeds while drafting the build tickets and not kept: about 53, 46 and 38 pieces in about
+14, 13 and 12 seconds on easy, medium and hard, against about 8 seconds for the solve of a well 12
+by 12, and so longer than the few seconds decision 1 gives a solve. Its times stay his to set by
+feel.
+
+What this changed in the document, in Claude's wording, which he has not read: the Status line and
+the opening; in decision 1, "`solve` after the name", "The keys" and "Fitting"; in decision 4, its
+first paragraph, "The well", "`next` when it fits", "Playing", "Levels", "The solve", now "The
+fill", and "After a solve", now "After a fill"; in decision 6, four rows of the table and the lines
+under it; in decision 7, the list of what the game does not share and two sentences after it; in
+decision 9, the `stack` lines that checked the search, a solve's landing mark, the boards of 12 by
+12, the well alone and `stack: window too short` at 1280 by 720 with text at 200%, the browser line
+on 360 wide with text at 200%, and a list added; a paragraph of decision 15; "Order of work";
+"Claude's calls", its opening, calls 7, 18 and 27, and calls 29 to 31; "Measurements", where the
+figures of the search moved from decision 4; and "The pages". In the pages folder
+`stack-feedback-page-1-answers.json` was added, a copy byte for byte of the page's saved answers,
+and the folder's README lists it.
+
+Left as they stood, as the record of what was decided before: the line of "Goals" that names each
+landing spot marked in `stack`; the two rows of "Approaches" on `stack`'s solve; decisions 12 to 14,
+which say what was found and picked when each was written, among them a solve's landing spot shown
+for three ticks (decision 12), the search giving up (decision 13) and `stack` playing without `next`
+where only the well fits (decision 14); and the line of "Left to the builder" on the limits of two
+searches, of which only `portal`'s is left. Where any of them and this decision disagree, this
+decision holds.
+
 ## Order of work
 
 Page 5, option text: "maze, then stack, then portal". Whichever goes first carries the frame, so the
@@ -1180,6 +1388,12 @@ build tickets are:
 
 One ticket for each game at least. The project-manager breakdown decides whether the frame is split
 from `maze`. Each is drafted after he approves this document, and none is filed without his word.
+
+On 2026-12-11 Zack played `stack` from the branch of #76 (Issue #53) with `yarn dev`, and was asked
+whether to merge #76 now and build his notes as follow-ups, or hold it. His words: "hold until
+built" (decision 16). So #76 waits until decision 16 is built, by tickets filed on 2026-12-13 under
+#43: the fill (#78), Down held and released (#79), the wells by level (#80), a board drawn smaller
+to fit the room (#81) and the word `fill` (#82). Issue #77 writes decision 16 into this document.
 
 ## Later
 
@@ -1219,7 +1433,9 @@ the evening of 2026-11-30, when he let them stand: "They stand as written, and I
 dislike when I play each build" (option text, decision 14). Calls 22 and 23 below are two of
 decision 13's, made from calls 8 and 20, call 24 came of writing in his answers on page 7, and calls
 25 to 27 of writing in his answers of that evening. Call 28 came of writing in his pick of
-2026-12-01 (decision 15), and he has not ruled on it.
+2026-12-01 (decision 15), and he has not ruled on it. Calls 29 to 31 came of writing in his answers
+of 2026-12-11 and 2026-12-13 (decision 16), and he has not ruled on them; calls 7, 18 and 27 say
+what that decision changed in them.
 
 Shown on a page and not corrected:
 
@@ -1232,7 +1448,9 @@ Shown on a page and not corrected:
    where you stand, the board rests afterwards.
 7. `stack`: the well twelve by twelve; levels change only the speed; the keys; `next`; one colour
    family, nothing changing on landing, no landing mark in play, no rows pushed up, nothing filling
-   the well when a game ends.
+   the well when a game ends. Since decision 16 the wells are his, 14, 12 and 10 wide by level and
+   18 deep, the levels change the width as well as the speed, Down is his, and `next` shows at every
+   size (call 29).
 8. `portal`: three chambers, one a level; the two portals told apart by shade and mark; nothing
    taken from Valve's game or the Flash version.
 9. A key bar too long for the window drops its words and keeps its keys.
@@ -1260,7 +1478,8 @@ New in this document:
     each piece is picked at random; no speeding up within a game; the falling piece is taken away
     when a solve starts; after a solve, `1` solves again from an empty well; the first speeds of
     800, 500 and 250 milliseconds a row; a piece holds its shade by number, so the theme switch
-    recolours a board.
+    recolours a board. Since decision 16 these hold for the fill: the falling piece is taken away
+    when a fill starts, and after a fill `1` fills again from an empty well, shown empty first.
 19. `portal`: when no way out is found from where you stand, the chamber starts again and the solve
     plays from the start; a chamber is no larger than the maze's board at its level.
 20. A board's row is the text size times 1.35, rounded to a whole pixel.
@@ -1293,12 +1512,28 @@ was told of them in chat and has ruled on none:
     is the one with the narrowest board, a game that is up is judged against the level being played,
     and the opening menu against every level (decisions 1 and 14).
 27. `stack`: a game running when the room narrows under 34 columns drops `next` and plays on, and
-    shows it again when the room is back (decisions 4 and 14).
+    shows it again when the room is back (decisions 4 and 14). Superseded on 2026-12-13 by call 29:
+    no board leaves `next` out (decision 16).
 
 Made on 2026-12-01, while writing his pick of decision 15 into this document. He has not ruled on
 it:
 
 28. `stack`: after a solve, `next` is back when `2` starts a new game (decisions 4 and 15).
+
+Made on 2026-12-13, while writing his answers of decision 16 into this document. He has not ruled on
+them:
+
+29. `stack`: the narrow board, the well alone with no `next`, is dropped. A board too big for the
+    room draws smaller, down to half the text size, and the board with `next` fits wherever the well
+    alone did, so `next` shows beside the well in your own play at every size (decisions 1, 4 and
+    16). Call 27 gives way to it.
+30. `stack`: the fill's player scores each landing by aggregate height, holes and bumpiness,
+    weighted -0.51, -0.36 and -0.18 after Yiyuan Lee, and takes the highest, looking at no piece
+    after the one it places; a turn in the fill takes a tick of its own, as a column and a row do
+    (decisions 4 and 16).
+31. `stack`: a landing ends a held Down, so the next piece moves only on a fresh press, and Left,
+    Right and Up still move and turn a piece while Down is held; when a game pauses or stops, the
+    frame releases every key for it (decisions 1, 4 and 16).
 
 ## Measurements
 
@@ -1317,12 +1552,22 @@ Each is in the pages folder with the script that made it, unless its line says i
   quarter of the mazes under 10% and a quarter over 30% (`maze_measures.py`,
   `maze-measures.json`). `check_maze.py` holds the maze and its searches to five known answers
   first.
-- Random orders rarely fill a well, and the search that chooses its pieces fills a well 12 by 12 in
-  a median 127 steps over 200 tries, the slowest taking 167,321 (`well_filling.py`,
-  `well-filling.json`).
-- With limits on the search: how often it starts over on an empty well, and how often it can finish
-  a board in play (`solver_limits.py`, `solver-limits.json`). `check_solver.py` holds the search to
-  seven known answers, and both scripts run it before they measure.
+- Random orders rarely fill a well. Of 300 orders dealt from shuffled bags of the seven shapes, 20
+  could fill a well 6 by 6 exactly, 88 a well 8 by 6, and 84 a well 8 by 8; of 300 picked a piece at
+  a time with no memory, which is how the game deals, 23, 50 and 59 could. The search that chose its
+  pieces filled a well 12 by 12 in a median 127 steps over 200 tries, the slowest taking 167,321
+  (`well_filling.py`, `well-filling.json`).
+- With limits on the search: how often it started over on an empty well, and how often it could
+  finish a board in play (`solver_limits.py`, `solver-limits.json`). With a limit of 20,000 steps,
+  197 of 200 tries on an empty well finished inside it, half of them in 124 steps or fewer, and 3
+  had to start over. Given three tries of 4,000 steps on boards with no gap on which exactly 6, 12,
+  18 or 24 pieces had landed, it finished all 40 boards with 6 or 12 pieces down, 34 of 40 with 18
+  down, and 25 of 40 with 24 down. `check_solver.py` holds the search to seven known answers, and
+  both scripts run it before they measure.
+- Those two are the record of the search that chose a solve's pieces, which decision 4 described
+  until decision 16 dropped it, and of why the fill that took its place can end with gaps: random
+  pieces seldom fill a well exactly. The main figures of decision 4's account of the search moved
+  into them on 2026-12-13; the rest are in the files they name.
 - Four shades always do for touching pieces never to match, by the four colour theorem; three did
   not do for the board on page 3 (`tones` in `well_drawing.py`).
 - The shades against each other and against the screen in both themes: contrast, lightness and
@@ -1343,14 +1588,16 @@ browser on a slow machine, and anything in a browser other than Chrome on one Ma
 `docs/superpowers/brainstorm/2026-11-29-minigames/` holds the seven pages as he saw them, his
 answers to each, his answers on the two forms of the evening of 2026-11-30
 (`closing-form-1-answers.json` and `closing-form-2-answers.json`) and on a third the next morning
-(`closing-form-3-answers.json`), the decisions log in the order things were said, the scripts that
-drew the mockups and made the measurements, and a README saying how to open a page again and how to
-check that the scripts still draw it. Some of the mockups move: the three searches on page 2 and the
-solves of `stack` on page 3 replay, the three-key maze on page 3 and the maze's key bar and list on
-page 4 work by buttons, the real-time run on page 4 loops, and the `portal` chamber on page 4 is
-played with the keys. Pages 1 to 4 start moving when they load and have no pause. The playable
-chamber has no name for a screen reader, and the line under it that answers your moves is not
-announced. Page 7 does not move. They are kept as he saw them, and the README says so.
+(`closing-form-3-answers.json`), his answers on page `stack-feedback-page-1` of 2026-12-11
+(`stack-feedback-page-1-answers.json`, without the page), the decisions log in the order things were
+said, the scripts that drew the mockups and made the measurements, and a README saying how to open a
+page again and how to check that the scripts still draw it. Some of the mockups move: the three
+searches on page 2 and the solves of `stack` on page 3 replay, the three-key maze on page 3 and the
+maze's key bar and list on page 4 work by buttons, the real-time run on page 4 loops, and the
+`portal` chamber on page 4 is played with the keys. Pages 1 to 4 start moving when they load and
+have no pause. The playable chamber has no name for a screen reader, and the line under it that
+answers your moves is not announced. Page 7 does not move. They are kept as he saw them, and the
+README says so.
 
 A reviewer read this document cold on 2026-11-29, as someone about to plan the build. Its five
 questions were about a solve losing focus, `solve` with no level, what the terminal's menu does to a
@@ -1364,3 +1611,5 @@ in the decisions log.
 - #27: typed commands on phones, deferred, so the games are too.
 - #28: the eggs beyond the shell, of which #32 is a child.
 - #43: the build of the three games, in fifteen tickets, #44 to #58. It is a child of #28 too.
+- #77 to #82: decision 16's build, filed under #43 on 2026-12-13. #76, the pull request of Issue #53,
+  waits on them.
