@@ -33,6 +33,11 @@ The answers of that evening and of the next morning came on three forms in chat 
 each question, the rows offered and his answer, and `decisions.md` holds what was written out for
 him before each form.
 
+After he played `stack` on 2026-12-11, one more page, `stack-feedback-page-1`, asked him six
+questions on his notes from playing it. His answers are `stack-feedback-page-1-answers.json`, copied
+here on 2026-12-13 so that the spec's decision 16 cites a file in the repository. The page itself,
+and the log of that sitting, are in a folder git ignores.
+
 ## What each file is
 
 - `pages/minigames-page-<n>.html`: the page as he saw it. Each is an HTML fragment for the
@@ -48,6 +53,10 @@ him before each form.
   2026-11-30, each question as the form gave it back: the question, the rows offered and his answer.
   A question with no rows had a box for his own words. `closing-form-3-answers.json` is the one
   question of the morning of 2026-12-01, in the same shape.
+- `stack-feedback-page-1-answers.json`: the Submit event of the page `stack-feedback-page-1` of
+  2026-12-11, in the shape of `page-<n>-answers.json`. Five of its `selectedLabels` start with the
+  tag the row wore on the page, `SKETCH` or `NO PICTURE`, run into the row's title. It was copied in
+  by hand, a copy byte for byte of the saved file, so `stage_commit.py` does not list it.
 - `build_page<n>.py`: the script that drew page n. Pages 3, 4, 6 and 7 import `build_page2.py`,
   pages 4, 6 and 7 `build_page3.py`, and pages 6 and 7 `build_page4.py`, for the maze, the boards,
   the stills and the styles those pages made, so the same maze, well and chamber are drawn on every
@@ -73,7 +82,8 @@ him before each form.
   in decision 4, decision 11, and the openings of "Claude's calls" and "The pages"). Drafting the
   build tickets the same day added decision 12. The two review rounds of 2026-11-30 added decision
   13 and corrected lines throughout, which the spec's opening names by decision. His answers of the
-  evening of 2026-11-30 added decision 14. His pick of 2026-12-01 added decision 15.
+  evening of 2026-11-30 added decision 14. His pick of 2026-12-01 added decision 15. The file was
+  not made again for decision 16 of 2026-12-13, so it shows the spec as it stood on 2026-12-01.
 - `check_pages.py`: draws the seven pages again from their scripts and compares each with the
   saved page.
 - `font_coverage.py` and `font-coverage.json`: which characters the site's font has.
@@ -115,6 +125,8 @@ him before each form.
 - The two files of the decision-page kit that every page loads from `/files/`.
 - The build tickets, which are issues #44 to #58 under #43, and the reports of the two review
   rounds, which are in a folder git ignores.
+- The page `stack-feedback-page-1` of 2026-12-11 and the log of the sitting it came from, which are
+  in a folder git ignores. The spec's decision 16 quotes what was said there.
 
 ## The pages move
 
