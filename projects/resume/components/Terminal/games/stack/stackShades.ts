@@ -10,43 +10,43 @@ const SIDES = [
   { column: 0, row: 1 },
 ] as const
 
-// What touches each of the solver's pieces: the other solver pieces, by index, and the shades of
+// What touches each of the fill's pieces: the fill's other pieces, by index, and the shades of
 // the board pieces.
-type Neighbours = { boardShades: Set<Shade>; solverPieces: Set<number> }
+type Neighbours = { boardShades: Set<Shade>; fillPieces: Set<number> }
 
 /**
- * Who owns each square once every piece has landed: a board piece by its number, or a solver piece
- * by its index. Board pieces are kept apart from solver pieces by the `isSolver` flag.
+ * Who owns each square once every piece has landed: a board piece by its number, or a fill piece
+ * by its index. Board pieces are kept apart from fill pieces by the `isFill` flag.
  */
 function neighboursOf(board: Well, pieces: readonly (readonly Square[])[]): Neighbours[] {
   const owner = board.map((line) =>
     line.map((square) =>
-      square ? { isSolver: false, number: square.piece, shade: square.shade } : null,
+      square ? { isFill: false, number: square.piece, shade: square.shade } : null,
     ),
   )
   pieces.forEach((squares, index) => {
     for (const { column, row } of squares) {
-      owner[row][column] = { isSolver: true, number: index, shade: 0 }
+      owner[row][column] = { isFill: true, number: index, shade: 0 }
     }
   })
   const neighbours = pieces.map(() => ({
     boardShades: new Set<Shade>(),
-    solverPieces: new Set<number>(),
+    fillPieces: new Set<number>(),
   }))
   owner.forEach((line, row) =>
     line.forEach((one, column) => {
       for (const side of SIDES) {
         const other = owner[row + side.row]?.[column + side.column]
-        if (!one || !other || (one.isSolver === other.isSolver && one.number === other.number)) {
+        if (!one || !other || (one.isFill === other.isFill && one.number === other.number)) {
           continue
         }
         for (const [mine, theirs] of [
           [one, other],
           [other, one],
         ]) {
-          if (mine.isSolver && theirs.isSolver) {
-            neighbours[mine.number].solverPieces.add(theirs.number)
-          } else if (mine.isSolver) {
+          if (mine.isFill && theirs.isFill) {
+            neighbours[mine.number].fillPieces.add(theirs.number)
+          } else if (mine.isFill) {
             neighbours[mine.number].boardShades.add(theirs.shade)
           }
         }
@@ -57,8 +57,8 @@ function neighboursOf(board: Well, pieces: readonly (readonly Square[])[]): Neig
 }
 
 /**
- * A backtracking search over the solver's pieces, the most touched first, as the brainstorm's
- * `tones` shades. Two touching solver pieces never share a shade. When `isStrict`, no piece takes
+ * A backtracking search over the fill's pieces, the most touched first, as the brainstorm's
+ * `tones` shades. Two touching fill pieces never share a shade. When `isStrict`, no piece takes
  * the shade of a board piece it touches either, and the search stops past its step limit;
  * otherwise those shades are tried last.
  */
@@ -67,9 +67,9 @@ function shadeBacktracking(neighbours: readonly Neighbours[], isStrict: boolean)
     .map((_, index) => index)
     .sort(
       (one, other) =>
-        neighbours[other].solverPieces.size +
+        neighbours[other].fillPieces.size +
         neighbours[other].boardShades.size -
-        (neighbours[one].solverPieces.size + neighbours[one].boardShades.size),
+        (neighbours[one].fillPieces.size + neighbours[one].boardShades.size),
     )
   const shades = new Map<number, Shade>()
   let steps = 0
@@ -83,9 +83,9 @@ function shadeBacktracking(neighbours: readonly Neighbours[], isStrict: boolean)
       return false
     }
     const piece = order[at]
-    const { boardShades, solverPieces } = neighbours[piece]
+    const { boardShades, fillPieces } = neighbours[piece]
     const free = SHADES.filter(
-      (shade) => ![...solverPieces].some((other) => shades.get(other) === shade),
+      (shade) => ![...fillPieces].some((other) => shades.get(other) === shade),
     )
     const unmatched = free.filter((shade) => !boardShades.has(shade))
     const tried = isStrict
@@ -105,11 +105,17 @@ function shadeBacktracking(neighbours: readonly Neighbours[], isStrict: boolean)
 }
 
 /**
- * A shade for each of the solver's pieces, in their order. No two of them that touch share one, and
+ * A shade for each of the fill's pieces, in their order. No two of them that touch share one, and
  * one takes the shade of a board piece it touches only when no shade is left for it (decision 4,
  * "Shades"). The board's pieces keep theirs.
  */
 export function shadesFor(board: Well, pieces: readonly (readonly Square[])[]): Shade[] {
   const neighbours = neighboursOf(board, pieces)
-  return shadeBacktracking(neighbours, true) ?? shadeBacktracking(neighbours, false) ?? []
+  const shades = shadeBacktracking(neighbours, true) ?? shadeBacktracking(neighbours, false)
+  // The second search has no step limit and keeps only the fill's own pieces apart, which four
+  // shades can always do for pieces on a grid, so this is a slip, never a hard board.
+  if (!shades) {
+    throw new Error("stack: no shading keeps the fill's touching pieces apart")
+  }
+  return shades
 }
