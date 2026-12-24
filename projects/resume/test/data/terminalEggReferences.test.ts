@@ -82,6 +82,10 @@ describe('the references file', () => {
     expect(lines).toContain('The Expanse (show): amos, beltalowda, cant, miller, ping ceres')
   })
 
+  it('names Tetris as where stack comes from', () => {
+    expect(printed(REFERENCES_FILE_COMMAND)).toContain('Tetris (video game): stack')
+  })
+
   it('goes by the name of a work, in order, so a visitor can find one', () => {
     const works = EGG_REFERENCES.map(({ work }) => work)
 

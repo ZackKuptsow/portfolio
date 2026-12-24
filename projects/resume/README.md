@@ -244,8 +244,11 @@ the terminal's clock from where you stand, or from the start once you have walke
 is spread over one total time at every level, `SEARCH_MILLISECONDS` in `games/maze/searchTiming.ts`,
 which is Zack's to set by feel. Its checks pass a seeded random and a stand-in `GameScreen`.
 
-`stack` is the second game on the frame, `createStackGame()` in `games/stack/stackGame.ts`, not yet
-in `createTerminalGames()`, so no visitor can start it. Its rules are `stackPlay.ts` and its solver
+`stack` is the second game on the frame, `createStackGame()` in `games/stack/stackGame.ts`, and the
+second in `createTerminalGames()`, so typing `stack` at the prompt plays it: the falling-pieces
+game, whose solve marks each landing spot and fills the well without clearing a row.
+`ls /usr/games` lists it, `hint` can name it, and `references.txt` names Tetris as where it comes
+from. Its rules are `stackPlay.ts` and its solver
 `stackSolver.ts`. A piece falls a row every `FALL_MILLISECONDS` of the level on the game's own
 `later`, and Left, Right, Up and Down move, turn and drop it. `stackBoard.ts` draws the well: every
 square of a piece a brick in its shade by number, `shade-0` to `shade-3`, with a line round it in
@@ -257,8 +260,8 @@ one `clock.after` for each frame `stackSolveFrames.ts` makes: a well the solve c
 for a beat first, then each landing marked `··`, then the piece dropping in from the top a row a
 tick, with nothing beside the well until `2` starts a new game. The fall times, the solve's tick,
 how long a landing shows and the beat are in `games/stack/stackTiming.ts`, Zack's to set by feel.
-Its checks pass a seeded random and a stand-in
-`GameScreen` whose `later` the check fires by hand.
+Its checks pass a seeded random and a stand-in `GameScreen` whose `later` the check fires by hand,
+and the engine's side is checked in the browser (`test-browser/stack.spec.ts`).
 
 ## The projects page
 
@@ -512,6 +515,11 @@ jsdom cannot see:
   and the board is not; the board is whole on a phone and at twice the text size, its rows whole
   pixels, and a line in the screen's colour only where a lit square meets one of another kind
   (`maze.spec.ts`).
+- `stack` takes the whole screen and gives it back as it stood; the well and `next` are whole on a
+  phone and at twice the text size, the well alone in a room measured at 24 to 33 columns, and
+  `stack: window too short` one row short; every square of a piece has a line in the screen's
+  colour on all four sides, read from the pixels; `1` plays the solve busy, a key or a click lands
+  it on a full well, and no row clears on the way (`stack.spec.ts`).
 - Skills prints its columns one at a time, in whole lines, and a click or plain view part way through
   leaves none half printed (`skillsColumns.spec.ts`).
 - One swipe does one thing: played as a trackpad sends it, momentum and all, the hardest flick types

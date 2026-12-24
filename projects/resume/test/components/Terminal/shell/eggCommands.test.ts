@@ -331,17 +331,34 @@ describe('the guidance', () => {
         egg.kind === 'command' && egg.name !== 'ping' ? [egg.name] : [],
       ),
       'maze',
+      'stack',
     ]
 
     expect(printed('hint', { ...state, history: everythingButPing })).toEqual(['Try: ping ceres'])
+  })
+
+  it('hint names stack once every other command is in the history', () => {
+    const everythingButStack = [
+      ...terminalEasterEggs.flatMap((egg) => (egg.kind === 'command' ? [egg.name] : [])),
+      'maze',
+    ]
+
+    expect(printed('hint', { ...state, history: everythingButStack })).toEqual(['Try: stack'])
   })
 
   it('hint says so once everything has been tried', () => {
     const everything = [
       ...terminalEasterEggs.flatMap((egg) => (egg.kind === 'command' ? [egg.name] : [])),
       'maze',
+      'stack',
     ]
 
     expect(printed('hint', { ...state, history: everything })).toEqual(['You found them all.'])
+  })
+
+  it('ls /usr/games lists stack beside maze and the eggs', () => {
+    const { listing } = runCommandLine('ls /usr/games', state, context).outcomes[0]
+
+    expect(listing).toEqual(expect.arrayContaining(['fortune', 'maze', 'stack']))
   })
 })

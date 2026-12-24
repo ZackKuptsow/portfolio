@@ -181,8 +181,8 @@ almost an easter egg in and of itself."
 ### Games
 
 Decided with Zack from 2026-11-27 to 2026-12-01; the design is
-`docs/superpowers/specs/2026-11-29-minigames-design.md`. `maze` is the first game a visitor can
-type, and `stack` and `portal` follow it into the same frame.
+`docs/superpowers/specs/2026-11-29-minigames-design.md`. `maze` and `stack` are the games a visitor
+can type, and `portal` follows them into the same frame.
 
 - A game starts by its name at the prompt, or its path in `/usr/games`, and takes the whole screen,
   as vim, less and top do (his pick, page 1). The title bar, the prompt row and the footer stay; the
@@ -209,6 +209,14 @@ type, and `stack` and `portal` follow it into the same frame.
 - A lit square has a line in the screen's colour on each side it shares with a lit square of
   another kind, and the walls stay one solid shape; a mark on a lit square, as your `@`, is in the
   screen's colour (his picks, page 7). A board's row is the text size times 1.35, to a whole pixel.
+- `stack` is the falling-pieces game: a well 12 squares by 12, with `next` and the next piece
+  beside it where the room has 34 columns, and the well alone where it has 24 to 33. Every square of
+  a piece is a brick in one of four shades by number, with a line in the screen's colour on all four
+  sides whatever it touches, and the well's left, right and bottom edges are a line in the arrows'
+  colour. The levels change only how fast a piece falls. `1` plays the solve: it finishes a board
+  with no gap under a piece and empties one that has a gap, then marks each landing `··` and drops
+  the piece into it, filling the well without clearing a row (his picks, pages 3 and 6, and
+  2026-12-10).
 - No game's pull request merges until he has played it.
 
 ### The resume
@@ -326,10 +334,13 @@ stand that evening (`components/Terminal/games/gameWords.ts`):
   `stack: window too short`, where a level is narrow enough and none fits for its rows.
 - `maze`: the bar `←↑↓→ move   1 solve   2 new maze   3 quit`; after `1`, `solve with` over `flood`,
   `walker`, `dead ends`, under the bar `↑↓ choose   enter watch   esc back`.
-- `ls /usr/games` lists `maze` with the eggs, `hint` can print `Try: maze`, and `which maze` prints
-  `/usr/games/maze`.
-- Nothing prints after quitting, walking out or a solve ending, and `references.txt` has no line for
-  `maze`, which comes from no work.
+- `stack`: the bar `←→ move   ↑ turn   ↓ drop   1 solve   2 new game   3 quit`, and `next` beside
+  the well in your own play where the room has 34 columns.
+- `ls /usr/games` lists `maze` and `stack` with the eggs, `hint` can print `Try: maze` or
+  `Try: stack`, and `which maze` prints `/usr/games/maze`.
+- Nothing prints after quitting, walking out, the well filling to the top or a solve ending.
+  `references.txt` has no line for `maze`, which comes from no work, and for `stack` it reads
+  `Tetris (video game): stack` (his pick, page 5).
 
 ## Colours
 

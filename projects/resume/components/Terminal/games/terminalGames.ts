@@ -1,4 +1,5 @@
 import { createMazeGame } from './maze/mazeGame'
+import { createStackGame } from './stack/stackGame'
 
 import type { TerminalGame } from './types'
 
@@ -8,5 +9,5 @@ import type { TerminalGame } from './types'
  * the shell and to its frame. Each game's ticket adds its game here.
  */
 export function createTerminalGames(): readonly TerminalGame[] {
-  return [createMazeGame()]
+  return [createMazeGame(), createStackGame()]
 }
