@@ -2,18 +2,19 @@
 
 Date: 2026-11-29 · Issue #32 · Read against `origin/main` @ 554ba02
 
-**Status: approved by Zack on 2026-11-29, on page 6 (`minigames-page-6`), as that page showed it (`spec-as-shown-on-page-6.md`). Every line written between that approval and the merge on 2026-11-30, decisions 12 and 13 among them, he let stand on the evening of 2026-11-30: "They stand as written, and I overrule any I dislike when I play each build" (option text, decision 14). His picks of 2026-11-30, on pickers, on a seventh page (`minigames-page-7`) and on two forms that evening, quoted in decisions 13 and 14, are his. The lines that carry out decision 14, calls 25 to 27 among them, were written after that ruling, and he has not read them. His pick of 2026-12-01, on a third form, is quoted in decision 15. He has not read the lines that carry it out, call 28 among them, or the four lines that decision put right. His notes of 2026-12-11, after playing `stack`, and his answers of that day and of 2026-12-13, in chat, on a picker and on a page (`stack-feedback-page-1`), with his "hold until built" for #76, are quoted in decision 16. He has not read the lines that carry them out, calls 29 to 31 among them.**
+**Status: approved by Zack on 2026-11-29, on page 6 (`minigames-page-6`), as that page showed it (`spec-as-shown-on-page-6.md`). Every line written between that approval and the merge on 2026-11-30, decisions 12 and 13 among them, he let stand on the evening of 2026-11-30: "They stand as written, and I overrule any I dislike when I play each build" (option text, decision 14). His picks of 2026-11-30, on pickers, on a seventh page (`minigames-page-7`) and on two forms that evening, quoted in decisions 13 and 14, are his. The lines that carry out decision 14, calls 25 to 27 among them, were written after that ruling, and he has not read them. His pick of 2026-12-01, on a third form, is quoted in decision 15. He has not read the lines that carry it out, call 28 among them, or the four lines that decision put right. His notes of 2026-12-11, after playing `stack`, and his answers of that day and of 2026-12-13, in chat, on a picker and on a page (`stack-feedback-page-1`), with his "hold until built" for #76, are quoted in decision 16. He has not read the lines that carry them out, calls 29 to 31 among them. His picks of 2026-12-23, on a page drawn from the built fill (`stack-fill-page-1`), are quoted in decision 17. He has not read the lines that carry them out.**
 
-Decided with Zack between 2026-11-27 and 2026-12-13, in chat, on five decision pages and on pickers,
+Decided with Zack between 2026-11-27 and 2026-12-23, in chat, on five decision pages and on pickers,
 and approved by him on a sixth on 2026-11-29. A seventh page, on 2026-11-30, put to him three things
 about lit squares that the review had left as Claude's calls (decision 13). That evening, after the
 pull request merged, he answered what decision 13 had left to him (decision 14). The next morning he
 answered one question more (decision 15). On 2026-12-11 he played `stack` and gave his notes on it,
 and that day and on 2026-12-13 he answered what they left open, in chat, on a picker and on one more
-page, `stack-feedback-page-1` (decision 16). His words are quoted. Where he ticked a row and typed
-nothing, the row is quoted and called "option text". The calls that are Claude's are marked
-"Claude's call" and listed again near the end. The pages, his answers and the measurements are in
-`docs/superpowers/brainstorm/2026-11-29-minigames/` (see "The pages").
+page, `stack-feedback-page-1` (decision 16). On 2026-12-23, with the fill built, he answered four
+questions on it on one more page, `stack-fill-page-1` (decision 17). His words are quoted. Where he
+ticked a row and typed nothing, the row is quoted and called "option text". The calls that are
+Claude's are marked "Claude's call" and listed again near the end. The pages, his answers and the
+measurements are in `docs/superpowers/brainstorm/2026-11-29-minigames/` (see "The pages").
 
 What he approved is the text page 6 showed, kept as `spec-as-shown-on-page-6.md` in that folder.
 Three things changed it afterwards. He had ruled on none of the lines they wrote until the evening
@@ -33,7 +34,11 @@ changed lines in the Status line, this opening, decisions 3, 4, 6 and 9, "Claude
 opening and call 28) and "The pages", and he has not read those either. A sixth, on 2026-12-13,
 after he had played `stack`, added decision 16 and changed lines in the Status line, this opening,
 decisions 1, 4, 6, 7, 9 and 15, "Order of work", "Claude's calls" (its opening, calls 7, 18 and 27,
-and calls 29 to 31), "Measurements" and "The pages", and he has not read those either.
+and calls 29 to 31), "Measurements" and "The pages", and he has not read those either. A seventh,
+on 2026-12-23, after the fill was built (#78), added decision 17 and changed lines in the Status
+line, this opening, decision 4 ("Where each goes" and "After a fill"), decision 16's line on calls
+29 to 31, "Claude's calls" (its opening and the line over calls 29 to 31) and "The pages", and he
+has not read those either.
 `spec-after-approval.diff` in the folder shows every line that differed from the text he approved up
 to 2026-12-01, before decision 16.
 
@@ -447,20 +452,21 @@ of that search stay under "Measurements", as the record of the search that was d
 random pieces seldom fill a well.
 
 - *Which pieces.* Each is dealt at random, as the game deals in play, one piece after another.
-- *Where each goes.* Where a strong player would put it. Of every place the piece can reach from
-  where it appears, by turning, sliding and falling as your pieces do, the fill takes the one whose
-  landing leaves the well scoring highest, with no row cleared: its aggregate height times -0.51,
-  plus its holes times -0.36, plus its bumpiness times -0.18. A column's height runs from the floor
-  to its top filled square, and the aggregate height is the sum of them; a hole is an empty square
-  with a filled one above it in its column; bumpiness is the sum of how far each column's height is
-  from its neighbour's. The weights are Yiyuan Lee's
+- *Where each goes.* Where a strong player would put it. Of every place the piece can reach by
+  turning where it appears, then sliding, then falling straight down, as "What plays" shows it, the
+  fill takes the one whose landing leaves the well scoring highest, with no row cleared: its
+  aggregate height times -0.51, plus its holes times -0.36, plus its bumpiness times -0.18. A
+  column's height runs from the floor to its top filled square, and the aggregate height is the sum
+  of them; a hole is an empty square with a filled one above it in its column; bumpiness is the sum
+  of how far each column's height is from its neighbour's. The weights are Yiyuan Lee's
   (https://codemyroad.wordpress.com/2013/04/14/tetris-ai-the-near-perfect-player/), whose exact
   values, 0.510066, 0.35663 and 0.184483, are in
   https://github.com/LeeYiyuan/tetrisai/blob/gh-pages/js/game_manager.js, under the MIT licence.
   Only the numbers are used, and no code. His fourth weight, for complete lines, has no use where no
   row clears, and his player looks at the piece after the one it places, where this one does not.
   The page's own stand-in player used "the classic weights for height, holes and bumpiness".
-  (Claude's call, call 30; the weights are Zack's to set by feel.)
+  (Claude's call, call 30; the weights are Zack's to set by feel. He picked the player that looks at
+  no piece after the one it places, as built, on 2026-12-23: decision 17.)
 - *From your board.* His pick on page `stack-feedback-page-1`, option text: "From your board as it
   stands, holes and all". When `1` is pressed the falling piece is taken away, and the fill plays on
   from your board, its holes kept: no square of yours moves or empties.
@@ -481,7 +487,10 @@ random pieces seldom fill a well.
 **After a fill** the board rests. `1` fills again from an empty well, shown empty and unmarked for
 240 milliseconds first, `2` starts a new game, `3` quits (Claude's call; the 240 milliseconds are
 his pick of 2026-12-10, `EMPTIED_WELL_BEAT_MILLISECONDS` in
-`projects/resume/components/Terminal/games/stack/stackTiming.ts`).
+`projects/resume/components/Terminal/games/stack/stackTiming.ts`). A fill whose first piece has no
+room, as on a game you lost it most often has not, plays no piece: `1` leaves the well as it is,
+with nothing beside it, and counts as a fill, so `1` again fills from an empty well after the beat
+(his pick of 2026-12-23, decision 17).
 
 ### 5. `portal`
 
@@ -1328,7 +1337,8 @@ floor now: build it as page 3 played it, and I set it by feel when I play the bu
 14).
 
 What his answers leave unsaid, each Claude's call (calls 29 to 31). Zack may overrule any of them,
-and he has ruled on none:
+and he had ruled on none when this was written. On 2026-12-23 he picked as built the fill's player
+that call 30 sets out, looking at no piece after the one it places (decision 17):
 
 - The narrow board, the well alone with no `next`, is dropped (call 29). With a board drawn smaller
   where it does not fit, the board with `next` fits wherever the well alone did: in a room of 24
@@ -1373,6 +1383,51 @@ for three ticks (decision 12), the search giving up (decision 13) and `stack` pl
 where only the well fits (decision 14); and the line of "Left to the builder" on the limits of two
 searches, of which only `portal`'s is left. Where any of them and this decision disagree, this
 decision holds.
+
+### 17. After the fill was built: his picks on `stack-fill-page-1`
+
+On 2026-12-23 the fill was built (#78), and four of its calls went to him on a page,
+`stack-fill-page-1`, whose boards were frames the built `playFill` and `fillFrames` made, drawn with
+the site's own classes and stylesheet at their real times. The rows the page tagged as prototypes,
+written for it alone, were the second of question 2, the first of question 3, and the faster and
+slower rows of question 4. His answers, submitted at 23:10 EST, are
+`stack-fill-page-1-answers.json` in the pages folder; the page itself and the log of that sitting
+are in a folder git ignores. He ticked four rows, two of them the recommended row of the three
+questions that had one, and wrote no note. Each question, his answer and the rows he passed over:
+
+- q1, "Does the fill play as you asked?", the recommended row, option text: "Yes, as built", body:
+  "What your three picks of 2026-12-11 asked for: random pieces where a strong player would put
+  them, played in from the top, from your board as it stands."
+- q2, "How strong should the fill's player be?", the recommended row, option text: "As built: it
+  weighs the piece in hand only". He passed over "It looks one piece ahead, as Lee's own player
+  does", which over 200 seeds from an empty well 12 by 12 left the well fuller: 86% full in the
+  middle case against 75%, and 69% at worst against 47%. So call 30's player, looking at no piece
+  after the one it places, is his pick.
+- q3, "What should 1 do on a game you lost?", the second row and not the recommended one, option
+  text: "As built: the first press changes nothing, the second fills from empty", body: "The fill
+  plays from your board as it stands, and on a lost board that is usually no piece at all, so the
+  board stays as it is. The second `1` plays row A's animation." He passed over the recommended
+  row, "One press: a fill with no room for its first piece empties the well and fills from empty".
+  The row he picked was wrong in one thing, found by the review after he answered: the first press
+  takes `next` and its piece from beside the well, as decision 15 says, and the page drew the lost
+  game without them. Now and then the fill's first piece has room on a lost board, and then it
+  plays. His pick stands unless he says otherwise ("After a fill", decision 4).
+- q4, "Is the fill's speed right?", which had no recommended row, option text: "As built", body:
+  "80 ms a step for the first piece, then 0.88 times the last, down to 6." He passed over "1.5
+  times as fast" and "Two thirds the speed".
+
+The build's own figures, from an empty well 12 by 12 over 200 seeds: a fill plays a median 27
+pieces (17 to 32) in about 8.1 seconds and leaves the well a median 75% full (47% at least). The
+Python port the tickets were drafted from gave a median 28 pieces (18 to 34), 8.2 seconds and 78%
+(50% at least).
+
+What this changed in the document, in Claude's wording, which he has not read: the Status line and
+the opening; in decision 4, "Where each goes", which said the fill takes the best of every place a
+piece can reach "by turning, sliding and falling as your pieces do", wider than the turn, then
+slide, then fall that "What plays" and his q2-b of 2026-12-11 allow, and "After a fill"; decision
+16's line on calls 29 to 31; "Claude's calls", its opening and the line over calls 29 to 31; and
+"The pages". In the pages folder `stack-fill-page-1-answers.json` was added, a copy byte for byte of
+the page's saved answers, and the folder's README lists it.
 
 ## Order of work
 
@@ -1434,8 +1489,9 @@ dislike when I play each build" (option text, decision 14). Calls 22 and 23 belo
 decision 13's, made from calls 8 and 20, call 24 came of writing in his answers on page 7, and calls
 25 to 27 of writing in his answers of that evening. Call 28 came of writing in his pick of
 2026-12-01 (decision 15), and he has not ruled on it. Calls 29 to 31 came of writing in his answers
-of 2026-12-11 and 2026-12-13 (decision 16), and he has not ruled on them; calls 7, 18 and 27 say
-what that decision changed in them.
+of 2026-12-11 and 2026-12-13 (decision 16), and he has ruled on none of them but the fill's player
+of call 30, looking at no piece after the one it places, which he picked as built on 2026-12-23
+(decision 17); calls 7, 18 and 27 say what decision 16 changed in them.
 
 Shown on a page and not corrected:
 
@@ -1521,7 +1577,7 @@ it:
 28. `stack`: after a solve, `next` is back when `2` starts a new game (decisions 4 and 15).
 
 Made on 2026-12-13, while writing his answers of decision 16 into this document. He has not ruled on
-them:
+them, but for call 30's player, which he picked as built on 2026-12-23 (decision 17):
 
 29. `stack`: the narrow board, the well alone with no `next`, is dropped. A board too big for the
     room draws smaller, down to half the text size, and the board with `next` fits wherever the well
@@ -1589,13 +1645,14 @@ browser on a slow machine, and anything in a browser other than Chrome on one Ma
 answers to each, his answers on the two forms of the evening of 2026-11-30
 (`closing-form-1-answers.json` and `closing-form-2-answers.json`) and on a third the next morning
 (`closing-form-3-answers.json`), his answers on page `stack-feedback-page-1` of 2026-12-11
-(`stack-feedback-page-1-answers.json`, without the page), the decisions log in the order things were
-said, the scripts that drew the mockups and made the measurements, and a README saying how to open a
-page again and how to check that the scripts still draw it. Some of the mockups move: the three
-searches on page 2 and the solves of `stack` on page 3 replay, the three-key maze on page 3 and the
-maze's key bar and list on page 4 work by buttons, the real-time run on page 4 loops, and the
-`portal` chamber on page 4 is played with the keys. Pages 1 to 4 start moving when they load and
-have no pause. The playable chamber has no name for a screen reader, and the line under it that
+(`stack-feedback-page-1-answers.json`, without the page) and on page `stack-fill-page-1` of
+2026-12-23 (`stack-fill-page-1-answers.json`, without the page), the decisions log in the order
+things were said, the scripts that drew the mockups and made the measurements, and a README saying
+how to open a page again and how to check that the scripts still draw it. Some of the mockups move:
+the three searches on page 2 and the solves of `stack` on page 3 replay, the three-key maze on page
+3 and the maze's key bar and list on page 4 work by buttons, the real-time run on page 4 loops, and
+the `portal` chamber on page 4 is played with the keys. Pages 1 to 4 start moving when they load
+and have no pause. The playable chamber has no name for a screen reader, and the line under it that
 answers your moves is not announced. Page 7 does not move. They are kept as he saw them, and the
 README says so.
 

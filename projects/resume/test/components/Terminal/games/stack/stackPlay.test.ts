@@ -19,6 +19,7 @@ import type {
   WellSquare,
 } from '@/components/Terminal/games/stack/stackPlay'
 
+import { picking } from './pickingRandom'
 import { applyMove, plannedMoves } from './seededPlayer'
 import { seededRandom } from '../maze/seededRandom'
 
@@ -57,16 +58,6 @@ const SPAWN_COLUMNS: Readonly<Record<ShapeName, readonly [number, number]>> = {
   S: [4, 6],
   T: [4, 6],
   Z: [4, 6],
-}
-
-/** A random source that picks these shapes in turn, over and over. */
-function picking(...names: readonly ShapeName[]): () => number {
-  let calls = 0
-  return () => {
-    const name = names[calls % names.length]
-    calls += 1
-    return (SHAPE_NAMES.indexOf(name) + 0.5) / SHAPE_NAMES.length
-  }
 }
 
 function emptyWell(): Well {
@@ -263,12 +254,12 @@ describe('moving sideways', () => {
 
   it('changes nothing when the piece would cross the left side', () => {
     const state = playing('T', 0, 3)
-    expect(moveSideways(state, -1)).toEqual(state)
+    expect(moveSideways(state, -1)).toBe(state)
   })
 
   it('changes nothing when the piece would cross the right side', () => {
     const state = playing('T', WELL_SIZE - 3, 3)
-    expect(moveSideways(state, 1)).toEqual(state)
+    expect(moveSideways(state, 1)).toBe(state)
   })
 
   it.each([
@@ -276,7 +267,7 @@ describe('moving sideways', () => {
     { landed: { column: 3, row: 4 }, step: -1 },
   ] as const)('changes nothing when the piece would cross a landed square', ({ landed, step }) => {
     const state = playing('T', 4, 3, wellWith([landed]))
-    expect(moveSideways(state, step)).toEqual(state)
+    expect(moveSideways(state, step)).toBe(state)
   })
 })
 
@@ -352,19 +343,19 @@ describe('turning', () => {
         'I',
         [0, 1, 2, 3].map((row) => ({ column, row: row + 3 })),
       )
-      expect(turnPiece(state)).toEqual(state)
+      expect(turnPiece(state)).toBe(state)
     },
   )
 
   it('changes nothing when the turned piece would cross the floor', () => {
     // Standing from row 9, an I would need rows 9 to 12, one row past the floor.
     const state = playing('I', 4, WELL_SIZE - 3)
-    expect(turnPiece(state)).toEqual(state)
+    expect(turnPiece(state)).toBe(state)
   })
 
   it('changes nothing when the turned piece would cross a landed square', () => {
     const state = playing('T', 4, 3, wellWith([{ column: 5, row: 5 }]))
-    expect(turnPiece(state)).toEqual(state)
+    expect(turnPiece(state)).toBe(state)
   })
 })
 
@@ -490,11 +481,11 @@ describe('the end of a game', () => {
 
   it('changes nothing after the end, whatever is pressed', () => {
     const over = fallOneRow(lastTick, picking('S'))
-    expect(fallOneRow(over, picking('S'))).toEqual(over)
-    expect(moveSideways(over, -1)).toEqual(over)
-    expect(moveSideways(over, 1)).toEqual(over)
-    expect(turnPiece(over)).toEqual(over)
-    expect(dropPiece(over)).toEqual(over)
+    expect(fallOneRow(over, picking('S'))).toBe(over)
+    expect(moveSideways(over, -1)).toBe(over)
+    expect(moveSideways(over, 1)).toBe(over)
+    expect(turnPiece(over)).toBe(over)
+    expect(dropPiece(over)).toBe(over)
   })
 })
 

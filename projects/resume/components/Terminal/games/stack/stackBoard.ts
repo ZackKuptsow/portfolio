@@ -13,11 +13,8 @@ const NEXT_SIDE_COLUMN = 1
 const NEXT_WORD_ROW = 0
 const NEXT_PIECE_FIRST_ROW = NEXT_WORD_ROW + 1
 const EMPTY_KIND = 'empty'
-const MARK_KIND = 'mark'
 const NEXT_KIND = 'next'
 const SHADE_KIND_PREFIX = 'shade-'
-/** A landing spot in the solve, as the maze's searches mark a square. */
-const LANDING_MARK_TEXT = '··'
 const WELL_EDGE_CLASS = 'terminal-game-well-edge'
 const WELL_EDGE_SIDE_CLASS_PREFIX = 'terminal-game-well-edge-'
 /** The well's three edges drawn in the arrows' colour, and which of its squares lie along each. */
@@ -46,12 +43,11 @@ export type PieceOnBoard = { shade: Shade; squares: readonly Square[] }
 export type NextPiece = { shade: Shade; shape: ShapeName }
 
 /**
- * What the board shows at one moment: the landed squares, the piece falling, the landing spots
- * marked, and the piece under `next`, which is `null` where nothing is drawn beside the well.
+ * What the board shows at one moment: the landed squares, the piece falling, and the piece under
+ * `next`, which is `null` where nothing is drawn beside the well.
  */
 export type StackPicture = {
   falling: PieceOnBoard | null
-  marks: readonly Square[]
   next: NextPiece | null
   well: Well
 }
@@ -65,21 +61,14 @@ function covers(squares: readonly Square[], column: number, row: number): boolea
   return squares.some((square) => square.column === column && square.row === row)
 }
 
-/** A landed square, else the falling piece, else a landing mark, else the screen. */
-function wellSquare(
-  { falling, marks, well }: StackPicture,
-  column: number,
-  row: number,
-): BoardSquare {
+/** A landed square, else the falling piece, else the screen. */
+function wellSquare({ falling, well }: StackPicture, column: number, row: number): BoardSquare {
   const landed = well[row][column]
   if (landed) {
     return { kind: shadeKind(landed.shade) }
   }
-  if (falling && covers(falling.squares, column, row)) {
-    return { kind: shadeKind(falling.shade) }
-  }
-  return covers(marks, column, row)
-    ? { kind: MARK_KIND, text: LANDING_MARK_TEXT }
+  return falling && covers(falling.squares, column, row)
+    ? { kind: shadeKind(falling.shade) }
     : { kind: EMPTY_KIND }
 }
 
@@ -110,7 +99,7 @@ function sideSquares(next: NextPiece | null): BoardSquare[][] {
 
 /**
  * Lays the arrows' colour line along the well's left, right and bottom edges. A square has one
- * kind, and the edge runs along squares of every kind, a brick, a mark or the screen, so it is a
+ * kind, and the edge runs along squares of every kind, a brick or the screen, so it is a
  * class added over the squares `drawBoard` drew, with a class for each side it lies on.
  */
 function addWellEdges(board: HTMLElement): void {

@@ -245,19 +245,29 @@ is spread over one total time at every level, `SEARCH_MILLISECONDS` in `games/ma
 which is Zack's to set by feel. Its checks pass a seeded random and a stand-in `GameScreen`.
 
 `stack` is the second game on the frame, `createStackGame()` in `games/stack/stackGame.ts`, not yet
-in `createTerminalGames()`, so no visitor can start it. Its rules are `stackPlay.ts` and its solver
-`stackSolver.ts`. A piece falls a row every `FALL_MILLISECONDS` of the level on the game's own
+in `createTerminalGames()`, so no visitor can start it. Its rules are `stackPlay.ts` and its fill
+`stackFill.ts`. A piece falls a row every `FALL_MILLISECONDS` of the level on the game's own
 `later`, and Left, Right, Up and Down move, turn and drop it. `stackBoard.ts` draws the well: every
 square of a piece a brick in its shade by number, `shade-0` to `shade-3`, with a line round it in
 the screen's colour, and the well's left, right and bottom edges a line in the arrows' colour, laid
 as classes over the squares along them, since a square has one kind. On the full board, 34 columns,
 `next` sits beside the well over the next piece, in the shade it will fall with; on the narrow one,
-24, the well is alone. `1` takes the falling piece away and plays the solve on the terminal's clock,
-one `clock.after` for each frame `stackSolveFrames.ts` makes: a well the solve clears shows empty
-for a beat first, then each landing marked `··`, then the piece dropping in from the top a row a
-tick, with nothing beside the well until `2` starts a new game. The fall times, the solve's tick,
-how long a landing shows and the beat are in `games/stack/stackTiming.ts`, Zack's to set by feel.
-Its checks pass a seeded random and a stand-in
+24, the well is alone. `1` takes the falling piece away and plays the fill from your board as it
+stands, holes and all: pieces dealt at random as the game deals them, each turned where it appears,
+slid and dropped to where a strong player would put it, with no row cleared. The player scores the
+well each landing leaves as its aggregate height times -0.51, plus its holes times -0.36, plus its
+bumpiness times -0.18, and takes the highest: Yiyuan Lee's weights, `FILL_WEIGHTS`, from
+https://codemyroad.wordpress.com/2013/04/14/tetris-ai-the-near-perfect-player/, with the exact
+values from https://github.com/LeeYiyuan/tetrisai/blob/gh-pages/js/game_manager.js. The fill ends
+when the next piece has no room to appear, so the well can end with gaps. It plays on the
+terminal's clock, one `clock.after` for each frame `stackFillFrames.ts` makes, each move made again
+by the rules: each piece where it appears, then a frame a quarter turn, a column and a row, with
+nothing beside the well until `2` starts a new game. `1` after a fill starts again from an empty
+well, shown empty for a beat first. Where the fill's first piece has no room, as on a game you lost
+it most often has not, `1` plays no piece: the well stays as it is, `next` and its piece go from
+beside it, and that counts as a fill, so `1` again starts from an empty well after the beat. The
+fall times, the fill's tick and the beat are in `games/stack/stackTiming.ts`, and the weights in
+`stackFill.ts`, all Zack's to set by feel. Its checks pass a seeded random and a stand-in
 `GameScreen` whose `later` the check fires by hand.
 
 ## The projects page

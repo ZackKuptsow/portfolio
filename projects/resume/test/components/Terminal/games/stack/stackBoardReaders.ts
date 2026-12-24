@@ -78,7 +78,7 @@ export function brickNames(board: HTMLElement): string[] {
     .sort()
 }
 
-/** The squares of the well showing a landing mark, by name. */
+/** The squares of the well showing a mark, by name. `stack` draws none, and its checks say so. */
 export function markNames(board: HTMLElement): string[] {
   return squareElements(board)
     .flatMap((line, row) =>
@@ -138,7 +138,7 @@ export function expectNothingBeside(board: HTMLElement): void {
 
 /**
  * How many squares beside the well are not the screen, read with one query, so a check can look at
- * every frame of a solve without drawing the whole board into arrays each time.
+ * every frame of a fill without drawing the whole board into arrays each time.
  */
 export function filledSquaresBeside(board: HTMLElement): number {
   return board.querySelectorAll(
@@ -153,19 +153,17 @@ export function brickCount(board: HTMLElement): number {
   ).length
 }
 
-/** Whether an open square has a filled one above it in its column. */
-export function hasGap(well: Well): boolean {
-  return Array.from({ length: WELL_SIZE }, (_, column) => column).some((column) => {
-    const top = well.findIndex((line) => line[column] !== null)
-    return top >= 0 && well.slice(top).some((line) => line[column] === null)
-  })
+/** The empty squares of a well with a filled one above them in their column. */
+export function holesIn(well: Well): Square[] {
+  return well.flatMap((line, row) =>
+    line.flatMap((square, column) =>
+      !square && well.slice(0, row).some((above) => above[column] !== null)
+        ? [{ column, row }]
+        : [],
+    ),
+  )
 }
 
 export function topRow(squares: readonly Square[]): number {
   return Math.min(...squares.map(({ row }) => row))
-}
-
-/** The squares moved up a number of rows. */
-export function lifted(squares: readonly Square[], rows: number): Square[] {
-  return squares.map(({ column, row }) => ({ column, row: row - rows }))
 }

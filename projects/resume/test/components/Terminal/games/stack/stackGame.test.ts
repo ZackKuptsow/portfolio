@@ -3,11 +3,11 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LIT_KINDS } from '@/components/Terminal/games/drawBoard'
 import { boardSizeInRoom, roomShortfall } from '@/components/Terminal/games/fitting'
 import { STACK_KEY_BAR } from '@/components/Terminal/games/gameWords'
+import { playFill } from '@/components/Terminal/games/stack/stackFill'
+import type { FillPlacement } from '@/components/Terminal/games/stack/stackFill'
 import { createStackGame } from '@/components/Terminal/games/stack/stackGame'
-import { WELL_SIZE, startStack } from '@/components/Terminal/games/stack/stackPlay'
-import type { StackState, Well } from '@/components/Terminal/games/stack/stackPlay'
-import { solveWell } from '@/components/Terminal/games/stack/stackSolver'
-import type { SolverPlacement, StackSolve } from '@/components/Terminal/games/stack/stackSolver'
+import { WELL_SIZE, appearing, startStack } from '@/components/Terminal/games/stack/stackPlay'
+import type { Square, StackState, Well } from '@/components/Terminal/games/stack/stackPlay'
 import { GAME_LEVELS } from '@/components/Terminal/games/types'
 import type { BoardSize, GameLevel, TerminalGame } from '@/components/Terminal/games/types'
 
@@ -23,14 +23,12 @@ import {
   SHADE_KIND_PREFIX,
   brickCount,
   brickNames,
-  covers,
   emptyWell,
   expectBoardSize,
   expectNextBeside,
   expectNothingBeside,
   filledSquaresBeside,
-  hasGap,
-  lifted,
+  holesIn,
   markNames,
   modelWellKinds,
   names,
@@ -52,13 +50,11 @@ const SEED = 52
 const GAPPY_SEED = 40
 // Decision 4's first values, Zack's to set by feel.
 const FALL_MILLISECONDS = { easy: 800, hard: 250, medium: 500 }
-// Decision 4: the solve's tick starts at 80, shrinks by 0.88 a piece and stops at 6; a landing
-// shows for three of its piece's ticks.
-const SOLVE_FIRST_TICKS = [80, 70, 62, 55, 48]
+// Decision 4: the fill's tick starts at 80, shrinks by 0.88 a piece and stops at 6.
+const FILL_FIRST_TICKS = [80, 70, 62, 55, 48]
 const FASTEST_TICK = 6
 const FIRST_PIECE_AT_THE_FASTEST_TICK = 20
-const LANDING_MARK_TICKS = 3
-// Zack's pick of 2026-12-10: a solve that clears the well first shows it empty, unmarked, 240 ms.
+// Zack's pick of 2026-12-10: a fill that clears the well first shows it empty, unmarked, 240 ms.
 const EMPTIED_WELL_BEAT = 240
 const SQUARES_IN_A_PIECE = 4
 const SCREEN_COLOUR = 'hsl(var(--background))'
@@ -123,27 +119,36 @@ function dropAndLand(played: Played): void {
   play(played, 'tick')
 }
 
-/** The solve the game will play, from the rules' state and the draws the game has made so far. */
-function modelSolve(played: Played, board: Well): StackSolve {
-  return solveWell(board, played.model.dealing)
+/** The fill the game will play, from the rules' state and the draws the game has made so far. */
+function modelFill(played: Played, board: Well): FillPlacement[] {
+  return playFill(board, played.model.dealing)
 }
 
-/** The tick of the solve's piece of this number, by decision 4's numbers. */
+/** The tick of the fill's piece of this number, by decision 4's numbers. */
 function expectedTick(pieceNumber: number): number {
-  return Math.max(FASTEST_TICK, Math.round(SOLVE_FIRST_TICKS[0] * 0.88 ** pieceNumber))
+  return Math.max(FASTEST_TICK, Math.round(FILL_FIRST_TICKS[0] * 0.88 ** pieceNumber))
 }
 
-/** Each wait of a solve on the clock: three ticks of marks, then a tick a row from the top. */
-function expectedClockWaits(placements: readonly SolverPlacement[]): number[] {
-  return placements.flatMap((placement, index) => {
-    const tick = expectedTick(index)
-    const isLast = index === placements.length - 1
-    return [
-      LANDING_MARK_TICKS * tick,
-      ...Array<number>(topRow(placement.squares)).fill(tick),
-      ...(isLast ? [] : [tick]),
-    ]
-  })
+/**
+ * How many frames a piece of the fill shows: where it appears at the top, then one a quarter turn,
+ * one a column and one a row, the last of them landed. It turns and slides in its top row, row 0.
+ */
+function frameCount({ columns, quarterTurns, squares }: FillPlacement): number {
+  return 1 + quarterTurns + Math.abs(columns) + topRow(squares)
+}
+
+/** Each wait of a fill on the clock: its piece's tick for every frame but the fill's last. */
+function expectedClockWaits(placements: readonly FillPlacement[]): number[] {
+  return placements
+    .flatMap((placement, index) => Array<number>(frameCount(placement)).fill(expectedTick(index)))
+    .slice(0, -1)
+}
+
+/** The filled squares of a well. */
+function squaresOf(well: Well): Square[] {
+  return well.flatMap((line, row) =>
+    line.flatMap((square, column) => (square ? [{ column, row }] : [])),
+  )
 }
 
 describe('createStackGame', () => {
@@ -442,67 +447,55 @@ describe('the keys in play', () => {
   })
 })
 
-describe('the solve', () => {
+describe('the fill', () => {
   it('takes the falling piece away on 1, cancels its fall, and plays through playOnClock', () => {
     const played = startedGame()
+    play(played, 'left')
     const pending = pendingWait(played.screen)
-    const falling = names(played.model.state.falling?.squares ?? [])
-    const [first] = modelSolve(played, emptyWell()).placements
+    const yours = names(played.model.state.falling?.squares ?? [])
+    const [first] = modelFill(played, emptyWell())
 
     expect(played.game.handleKey(keydown('1'))).toBe(true)
 
     expect(pending?.isCancelled).toBe(true)
-    expect(brickNames(played.screen.board)).toEqual([])
-    expect(markNames(played.screen.board)).toEqual(names(first.squares))
-    expect(markNames(played.screen.board)).not.toEqual(falling)
+    expect(brickNames(played.screen.board)).toEqual(names(appearing(first.shape, 0).squares))
+    expect(brickNames(played.screen.board)).not.toEqual(yours)
     expect(played.screen.playOnClock).toHaveBeenCalledOnce()
     played.screen.clock.fastForward()
     expect(played.screen.waits).toHaveLength(1)
   })
 
-  it('marks a landing for three of its ticks, then drops the piece in from the top, a row a tick', () => {
+  it('plays a piece in a step a tick, lands it, then brings the next in where yours appear', () => {
     vi.useFakeTimers()
     const played = startedGame()
-    const [first, second] = modelSolve(played, emptyWell()).placements
-    const tick = SOLVE_FIRST_TICKS[0]
+    const [first, second] = modelFill(played, emptyWell())
+    const tick = FILL_FIRST_TICKS[0]
     played.game.handleKey(keydown('1'))
+    const landsAt = (frameCount(first) - 1) * tick
 
-    expect(markNames(played.screen.board)).toEqual(names(first.squares))
-    vi.advanceTimersByTime(LANDING_MARK_TICKS * tick - 1)
-    expect(brickNames(played.screen.board)).toEqual([])
-    expect(markNames(played.screen.board)).toEqual(names(first.squares))
-
+    vi.advanceTimersByTime(landsAt - 1)
+    expect(brickNames(played.screen.board)).toHaveLength(SQUARES_IN_A_PIECE)
+    expect(brickNames(played.screen.board)).not.toEqual(names(first.squares))
     vi.advanceTimersByTime(1)
-    for (let rowsAbove = topRow(first.squares); rowsAbove > 0; rowsAbove -= 1) {
-      const falling = lifted(first.squares, rowsAbove)
-      expect(brickNames(played.screen.board)).toEqual(names(falling))
-      expect(markNames(played.screen.board)).toEqual(
-        names(first.squares.filter(({ column, row }) => !covers(falling, column, row))),
-      )
-      falling.forEach(({ column, row }) =>
-        expect(wellKinds(played.screen.board)[row][column]).toBe(
-          `${SHADE_KIND_PREFIX}${first.shade}`,
-        ),
-      )
-      vi.advanceTimersByTime(tick)
-    }
     expect(brickNames(played.screen.board)).toEqual(names(first.squares))
+    vi.advanceTimersByTime(tick - 1)
+    expect(brickNames(played.screen.board)).toEqual(names(first.squares))
+    vi.advanceTimersByTime(1)
+    expect(brickNames(played.screen.board)).toEqual(
+      names([...first.squares, ...appearing(second.shape, 1).squares]),
+    )
     expect(markNames(played.screen.board)).toEqual([])
-
-    vi.advanceTimersByTime(tick)
-    expect(markNames(played.screen.board)).toEqual(names(second.squares))
-    expect(brickNames(played.screen.board)).toEqual(names(first.squares))
   })
 
   it('runs its tick 80, 70, 62 and so on down to 6, each wait on the clock and none on later', () => {
     const played = startedGame()
-    const { placements } = modelSolve(played, emptyWell())
+    const placements = modelFill(played, emptyWell())
     const after = vi.spyOn(played.screen.clock, 'after')
     played.game.handleKey(keydown('1'))
 
     played.screen.clock.fastForward()
 
-    expect(SOLVE_FIRST_TICKS.map((_, index) => expectedTick(index))).toEqual(SOLVE_FIRST_TICKS)
+    expect(FILL_FIRST_TICKS.map((_, index) => expectedTick(index))).toEqual(FILL_FIRST_TICKS)
     expect(expectedTick(FIRST_PIECE_AT_THE_FASTEST_TICK - 1)).toBeGreaterThan(FASTEST_TICK)
     expect(expectedTick(FIRST_PIECE_AT_THE_FASTEST_TICK)).toBe(FASTEST_TICK)
     expect(placements.length).toBeGreaterThan(FIRST_PIECE_AT_THE_FASTEST_TICK)
@@ -512,9 +505,10 @@ describe('the solve', () => {
     expect(played.screen.waits).toHaveLength(1)
   })
 
-  it('never clears a row, and ends on the filled well with its done called', () => {
+  it('never clears a row, and ends when the next piece has no room, its done called', () => {
     vi.useFakeTimers()
     const played = startedGame()
+    const placements = modelFill(played, emptyWell())
     played.game.handleKey(keydown('1'))
     let bricks = 0
 
@@ -526,81 +520,48 @@ describe('the solve', () => {
     }
 
     expect(played.screen.isSolveDone()).toBe(true)
-    expect(bricks).toBe(WELL_SIZE * WELL_SIZE)
+    expect(bricks).toBe(SQUARES_IN_A_PIECE * placements.length)
+    expect(bricks).toBeLessThan(WELL_SIZE * WELL_SIZE)
   })
 
-  it('lands on the filled well at once when the clock is fast-forwarded', () => {
+  it("lands on the fill's last board at once when the clock is fast-forwarded", () => {
     const played = startedGame()
+    const placements = modelFill(played, emptyWell())
     played.game.handleKey(keydown('1'))
     expect(played.screen.isSolveDone()).toBe(false)
 
     played.screen.clock.fastForward()
 
     expect(played.screen.isSolveDone()).toBe(true)
-    expect(brickNames(played.screen.board)).toHaveLength(WELL_SIZE * WELL_SIZE)
+    expect(brickNames(played.screen.board)).toEqual(
+      names(placements.flatMap(({ squares }) => squares)),
+    )
     expect(markNames(played.screen.board)).toEqual([])
   })
 
-  it('empties a gappy board, shows the empty well unmarked for a beat, then builds', () => {
-    vi.useFakeTimers()
+  it('plays the fill from your board as it stands, holes and all', () => {
     const played = startedGame({ seed: GAPPY_SEED })
-    dropAndLand(played)
-    expect(hasGap(played.model.state.well)).toBe(true)
-    const solve = modelSolve(played, played.model.state.well)
-    expect(solve.emptiesFirst).toBe(true)
-
-    played.game.handleKey(keydown('1'))
-
-    expect(brickNames(played.screen.board)).toEqual([])
-    expect(markNames(played.screen.board)).toEqual([])
-    expectNothingBeside(played.screen.board)
-    vi.advanceTimersByTime(EMPTIED_WELL_BEAT - 1)
-    expect(markNames(played.screen.board)).toEqual([])
-    vi.advanceTimersByTime(1)
-    expect(brickNames(played.screen.board)).toEqual([])
-    expect(markNames(played.screen.board)).toEqual(names(solve.placements[0].squares))
-  })
-
-  it('waits the beat on the clock when it empties the board, then as from empty', () => {
-    const played = startedGame({ seed: GAPPY_SEED })
-    dropAndLand(played)
-    const { placements } = modelSolve(played, played.model.state.well)
-    const after = vi.spyOn(played.screen.clock, 'after')
-    played.game.handleKey(keydown('1'))
-
-    played.screen.clock.fastForward()
-
-    expect(after.mock.calls.map(([milliseconds]) => milliseconds)).toEqual([
-      EMPTIED_WELL_BEAT,
-      ...expectedClockWaits(placements),
-    ])
-    expect(brickNames(played.screen.board)).toHaveLength(WELL_SIZE * WELL_SIZE)
-  })
-
-  it('finishes a board with no gap where it stands, every square where it was, nothing beside it', () => {
-    const played = startedGame()
     dropAndLand(played)
     const { well } = played.model.state
-    expect(hasGap(well)).toBe(false)
-    const { emptiesFirst, placements } = modelSolve(played, well)
-    expect(emptiesFirst).toBe(false)
+    const holes = holesIn(well)
+    expect(holes.length).toBeGreaterThan(0)
     const yours = modelWellKinds({ ...played.model.state, falling: null })
+    const yourSquares = squaresOf(well)
+    const [first] = modelFill(played, well)
 
     played.game.handleKey(keydown('1'))
 
-    // Nothing disappears, so no beat: the first landing is marked at once.
-    expect(markNames(played.screen.board)).toEqual(names(placements[0].squares))
-    expectNothingBeside(played.screen.board)
-    wellKinds(played.screen.board).forEach((line, row) =>
-      line.forEach((kind, column) => {
-        if (well[row][column]) {
-          expect(kind).toBe(yours[row][column])
-        }
-      }),
+    // Nothing disappears, so no beat: your board, and the fill's first piece where yours appear.
+    expect(brickNames(played.screen.board)).toEqual(
+      names([...yourSquares, ...appearing(first.shape, 0).squares]),
     )
-    played.screen.clock.fastForward()
     expectNothingBeside(played.screen.board)
-    expect(brickNames(played.screen.board)).toHaveLength(WELL_SIZE * WELL_SIZE)
+    played.screen.clock.fastForward()
+    expect(played.screen.isSolveDone()).toBe(true)
+    expectNothingBeside(played.screen.board)
+    const filled = wellKinds(played.screen.board)
+    yourSquares.forEach(({ column, row }) => expect(filled[row][column]).toBe(yours[row][column]))
+    holes.forEach(({ column, row }) => expect(filled[row][column]).toBe('empty'))
   })
 
   it('draws nothing beside the well from 1 until 2 starts a new game, and 2 brings next back', () => {
@@ -628,40 +589,70 @@ describe('the solve', () => {
     expect(pendingWait(played.screen)?.milliseconds).toBe(FALL_MILLISECONDS.medium)
   })
 
-  it('solves again from an empty well on 1 after a solve, the beat first, nothing beside', () => {
+  it('fills from an empty well after a fill, the empty well first for 240 ms', () => {
     vi.useFakeTimers()
     const played = startedGame()
     dropAndLand(played)
+    // The first fill's draws, made on the rules beside the game so the second fill's are its own.
+    modelFill(played, played.model.state.well)
     played.game.handleKey(keydown('1'))
-    expect(brickNames(played.screen.board)).not.toEqual([])
     played.screen.clock.fastForward()
-    const solved = boardPicture(played.screen.board)
+    const filled = boardPicture(played.screen.board)
+    const [first, ...rest] = modelFill(played, emptyWell())
 
     played.game.handleKey(keydown('ArrowRight'))
-    expect(boardPicture(played.screen.board)).toBe(solved)
+    expect(boardPicture(played.screen.board)).toBe(filled)
     expect(played.game.handleKey(keydown('1'))).toBe(true)
 
     expect(played.screen.playOnClock).toHaveBeenCalledTimes(2)
     expect(brickNames(played.screen.board)).toEqual([])
-    expect(markNames(played.screen.board)).toEqual([])
     expectNothingBeside(played.screen.board)
-    vi.advanceTimersByTime(EMPTIED_WELL_BEAT)
+    vi.advanceTimersByTime(EMPTIED_WELL_BEAT - 1)
     expect(brickNames(played.screen.board)).toEqual([])
-    expect(markNames(played.screen.board)).toHaveLength(SQUARES_IN_A_PIECE)
+    vi.advanceTimersByTime(1)
+    expect(brickNames(played.screen.board)).toEqual(names(appearing(first.shape, 0).squares))
     expectNothingBeside(played.screen.board)
     played.screen.clock.fastForward()
-    expect(brickNames(played.screen.board)).toHaveLength(WELL_SIZE * WELL_SIZE)
+    expect(brickNames(played.screen.board)).toEqual(
+      names([first, ...rest].flatMap(({ squares }) => squares)),
+    )
+  })
+
+  it("leaves a lost game's well as it is, and fills it from empty on 1 again", () => {
+    vi.useFakeTimers()
+    const played = startedGame()
+    for (let piece = 0; piece < MOST_MOVES && !played.model.state.isOver; piece += 1) {
+      dropAndLand(played)
+    }
+    expect(played.model.state.isOver).toBe(true)
+    const lost = wellKinds(played.screen.board)
+    // The fill's first piece has no room on this board, so the fill plays no piece.
+    expect(modelFill(played, played.model.state.well)).toEqual([])
+
+    played.game.handleKey(keydown('1'))
+
+    expect(played.screen.isSolveDone()).toBe(true)
+    expect(wellKinds(played.screen.board)).toEqual(lost)
+    expectNothingBeside(played.screen.board)
+    const [first] = modelFill(played, emptyWell())
+
+    expect(played.game.handleKey(keydown('1'))).toBe(true)
+
+    expect(brickNames(played.screen.board)).toEqual([])
+    vi.advanceTimersByTime(EMPTIED_WELL_BEAT)
+    expect(brickNames(played.screen.board)).toEqual(names(appearing(first.shape, 0).squares))
   })
 
   it('plays on solve() as on 1', () => {
     const played = startedGame()
     const pending = pendingWait(played.screen)
+    const [first] = modelFill(played, emptyWell())
 
     played.game.solve()
 
     expect(pending?.isCancelled).toBe(true)
     expect(played.screen.playOnClock).toHaveBeenCalledOnce()
-    expect(brickNames(played.screen.board)).toEqual([])
+    expect(brickNames(played.screen.board)).toEqual(names(appearing(first.shape, 0).squares))
   })
 })
 
